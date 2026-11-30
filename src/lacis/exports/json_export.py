@@ -7,6 +7,7 @@ from enum import Enum
 from pathlib import Path
 
 from lacis import __version__
+from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.signals.store import SignalReport
 from lacis.storage.entities import Entity, EntityKind, Link
 from lacis.storage.graph_store import GraphStore
@@ -44,6 +45,7 @@ def plain(value: object) -> Plain:
 @dataclass(frozen=True)
 class ExportScope:
     shown: frozenset[str] | None = None
+    report_sections: frozenset[ReportSection] = ALL_REPORT_SECTIONS
 
     @property
     def name(self) -> str:

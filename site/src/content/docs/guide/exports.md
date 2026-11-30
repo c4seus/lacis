@@ -46,7 +46,6 @@ Chaque constat et chaque signal renvoie à ses preuves par des références comm
 
 Lacis enregistre les extensions depuis la version 1.0.0. Pour une enquête plus ancienne, la méthode indique seulement combien d'entités ont été étendues.
 
-
 ## Le rapport PDF
 
 L'export **Rapport PDF** met en page le même rapport que l'export Markdown, avec les polices et les couleurs de Lacis, prêt à être envoyé. Chaque page rappelle en haut le nom de l'enquête et la date du rapport, et en bas son numéro sur le nombre total de pages. Les références comme R1 sont des liens vers l'annexe de preuves.
@@ -54,6 +53,20 @@ L'export **Rapport PDF** met en page le même rapport que l'export Markdown, ave
 Le PDF est balisé : ses titres, ses paragraphes, ses listes et ses tableaux sont décrits dans le fichier, ce qui permet aux lecteurs d'écran de le lire dans l'ordre et d'y naviguer par titres. Le texte de vos notes y apparaît tel que vous l'avez écrit : une image ou un code HTML qu'elles contiendraient n'est ni affiché ni chargé.
 
 L'export PDF s'appuie sur WeasyPrint et sur la bibliothèque Pango, installés avec les paquets de Lacis pour Debian, Ubuntu, Fedora et Arch Linux. L'installateur Windows ne les contient pas encore : sous Windows, Lacis signale que l'export PDF n'est pas disponible, et l'export Markdown reste possible.
+
+## L'aperçu du rapport
+
+Pour relire le rapport avant de l'envoyer, choisissez **Fichier › Aperçu du rapport…**. La fenêtre « Aperçu du rapport » montre le rapport tel qu'il sera exporté, et se met à jour dès que l'enquête change : un verdict, un tag, une note, une extension ou un filtre du graphe.
+
+À côté du rapport, choisissez :
+
+- **les sections** à garder : synthèse, méthode, constats, signaux, notes et annexe de preuves. Les réserves figurent toujours dans le rapport, pour que le lecteur sache ce qu'il ne garantit pas. La synthèse ne compte que les sections gardées, et sans l'annexe, les constats et les signaux ne renvoient plus à leurs preuves ;
+- **le contenu** : toute l'enquête, ou seulement la vue filtrée.
+
+Les boutons **Exporter en Markdown…** et **Exporter en PDF…** ouvrent la fenêtre d'export avec ces choix : le fichier écrit est celui que montre l'aperçu. Un export lancé depuis **Fichier › Exporter** garde toujours toutes les sections.
+
+Dans l'aperçu, une référence comme R1 mène à l'annexe de preuves, et un lien vers une page en ligne s'ouvre dans votre navigateur.
+
 ## Le coffre Obsidian
 
 Le coffre Obsidian transforme l'enquête en notes liées, à relire et à compléter dans [Obsidian](https://obsidian.md/). Ouvrez le dossier exporté avec **Ouvrir un dossier comme coffre**. Il contient :
