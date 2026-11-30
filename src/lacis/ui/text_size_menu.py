@@ -24,7 +24,9 @@ class TextSizeMenu(QMenu):
             action = QAction(SIZE_LABELS[size], self)
             action.setCheckable(True)
             action.triggered.connect(
-                lambda checked=False, chosen_size=size: theme_controller.set_text_size(chosen_size)
+                lambda _checked=False, chosen_size=size: theme_controller.set_text_size(
+                    chosen_size
+                )
             )
             action_group.addAction(action)
             self.addAction(action)

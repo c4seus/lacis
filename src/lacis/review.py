@@ -86,13 +86,6 @@ class ReviewQueue:
         leads = tuple(lead for lead in self.leads if lead.identifier in identifiers)
         return replace(self, signal_groups=groups, homonyms=homonyms, leads=leads)
 
-    def entity_identifiers(self) -> list[str]:
-        signal_entities = [
-            entity.identifier for group in self.signal_groups for entity in group.entities
-        ]
-        homonym_entities = [entry.first.identifier for entry in self.homonyms]
-        return [*signal_entities, *homonym_entities, *(lead.identifier for lead in self.leads)]
-
 
 class EntityLabels:
     def __init__(self, overview: InvestigationOverview) -> None:

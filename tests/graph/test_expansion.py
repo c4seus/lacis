@@ -27,6 +27,7 @@ from lacis.collectors.http_client import CollectorHttpClient, CollectorTiming
 from lacis.collectors.rate_limiting import RateLimiters
 from lacis.graph.expansion import (
     ExpansionError,
+    GraphChanges,
     GraphExpander,
     SearchedName,
     TruncatedSearch,
@@ -121,7 +122,6 @@ def test_a_company_is_added_from_a_search_result(
     changes = expander.add_company(dupont_services, search_page.response)
     assert changes.new_entities == (DUPONT_SERVICES,)
     assert changes.new_links == ()
-    assert not changes.is_empty
     entity = graph_store.require_entity(DUPONT_SERVICES)
     assert entity.label == "DUPONT SERVICES"
     assert entity.attributes["siren"] == "222222222"
@@ -144,7 +144,7 @@ def test_adding_a_company_twice_adds_nothing_new(
     search_page = company_register.search("dupont services")
     expander.add_company(search_page.companies[0], search_page.response)
     changes = expander.add_company(search_page.companies[0], search_page.response)
-    assert changes.is_empty
+    assert changes == GraphChanges()
     assert len(graph_store.entities()) == 1
 
 
@@ -157,7 +157,7 @@ def test_a_fragment_saved_twice_adds_its_entities_and_links_once(
     assert set(changes.new_entities) == {entity.identifier for entity in fragment.entities}
     assert set(changes.new_links) == {link.identifier for link in fragment.links}
     assert len(graph_store.links()) == len(fragment.links)
-    assert expander.save_fragment(fragment, search_page.response).is_empty
+    assert expander.save_fragment(fragment, search_page.response) == GraphChanges()
 
 
 def test_expanding_dupont_services_gives_its_establishment_address_and_directors(
@@ -196,8 +196,8 @@ def test_expanding_the_same_company_twice_adds_nothing_new(
 ) -> None:
     expander.expand_company("222222222")
     entities_after_first_expansion = graph_store.entities()
-    assert expander.expand_company("222222222").is_empty
-    assert expander.expand_company("222222222", refresh=True).is_empty
+    assert expander.expand_company("222222222") == GraphChanges()
+    assert expander.expand_company("222222222", refresh=True) == GraphChanges()
     assert len(graph_store.entities()) == len(entities_after_first_expansion)
     assert len(fake_api.requests) == 4
 
@@ -496,7 +496,7 @@ def test_an_expanded_person_records_when_it_was_expanded(
 def test_expanding_a_person_twice_adds_nothing_new(expander: GraphExpander) -> None:
     expander.expand_company("222222222")
     expander.expand_person(JEAN_DUPONT)
-    assert expander.expand_person(JEAN_DUPONT).is_empty
+    assert expander.expand_person(JEAN_DUPONT) == GraphChanges()
 
 
 def test_a_person_born_another_month_is_not_taken_for_the_one_expanded(
@@ -736,7 +736,7 @@ def test_an_expanded_address_records_when_it_was_expanded(
 def test_expanding_an_address_twice_adds_nothing_new(expander: GraphExpander) -> None:
     expander.expand_company("111111111")
     expander.expand_address(SHARED_ADDRESS)
-    assert expander.expand_address(SHARED_ADDRESS).is_empty
+    assert expander.expand_address(SHARED_ADDRESS) == GraphChanges()
 
 
 def test_only_an_address_of_the_investigation_can_be_expanded_as_an_address(
@@ -804,7 +804,10 @@ def test_expanding_an_establishment_twice_adds_nothing_new(
     branch_found_at_the_address: GraphExpander,
 ) -> None:
     branch_found_at_the_address.expand_establishment(BRANCH_AT_SHARED_ADDRESS)
-    assert branch_found_at_the_address.expand_establishment(BRANCH_AT_SHARED_ADDRESS).is_empty
+    assert (
+        branch_found_at_the_address.expand_establishment(BRANCH_AT_SHARED_ADDRESS)
+        == GraphChanges()
+    )
 
 
 def test_an_establishment_whose_company_left_the_register_cannot_be_expanded(

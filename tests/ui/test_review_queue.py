@@ -18,6 +18,18 @@ from lacis.storage.homonym_decisions import HomonymDecision
 from lacis.ui.review_queue import QueueRow, ReviewQueueList
 
 
+def group_titles(review_list: ReviewQueueList) -> list[str]:
+    return [label.accessibleName() for label in review_list.group_labels]
+
+
+def queue_order(queue: ReviewQueue) -> list[str]:
+    return [
+        *(entity.identifier for group in queue.signal_groups for entity in group.entities),
+        *(entry.first.identifier for entry in queue.homonyms),
+        *(lead.identifier for lead in queue.leads),
+    ]
+
+
 @pytest.fixture
 def builder(investigation_connection: sqlite3.Connection) -> InvestigationBuilder:
     return InvestigationBuilder(investigation_connection)
@@ -50,7 +62,7 @@ def review_list(qtbot: QtBot, icon_factory: IconFactory, queue: ReviewQueue) -> 
 def test_the_queue_shows_its_three_sections(
     review_list: ReviewQueueList, queue: ReviewQueue
 ) -> None:
-    assert review_list.group_titles == [
+    assert group_titles(review_list) == [
         "Schéma phénix · forte",
         "Homonymes à vérifier",
         "Pistes non étendues",
@@ -60,7 +72,7 @@ def test_the_queue_shows_its_three_sections(
         "HOMONYMES À VÉRIFIER",
         "PISTES NON ÉTENDUES",
     ]
-    assert [row.entity.identifier for row in review_list.rows] == queue.entity_identifiers()
+    assert [row.entity.identifier for row in review_list.rows] == queue_order(queue)
 
 
 def test_a_signal_row_shows_the_entity_its_score_and_explanation(
@@ -152,7 +164,7 @@ def test_the_selected_entity_is_highlighted_in_the_queue(
 
 def test_an_empty_queue_says_there_is_nothing_to_examine(review_list: ReviewQueueList) -> None:
     review_list.show_queue(ReviewQueue((), (), ()))
-    assert review_list.group_titles == [
+    assert group_titles(review_list) == [
         "Aucun signal",
         "Homonymes à vérifier",
         "Pistes non étendues",
@@ -166,7 +178,7 @@ def test_an_empty_queue_says_there_is_nothing_to_examine(review_list: ReviewQueu
 
 def test_unavailable_signals_are_explained(review_list: ReviewQueueList) -> None:
     review_list.show_queue(ReviewQueue((), (), (), "Le fichier signals.toml est invalide."))
-    assert review_list.group_titles[0] == "Signaux indisponibles"
+    assert group_titles(review_list)[0] == "Signaux indisponibles"
     assert review_list.empty_labels[0].text() == "Le fichier signals.toml est invalide."
 
 

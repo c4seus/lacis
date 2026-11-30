@@ -98,7 +98,9 @@ def test_every_decision_is_listed_in_the_order_it_was_taken(
         HomonymDecision.DIFFERENT_PERSON,
         HomonymDecision.SAME_PERSON,
     ]
-    assert decision_store.decided_pairs() == {
+    assert {
+        (recorded.first_person, recorded.second_person) for recorded in decision_store.decisions()
+    } == {
         tuple(sorted((JEAN, JEAN_MARC))),
         tuple(sorted((JEAN, JEAN_PIERRE))),
     }

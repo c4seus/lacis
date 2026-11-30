@@ -398,7 +398,7 @@ class ReviewQueueList(QScrollArea):
             row = self.add_row(lead, LEADS_TITLE)
             button = action_button(EXPAND_TEXT, f"{EXPAND_TEXT} {lead.label}", row)
             button.clicked.connect(
-                lambda checked=False, chosen=lead: self.expansion_requested.emit(
+                lambda _checked=False, chosen=lead: self.expansion_requested.emit(
                     chosen.identifier, chosen.label
                 )
             )
@@ -420,7 +420,3 @@ class ReviewQueueList(QScrollArea):
         self.selected_identifier = identifier
         for row in self.rows:
             row.set_selected(row.entity.identifier == identifier)
-
-    @property
-    def group_titles(self) -> list[str]:
-        return [label.accessibleName() for label in self.group_labels]

@@ -536,7 +536,7 @@ class EntitySheet(QScrollArea):
         self.depth_menu.setAccessibleName(DEPTH_MENU_ACCESSIBLE_NAME)
         for depth in range(MINIMUM_DEPTH, MAXIMUM_DEPTH + 1):
             action = self.depth_menu.addAction(DEPTH_TEXT.format(depth=depth))
-            action.triggered.connect(lambda checked=False, chosen=depth: self.expand(chosen))
+            action.triggered.connect(lambda _checked=False, chosen=depth: self.expand(chosen))
         self.expand_button.setMenu(self.depth_menu)
         self.expand_button.clicked.connect(lambda: self.expand(MINIMUM_DEPTH))
         self.expand_button.setVisible(details.expandable)

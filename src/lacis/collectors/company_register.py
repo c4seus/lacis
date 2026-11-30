@@ -143,10 +143,6 @@ class Company:
     open_establishment_count: int
     directors: tuple[Director, ...]
 
-    @property
-    def lists_every_establishment(self) -> bool:
-        return len(self.matching_establishments) >= self.establishment_count
-
 
 @dataclass(frozen=True)
 class CompanySearchPage:

@@ -14,7 +14,6 @@ from lacis.overview import InvestigationOverview, overview_of
 from lacis.review import (
     QueueEntity,
     ReviewNews,
-    ReviewQueue,
     RunningCollection,
     expansion_cancelled_message,
     expansion_message,
@@ -127,9 +126,6 @@ def test_leads_come_with_their_reason(
         "Connue comme dirigeante seulement",
     )
     assert queue.signal_groups == ()
-    assert queue.entity_identifiers()[-len(queue.leads) :] == [
-        lead.identifier for lead in queue.leads
-    ]
 
 
 def test_a_signal_problem_is_kept_for_the_queue(builder: InvestigationBuilder) -> None:
@@ -163,10 +159,9 @@ def test_entities_missing_from_the_drawing_keep_their_own_label() -> None:
     )
 
 
-def test_the_queue_lists_the_entities_in_order() -> None:
+def test_an_entity_without_score_has_no_written_score() -> None:
     entity = QueueEntity("company:1", EntityKind.COMPANY, "ACME", "", None)
     assert entity.written_score == ""
-    assert ReviewQueue((), (), (entity,)).entity_identifiers() == ["company:1"]
 
 
 def test_an_expansion_message_tells_what_was_found() -> None:

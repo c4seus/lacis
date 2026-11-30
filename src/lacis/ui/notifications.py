@@ -74,10 +74,6 @@ class Notification(QFrame):
         if kind is not NotificationKind.ERROR:
             self.expiry.start()
 
-    @property
-    def stays(self) -> bool:
-        return not self.expiry.isActive()
-
     def dismiss(self) -> None:
         self.expiry.stop()
         self.dismissed.emit(self)

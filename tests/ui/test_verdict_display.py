@@ -156,7 +156,7 @@ def test_the_entities_tab_filters_every_view_by_verdict(window: MainWindow) -> N
 
 def test_a_tag_and_a_verdict_filter_together_and_clear_together(window: MainWindow) -> None:
     page = window.investigation_page
-    page.filter_by_tag("client")
+    page.filter_entities("client", page.verdict)
     page.filter_entities("client", Verdict.SUSPECT)
     review_list = page.queue_column.review_list
     assert review_list.entity_filter is not None
