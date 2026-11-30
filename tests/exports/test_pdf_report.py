@@ -1,4 +1,3 @@
-import importlib
 import re
 import sqlite3
 from collections.abc import Iterator
@@ -29,6 +28,7 @@ from lacis.exports.sections import ReportSection
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
 from lacis.storage.verdicts import Verdict, VerdictStore
+from pdf_engine import needs_weasyprint
 
 PRODUCED_AT = datetime(2026, 11, 26, 9, 30, tzinfo=UTC)
 INVESTIGATION = Investigation(
@@ -48,19 +48,6 @@ SECTIONS = (
     "Annexe : preuves",
 )
 FONT_FILE_KEYS = {"/FontFile", "/FontFile2", "/FontFile3"}
-
-
-def weasyprint_available() -> bool:
-    try:
-        importlib.import_module("weasyprint")
-    except (ImportError, OSError):
-        return False
-    return True
-
-
-needs_weasyprint = pytest.mark.skipif(
-    not weasyprint_available(), reason="WeasyPrint or Pango is not installed"
-)
 
 
 @pytest.fixture

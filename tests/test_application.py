@@ -20,6 +20,8 @@ from PySide6.QtWidgets import QApplication, QWidget
 from lacis import __version__
 from lacis.application import (
     APPLICATION_NAME,
+    CHECK_PDF_FAILED,
+    CHECK_PDF_WRITTEN,
     ORGANIZATION_NAME,
     configure_application,
     create_application,
@@ -35,10 +37,13 @@ from lacis.collectors.fake_plumbers import (
 from lacis.design.style_sheet import build_style_sheet
 from lacis.design.theme_controller import ThemeController
 from lacis.design.tokens import LIGHT_THEME
+from lacis.exports import pdf_report
+from lacis.exports.pdf_report import UNAVAILABLE_TEXT
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.locations import DEMO_DIRECTORY_PREFIX, data_directory, investigations_directory
 from lacis.ui.error_dialog import UnexpectedErrorHandler
 from lacis.ui.main_window import DEMO_WINDOW_TITLE, MainWindow
+from pdf_engine import needs_weasyprint
 
 
 def delete_windows_created_since(qapp: QApplication, windows_before: set[QWidget]) -> None:
@@ -250,6 +255,50 @@ def test_the_help_describes_the_demo_option(capsys: pytest.CaptureFixture[str]) 
     help_text = " ".join(capsys.readouterr().out.split())
     assert "--demo" in help_text
     assert "entreprises fictives" in help_text
+
+
+@needs_weasyprint
+def test_the_pdf_check_writes_a_sample_report_and_quits(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], qapp: QApplication
+) -> None:
+    destination = tmp_path / "essai.pdf"
+    windows_before = set(qapp.topLevelWidgets())
+    assert main(["lacis", "--check-pdf", str(destination)]) == 0
+    assert destination.read_bytes().startswith(b"%PDF-")
+    assert capsys.readouterr().out == f"{CHECK_PDF_WRITTEN}{destination}\n"
+    assert set(qapp.topLevelWidgets()) == windows_before
+
+
+def test_the_pdf_check_says_why_the_pdf_cannot_be_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def missing_engine() -> None:
+        raise ImportError("weasyprint")
+
+    monkeypatch.setattr(pdf_report, "weasyprint_module", missing_engine)
+    destination = tmp_path / "essai.pdf"
+    assert main(["lacis", "--check-pdf", str(destination)]) == 1
+    assert capsys.readouterr().err == f"{CHECK_PDF_FAILED}{UNAVAILABLE_TEXT}\n"
+    assert not destination.exists()
+
+
+def test_the_pdf_check_says_why_the_file_cannot_be_written(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def unwritable(_content: object, _destination: Path) -> None:
+        raise FileNotFoundError(2, "No such file or directory")
+
+    monkeypatch.setattr("lacis.exports.formats.write_pdf_report", unwritable)
+    assert main(["lacis", "--check-pdf", str(tmp_path / "absent" / "essai.pdf")]) == 1
+    assert capsys.readouterr().err == f"{CHECK_PDF_FAILED}No such file or directory\n"
+
+
+def test_the_help_describes_the_pdf_check(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["lacis", "--help"])
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert "--check-pdf FICHIER" in help_text
+    assert "vérifier que l'export PDF fonctionne" in help_text
 
 
 def test_windows_left_by_the_command_are_deleted_after_each_test(qapp: QApplication) -> None:
