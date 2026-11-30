@@ -1,18 +1,17 @@
 ---
 title: Feuille de route
-description: "Ce que préparent les prochaines versions de Lacis : rapports et exports, paquets dans les dépôts des distributions, recherche des sociétés d'un dirigeant à l'étranger, et pivots depuis le site web d'une arnaque."
+description: "Ce que préparent les prochaines versions de Lacis : rapports et exports, recherche des sociétés d'un dirigeant à l'étranger, pivots depuis le site web d'une arnaque, et paquets dans les dépôts des distributions."
 ---
 
 Cette page décrit ce que les prochaines versions de Lacis vous permettront de faire, dans l'ordre où elles sortiront. Elle ne donne pas de date : une version sort quand elle est prête et testée. Le [journal des modifications](https://github.com/c4seus/lacis/blob/develop/CHANGELOG.md) liste ce que contiennent les versions déjà publiées.
 
-## Lacis 1.0.0 : livrables et distribution
+## Lacis 1.0.0 : livrables
 
 Une enquête produit un livrable, et pas seulement un graphe à l'écran.
 
 - Notez vos constats sur chaque entité : une note, des tags et un verdict, avec sa raison.
 - Générez le rapport de l'enquête : la question, la méthode, les constats rangés par verdict, les signaux, vos notes et une annexe de preuves. Prévisualisez-le, puis exportez-le en Markdown ou en PDF.
 - Exportez l'enquête vers les outils que vous utilisez déjà : un fichier JSON complet, un coffre Obsidian, Gephi, Maltego, ou un graphe HTML à ouvrir dans un navigateur.
-- Installez Lacis et recevez ses mises à jour avec le gestionnaire de paquets de votre distribution : `apt`, `dnf` ou un assistant de l'AUR.
 
 [Le détail de la version 1.0.0](https://github.com/c4seus/lacis/milestone/4)
 
@@ -35,6 +34,16 @@ Partez du site web d'une arnaque et remontez jusqu'aux entreprises et aux person
 - Le SIREN affiché dans les mentions légales d'un site, qui relie le domaine à l'entreprise.
 
 [Le détail de la version 1.2.0](https://github.com/c4seus/lacis/milestone/3)
+
+## Lacis 1.3.0 : installation par les dépôts
+
+Installez Lacis et recevez ses mises à jour avec le gestionnaire de paquets de votre distribution, sans télécharger chaque version à la main.
+
+- Les dépôts de Lacis pour `apt`, `dnf` et les assistants de l'AUR, qui installent la dernière version et la mettent à jour.
+- Des infobulles qui restent à l'écran jusqu'à ce que vous les fermiez.
+- Une recherche au clavier qui ne se déclenche plus pendant que vous écrivez dans un champ ou parcourez une liste.
+
+[Le détail de la version 1.3.0](https://github.com/c4seus/lacis/milestone/7)
 
 ## Proposer un besoin
 
