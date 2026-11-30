@@ -41,6 +41,8 @@ python -m pip install -e ".[dev]"
 ruff check . ; ruff format --check . ; python scripts/check_no_comments.py ; mypy ; pytest --numprocesses auto --cov
 ```
 
+The PDF report needs Pango, which Windows does not provide. Install [MSYS2](https://www.msys2.org/), then run `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-ntldd` in its shell: WeasyPrint finds Pango in `C:\msys64\ucrt64\bin`. Without it, the PDF tests are skipped and the installer cannot be built.
+
 ### Running Lacis
 
 Once installed, the `lacis` command starts the application on the real APIs. To try it without any network request, start it on the fake API:
@@ -71,7 +73,7 @@ The demonstration serves the fictional companies of the « faux plombiers » sce
 | `make deb` | Builds the Debian package into `dist/`, on Debian or Ubuntu |
 | `make rpm` | Builds the Fedora package into `dist/`, on Fedora or in a Fedora container |
 | `make arch` | Builds the Arch Linux package into `dist/`, on Arch Linux or in its container |
-| `make windows` | Builds the Windows installer into `dist/`, on Windows from Git Bash |
+| `make windows` | Builds the Windows installer into `dist/`, on Windows from Git Bash, with Inno Setup 7 and the Pango of MSYS2. It copies the Pango libraries next to `lacis.exe`, with their licenses in `licenses/`. Set `LACIS_PANGO_PREFIX` when MSYS2 is not in `C:\msys64` |
 | `make site` | Builds the website into `site/dist/`, and fails on a broken internal link |
 | `make site-preview` | Serves the website at http://localhost:4321/lacis/, and reloads it on every change |
 
