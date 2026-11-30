@@ -127,6 +127,49 @@ def test_a_failing_migration_leaves_the_investigation_as_it_was(tmp_path: Path) 
     assert "half_done" not in table_names(database_path)
 
 
+def test_a_failing_migration_undoes_the_migrations_run_before_it(tmp_path: Path) -> None:
+    InvestigationLibrary(tmp_path, migrations=[create_investigation_table]).create("fragile", "")
+    failing_library = InvestigationLibrary(
+        tmp_path,
+        migrations=[create_investigation_table, add_note_table, fail_after_creating_a_table],
+    )
+    with pytest.raises(RuntimeError, match="migration failed"):
+        failing_library.open("fragile")
+    database_path = tmp_path / "fragile" / "investigation.sqlite3"
+    assert stored_version(database_path) == 1
+    assert "note" not in table_names(database_path)
+
+
+def test_the_pending_migrations_are_written_together(tmp_path: Path) -> None:
+    database_path = tmp_path / "together.sqlite3"
+    versions_seen_meanwhile = []
+
+    def look_from_outside(connection: sqlite3.Connection) -> None:
+        versions_seen_meanwhile.append(stored_version(database_path))
+
+    connection = sqlite3.connect(database_path, autocommit=False)
+    try:
+        migrate(connection, [create_investigation_table, add_note_table, look_from_outside])
+    finally:
+        connection.close()
+    assert versions_seen_meanwhile == [0]
+    assert stored_version(database_path) == 3
+
+
+def test_an_investigation_already_up_to_date_is_left_untouched(tmp_path: Path) -> None:
+    statements: list[str] = []
+    connection = sqlite3.connect(tmp_path / "current.sqlite3", autocommit=False)
+    try:
+        migrate(connection, [create_investigation_table])
+        connection.set_trace_callback(statements.append)
+        migrate(connection, [create_investigation_table])
+        assert schema_version(connection) == 1
+    finally:
+        connection.close()
+    assert "COMMIT" not in statements
+    assert not any(statement.startswith("PRAGMA user_version =") for statement in statements)
+
+
 def revision_of(connection: sqlite3.Connection) -> int:
     revision: int = connection.execute("SELECT revision FROM investigation").fetchone()[0]
     return revision

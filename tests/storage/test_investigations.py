@@ -20,6 +20,7 @@ from lacis.storage.investigations import (
     MAXIMUM_QUESTION_LENGTH,
     InvestigationLibrary,
     InvestigationSummary,
+    connect,
     question_problem,
 )
 from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
@@ -101,6 +102,28 @@ def test_opening_an_investigation_gives_its_details_and_database(
     with library.open("faux-plombiers-31") as opened:
         assert opened.investigation == created
         assert opened.connection.execute("SELECT COUNT(*) FROM investigation").fetchone() == (1,)
+
+
+def disk_settings(connection: sqlite3.Connection) -> tuple[int, str]:
+    synchronous: int = connection.execute("PRAGMA synchronous").fetchone()[0]
+    journal_mode: str = connection.execute("PRAGMA journal_mode").fetchone()[0]
+    return synchronous, journal_mode
+
+
+def test_lacis_writes_each_change_of_an_investigation_safely_to_the_disk(tmp_path: Path) -> None:
+    connection = connect(tmp_path / DATABASE_FILE_NAME)
+    try:
+        assert disk_settings(connection) == (2, "delete")
+        assert connection.execute("PRAGMA foreign_keys").fetchone() == (1,)
+    finally:
+        connection.close()
+
+
+def test_the_tests_skip_the_disk_flushes_to_run_faster(library: InvestigationLibrary) -> None:
+    library.create("faux-plombiers-31", QUESTION)
+    with library.open("faux-plombiers-31") as opened:
+        assert disk_settings(opened.connection) == (0, "memory")
+        assert opened.connection.execute("PRAGMA foreign_keys").fetchone() == (1,)
 
 
 def test_closing_an_investigation_closes_its_database(library: InvestigationLibrary) -> None:

@@ -21,6 +21,10 @@ All notable changes to Lacis are listed here, newest first. The format follows [
 - File › Exporter › Rapport PDF… writes the report as a tagged PDF (PDF/UA-1), so that screen readers can read it, with the fonts and colours of Lacis, and the name of the investigation, the date of the report and the page number on every page. It relies on WeasyPrint and Pango, which the Linux packages now depend on; the Windows installer does not ship them yet, and Lacis says so when the PDF cannot be written.
 - File › Aperçu du rapport… opens a window that shows the report as it will be exported, and refreshes it as soon as the investigation or the graph filter changes. It chooses the sections to keep, among the summary, method, findings, signals, notes and evidence appendix, and the whole investigation or the filtered view; the reserves always stay. Its buttons export the report it shows as Markdown or PDF, while File › Exporter still writes every section.
 
+### Changed
+
+- Opening an investigation saved by an older version upgrades it in a single transaction: if the upgrade fails, the investigation stays exactly as it was. Creating an investigation writes to the disk twice instead of once per step of its format.
+
 ## [0.3.0] - 2026-11-18
 
 This version makes Lacis usable with a screen reader and the keyboard alone, in high contrast, with larger text and with reduced motion, and never relies on colour alone. It was audited against WCAG 2.2 level AA, adapted to a desktop application, with Orca on Linux and NVDA on Windows.
