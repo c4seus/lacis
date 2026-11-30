@@ -75,6 +75,7 @@ class ExportOffer:
     total: int
     shown: int | None
     chosen_format: ExportFormat
+    filtered: bool = False
 
 
 @dataclass(frozen=True)
@@ -107,6 +108,7 @@ class ExportDialog(QDialog):
             f"{FILTERED_PREFIX}{entities_text(shown if shown is not None else total)}", self
         )
         self.whole_button.setChecked(True)
+        self.filtered_button.setChecked(offer.filtered and shown is not None)
         self.filtered_button.setEnabled(shown is not None)
         if shown is None:
             self.filtered_button.setToolTip(NO_FILTER_TEXT)
