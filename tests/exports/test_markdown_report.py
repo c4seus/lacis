@@ -1,3 +1,4 @@
+import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -11,13 +12,14 @@ from lacis.details import written_moment
 from lacis.exports.json_export import ExportScope
 from lacis.exports.markdown_report import escaped, markdown_text, write_markdown
 from lacis.exports.report import ReportBuilder, ReportContent
+from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.collection_log import CollectionLog, LoggedRequest
 from lacis.storage.expansion_log import ExpansionLog, ExpansionOperation, RecordedExpansion
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
-from lacis.storage.responses import ResponseSource
+from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
 from lacis.storage.tags import TagStore
 from lacis.storage.verdicts import Verdict, VerdictStore
 
@@ -100,9 +102,10 @@ def content_of(
     scenario: PlumbersScenario,
     shown: frozenset[str] | None = None,
     report: SignalReport | None = None,
+    chosen: frozenset[ReportSection] = ALL_REPORT_SECTIONS,
 ) -> ReportContent:
     report_builder = ReportBuilder(
-        builder.connection, report or signal_report(scenario), ExportScope(shown)
+        builder.connection, report or signal_report(scenario), ExportScope(shown, chosen)
     )
     return report_builder.content(INVESTIGATION, PRODUCED_AT)
 
@@ -119,8 +122,9 @@ def report_text(
     builder: InvestigationBuilder,
     scenario: PlumbersScenario,
     shown: frozenset[str] | None = None,
+    chosen: frozenset[ReportSection] = ALL_REPORT_SECTIONS,
 ) -> str:
-    return markdown_text(content_of(builder, scenario, shown))
+    return markdown_text(content_of(builder, scenario, shown, chosen=chosen))
 
 
 def test_the_report_opens_with_the_question_and_the_coverage(
@@ -146,6 +150,7 @@ def test_the_report_has_every_section_in_order(
         "Signaux",
         "Notes",
         "Réserves",
+        "Annexe : preuves",
     ]
 
 
@@ -252,13 +257,13 @@ def test_the_findings_are_grouped_by_verdict(
     assert "- **DUPONT SERVICES**, entreprise, SIREN " in findings
     assert (
         ", créée le 01/06/2019, fermée le 15/01/2023\n"
-        "  - Raison : Liquidée, puis \\*reprise\\*.\n"
-        f"  - Verdict posé le {decided}"
+        "    - Raison : Liquidée, puis \\*reprise\\*.\n"
+        f"    - Verdict posé le {decided}"
     ) in findings
     assert "- **Jean DUPONT**, personne, né en 05/1980\n" in findings
     assert "- **DUPONT INVEST LTD**, entreprise étrangère, pays Royaume-Uni\n" in findings
-    assert "  - Tags : prioritaire, réseau Dupont\n" in findings
-    assert "  - Raison : aucune raison donnée\n" in findings
+    assert "    - Tags : prioritaire, réseau Dupont\n" in findings
+    assert "    - Raison : aucune raison donnée\n" in findings
     assert "5 entités n'ont pas encore de verdict." in findings
 
 
@@ -359,3 +364,147 @@ def test_a_report_where_every_entity_has_a_verdict_counts_none_left(
     findings = sections(markdown_text(content_of_empty(builder)))["Constats"]
     assert "### Confirmé (1)" in findings
     assert "pas encore de verdict" not in findings
+
+
+REFERENCE = re.compile(r"\[R(\d+)\]\(#preuve-(\d+)\)")
+ANCHOR = re.compile(r'<a id="preuve-(\d+)"></a>\*\*R(\d+)\*\*')
+
+
+def anchors_of(text: str) -> set[str]:
+    return {number for number, label in ANCHOR.findall(text) if number == label}
+
+
+def test_every_finding_and_signal_refers_to_the_appendix(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    found = sections(report_text(builder, scenario))
+    anchors = anchors_of(found["Annexe : preuves"])
+    findings = [block for block in found["Constats"].split("\n- ")[1:] if block.startswith("**")]
+    signals = found["Signaux"].split("\n### ")[1:]
+    assert len(findings) == 4
+    assert len(signals) == 2
+    for fact in [*findings, *signals]:
+        references = REFERENCE.findall(fact)
+        assert references
+        for label, number in references:
+            assert label == number
+            assert number in anchors
+
+
+def test_the_appendix_lists_each_cited_response_once_with_its_evidence(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    appendix = sections(report_text(builder, scenario))["Annexe : preuves"]
+    entries = [line for line in appendix.splitlines() if line.startswith("- ")]
+    response = builder.response
+    expected = (
+        f'- <a id="preuve-1"></a>**R1** : Recherche d\'entreprises, collectée le '
+        f"{written_moment(response.collected_at)}, <{response.url}>, "
+        f"empreinte SHA-256 `{response.fingerprint}`"
+    )
+    assert entries == [expected]
+
+
+def test_responses_are_numbered_in_the_order_the_report_cites_them(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    builder.response = ResponseStore(builder.connection).save(
+        CollectedResponse(
+            ResponseSource.COMPANY_REGISTER,
+            "https://recherche-entreprises.example/search",
+            b"[]",
+            COLLECTED_AT,
+            {"q": "AZUR PLOMBERIE", "page": "1"},
+        )
+    )
+    azur = builder.company("AZUR PLOMBERIE")
+    VerdictStore(builder.connection).save(azur, Verdict.CONFIRMED, "Même adresse.")
+    found = sections(report_text(builder, scenario))
+    confirmed = found["Constats"].split("### Suspect")[0]
+    assert "**AZUR PLOMBERIE**" in confirmed.split("- **DUPONT SERVICES**")[0]
+    assert "    - Preuves : [R1](#preuve-1)\n" in confirmed
+    assert "    - Preuves : [R2](#preuve-2)\n" in confirmed
+    entries = [line for line in found["Annexe : preuves"].splitlines() if line.startswith("- ")]
+    assert len(entries) == 2
+    assert entries[0].startswith('- <a id="preuve-1"></a>**R1** : Recherche')
+    assert ", paramètres `page=1&q=AZUR+PLOMBERIE`, empreinte SHA-256 `" in entries[0]
+
+
+def test_a_fact_without_a_kept_response_says_so(
+    builder: InvestigationBuilder,
+) -> None:
+    acme = builder.company("ACME PLOMBERIE")
+    VerdictStore(builder.connection).save(acme, Verdict.SUSPECT, "")
+    builder.connection.execute("DELETE FROM entity_source")
+    found = sections(markdown_text(content_of_empty(builder)))
+    assert "    - Preuves : aucune réponse enregistrée\n" in found["Constats"]
+    assert (
+        "Aucun fait de ce rapport ne repose sur une réponse des sources."
+        in found["Annexe : preuves"]
+    )
+
+
+def test_the_filtered_view_cites_only_the_responses_of_the_entities_shown(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    builder.response = builder.bodacc_response
+    lone = builder.company("SOCIÉTÉ ISOLÉE")
+    VerdictStore(builder.connection).save(lone, Verdict.DISMISSED, "")
+    shown = frozenset({scenario.acme})
+    appendix = sections(report_text(builder, scenario, shown))["Annexe : preuves"]
+    assert "BODACC" not in appendix
+    assert anchors_of(appendix) == {"1"}
+
+
+def test_the_report_keeps_only_the_chosen_sections_and_always_its_reserves(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = frozenset({ReportSection.METHOD, ReportSection.NOTES})
+    text = report_text(builder, scenario, chosen=chosen)
+    assert text.startswith("# Rapport d'enquête : faux-plombiers-31\n")
+    assert list(sections(text)) == ["Méthode", "Notes", "Réserves"]
+
+
+def test_the_summary_counts_only_the_sections_kept(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = frozenset({ReportSection.SUMMARY, ReportSection.SIGNALS})
+    summary = sections(report_text(builder, scenario, chosen=chosen))["Synthèse"]
+    assert summary.strip().splitlines() == ["- 2 signaux"]
+
+
+def test_a_summary_with_nothing_to_count_is_left_out(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = frozenset({ReportSection.SUMMARY, ReportSection.METHOD})
+    assert list(sections(report_text(builder, scenario, chosen=chosen))) == [
+        "Méthode",
+        "Réserves",
+    ]
+
+
+def test_a_report_without_its_appendix_cites_no_evidence(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = ALL_REPORT_SECTIONS - {ReportSection.EVIDENCE}
+    content = content_of(builder, scenario, chosen=chosen)
+    text = markdown_text(content)
+    assert content.evidence == ()
+    assert "Preuves" not in text
+    assert "preuve-" not in text
+    assert "Annexe : preuves" not in sections(text)
+
+
+def test_the_appendix_cites_only_the_responses_of_the_sections_kept(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    builder.response = builder.bodacc_response
+    lone = builder.company("SOCIÉTÉ ISOLÉE")
+    VerdictStore(builder.connection).save(lone, Verdict.DISMISSED, "")
+    everything = sections(report_text(builder, scenario))["Annexe : preuves"]
+    chosen = frozenset({ReportSection.SIGNALS, ReportSection.EVIDENCE})
+    found = sections(report_text(builder, scenario, chosen=chosen))
+    assert "BODACC" in everything
+    assert "BODACC" not in found["Annexe : preuves"]
+    references = {number for _label, number in REFERENCE.findall(found["Signaux"])}
+    assert references == anchors_of(found["Annexe : preuves"])

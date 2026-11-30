@@ -14,6 +14,7 @@ INVESTIGATION_MENU_TITLE = "&Enquête"
 QUIT_ACTION_TEXT = "&Quitter"
 EXPORT_MENU_TITLE = "E&xporter"
 NEW_INVESTIGATION_ACTION_TEXT = "&Nouvelle enquête…"
+PREVIEW_REPORT_ACTION_TEXT = "&Aperçu du rapport…"
 NEW_INVESTIGATION_SHORTCUT = QKeySequence("Ctrl+N")
 CLOSE_INVESTIGATION_ACTION_TEXT = "&Fermer l'enquête"
 CLOSE_INVESTIGATION_SHORTCUT = QKeySequence("Ctrl+W")
@@ -68,6 +69,8 @@ class MainMenuBar(QMenuBar):
         self.quit_action.setShortcut(QUIT_SHORTCUT)
         self.file_menu.addAction(self.new_investigation_action)
         self.file_menu.addAction(self.close_investigation_action)
+        self.preview_report_action = QAction(PREVIEW_REPORT_ACTION_TEXT, self)
+        self.file_menu.addAction(self.preview_report_action)
         self.export_menu = self.file_menu.addMenu(EXPORT_MENU_TITLE)
         self.export_actions = {
             candidate.key: self.export_menu.addAction(candidate.menu_text)
@@ -155,6 +158,7 @@ class MainMenuBar(QMenuBar):
             self.previous_tab_action,
             *self.tab_actions,
             self.search_action,
+            self.preview_report_action,
             self.export_menu.menuAction(),
             *self.export_actions.values(),
         ]

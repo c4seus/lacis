@@ -7,7 +7,7 @@ Un export sort votre enquête de Lacis pour la transmettre, l'archiver ou la tra
 
 ## Ouvrir la fenêtre d'export
 
-Ouvrez l'enquête, puis choisissez **Fichier › Exporter**, et le format voulu : **Rapport Markdown…**, **JSON…**, **Obsidian…**, **Gephi…**, **Maltego…** ou **Format HTML…**. La fenêtre « Exporter l'enquête » s'ouvre, avec trois choix :
+Ouvrez l'enquête, puis choisissez **Fichier › Exporter**, et le format voulu : **Rapport Markdown…**, **Rapport PDF…**, **JSON…**, **Obsidian…**, **Gephi…**, **Maltego…** ou **Format HTML…**. La fenêtre « Exporter l'enquête » s'ouvre, avec trois choix :
 
 - **Format** : le format du fichier, que vous pouvez encore changer ;
 - **Contenu** : toute l'enquête, ou seulement la vue filtrée ;
@@ -39,9 +39,33 @@ Le rapport raconte ce que l'enquête a trouvé, comment, et avec quelles réserv
 - **les constats** : les entités qui ont un [verdict](/lacis/guide/notes/), rangées de « Confirmé » à « Écarté », avec la raison du verdict et les tags ;
 - **les signaux**, du plus grave au moins grave, avec leur explication et les entités en cause ;
 - **les notes**, citées sous le nom de leur entité ;
-- **les réserves** : ce que le rapport ne peut pas garantir, comme les requêtes qui ont échoué ou les entités qui n'ont pas été étendues.
+- **les réserves** : ce que le rapport ne peut pas garantir, comme les requêtes qui ont échoué ou les entités qui n'ont pas été étendues ;
+- **l'annexe de preuves** : chaque réponse des sources sur laquelle repose un constat ou un signal, avec sa source, son adresse, sa date de collecte et son empreinte SHA-256.
+
+Chaque constat et chaque signal renvoie à ses preuves par des références comme [R1], qui mènent à l'annexe. Un lecteur peut ainsi retrouver la réponse d'origine, et l'empreinte lui permet de vérifier, depuis l'enquête, qu'elle n'a pas été modifiée depuis sa collecte.
 
 Lacis enregistre les extensions depuis la version 1.0.0. Pour une enquête plus ancienne, la méthode indique seulement combien d'entités ont été étendues.
+
+## Le rapport PDF
+
+L'export **Rapport PDF** met en page le même rapport que l'export Markdown, avec les polices et les couleurs de Lacis, prêt à être envoyé. Chaque page rappelle en haut le nom de l'enquête et la date du rapport, et en bas son numéro sur le nombre total de pages. Les références comme R1 sont des liens vers l'annexe de preuves.
+
+Le PDF est balisé : ses titres, ses paragraphes, ses listes et ses tableaux sont décrits dans le fichier, ce qui permet aux lecteurs d'écran de le lire dans l'ordre et d'y naviguer par titres. Le texte de vos notes y apparaît tel que vous l'avez écrit : une image ou un code HTML qu'elles contiendraient n'est ni affiché ni chargé.
+
+L'export PDF s'appuie sur WeasyPrint et sur la bibliothèque Pango, installés avec les paquets de Lacis pour Debian, Ubuntu, Fedora et Arch Linux. L'installateur Windows ne les contient pas encore : sous Windows, Lacis signale que l'export PDF n'est pas disponible, et l'export Markdown reste possible.
+
+## L'aperçu du rapport
+
+Pour relire le rapport avant de l'envoyer, choisissez **Fichier › Aperçu du rapport…**. La fenêtre « Aperçu du rapport » montre le rapport tel qu'il sera exporté, et se met à jour dès que l'enquête change : un verdict, un tag, une note, une extension ou un filtre du graphe.
+
+À côté du rapport, choisissez :
+
+- **les sections** à garder : synthèse, méthode, constats, signaux, notes et annexe de preuves. Les réserves figurent toujours dans le rapport, pour que le lecteur sache ce qu'il ne garantit pas. La synthèse ne compte que les sections gardées, et sans l'annexe, les constats et les signaux ne renvoient plus à leurs preuves ;
+- **le contenu** : toute l'enquête, ou seulement la vue filtrée.
+
+Les boutons **Exporter en Markdown…** et **Exporter en PDF…** ouvrent la fenêtre d'export avec ces choix : le fichier écrit est celui que montre l'aperçu. Un export lancé depuis **Fichier › Exporter** garde toujours toutes les sections.
+
+Dans l'aperçu, une référence comme R1 mène à l'annexe de preuves, et un lien vers une page en ligne s'ouvre dans votre navigateur.
 
 ## Le coffre Obsidian
 

@@ -21,6 +21,8 @@ from lacis.design.theme_controller import ThemeController
 from lacis.details import entity_details, raw_response
 from lacis.exports.formats import export_format
 from lacis.exports.json_export import ExportScope
+from lacis.exports.report import ReportBuilder
+from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.graph.background import BackgroundJob, CollectionSettings, layout_job, move_job
 from lacis.graph.expansion import MINIMUM_DEPTH
 from lacis.overview import InvestigationOverview, current_report, read_overview
@@ -43,6 +45,7 @@ from lacis.ui.news_announcer import NewsAnnouncer
 from lacis.ui.notifications import NotificationArea, NotificationKind
 from lacis.ui.raw_response_dialog import RawResponseDialog
 from lacis.ui.register_search_list import RegisterSearch, RegisterSearchPopup
+from lacis.ui.report_preview import ReportPreview
 from lacis.ui.review_actions import ReviewActions
 from lacis.ui.shortcuts_dialog import ShortcutsDialog, shortcut_groups
 
@@ -80,8 +83,7 @@ class MainWindow(QMainWindow):
         self.main_menu_bar.quit_action.triggered.connect(self.close)
         self.main_menu_bar.new_investigation_action.triggered.connect(self.start_new_investigation)
         self.main_menu_bar.close_investigation_action.triggered.connect(self.show_home)
-        for key, action in self.main_menu_bar.export_actions.items():
-            action.triggered.connect(lambda _checked, key=key: self.export_investigation(key))
+        self.connect_exports()
         self.header_bar.breadcrumb.step_activated.connect(self.follow_breadcrumb)
         self.header_bar.help_menu.about_action.triggered.connect(self.show_about_dialog)
         self.about_dialog: AboutDialog | None = None
@@ -135,6 +137,12 @@ class MainWindow(QMainWindow):
         central_layout.addWidget(self.content_area, 1)
         return central_widget
 
+    def connect_exports(self) -> None:
+        for key, action in self.main_menu_bar.export_actions.items():
+            action.triggered.connect(lambda _checked, key=key: self.export_investigation(key))
+        self.main_menu_bar.preview_report_action.triggered.connect(self.show_report_preview)
+        self.report_preview: ReportPreview | None = None
+
     def connect_investigation_page(self) -> None:
         queue_action = self.main_menu_bar.queue_action
         queue_action.setChecked(not self.investigation_page.is_queue_collapsed())
@@ -153,6 +161,9 @@ class MainWindow(QMainWindow):
         progress_panel.reduce_motion(self.motion.reduced)
         self.investigation_page.entities_moved.connect(self.save_moved_positions)
         self.investigation_page.graph_area.layout_requested.connect(self.lay_out_again)
+        self.investigation_page.graph_area.filter_chip.filter_changed.connect(
+            self.refresh_report_preview
+        )
         graph_view = self.investigation_page.graph_view
         self.main_menu_bar.zoom_in_action.triggered.connect(graph_view.zoom_in)
         self.main_menu_bar.zoom_out_action.triggered.connect(graph_view.zoom_out)
@@ -209,6 +220,7 @@ class MainWindow(QMainWindow):
             return
         self.stop_layout()
         self.forget_news()
+        self.forget_report_preview()
         self.current_investigation = name
         self.investigation_page.show_investigation(investigation)
         self.refresh_overview()
@@ -307,6 +319,7 @@ class MainWindow(QMainWindow):
         self.previous_overview = overview
         self.investigation_page.show_overview(overview)
         self.show_details(self.investigation_page.selected_entity or "")
+        self.refresh_report_preview()
         if overview.drawing.needs_layout:
             self.start_layout()
 
@@ -338,24 +351,37 @@ class MainWindow(QMainWindow):
         self.investigation_page.details_panel.entity_sheet.show_saved_note(identifier, note)
         if had_note is (note is None):
             QTimer.singleShot(0, self.refresh_overview)
+        else:
+            self.refresh_report_preview()
 
-    def export_investigation(self, key: str) -> None:
-        if self.current_investigation is None:
-            return
+    def shown_identifiers(self) -> frozenset[str] | None:
         page = self.investigation_page
         graph_filter = page.graph_area.filter_chip.graph_filter
-        shown = graph_filter.shown_identifiers(page.drawing) if graph_filter.is_active else None
+        if not graph_filter.is_active:
+            return None
+        return frozenset(graph_filter.shown_identifiers(page.drawing))
+
+    def export_investigation(
+        self,
+        key: str,
+        sections: frozenset[ReportSection] = ALL_REPORT_SECTIONS,
+        filtered: bool = False,
+    ) -> None:
+        if self.current_investigation is None:
+            return
+        shown = self.shown_identifiers()
         offer = ExportOffer(
             self.current_investigation,
             documents_directory(),
-            len(page.drawing.nodes),
+            len(self.investigation_page.drawing.nodes),
             None if shown is None else len(shown),
             export_format(key),
+            filtered,
         )
         request = self.ask_export(offer)
         if request is None:
             return
-        scope = ExportScope(frozenset(shown) if request.filtered and shown is not None else None)
+        scope = ExportScope(shown if request.filtered else None, sections)
         try:
             with self.library.open(self.current_investigation) as opened:
                 report = current_report(opened.connection)
@@ -377,6 +403,50 @@ class MainWindow(QMainWindow):
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
         return dialog.request()
+
+    def show_report_preview(self) -> None:
+        if self.current_investigation is None:
+            return
+        if self.report_preview is None:
+            preview = ReportPreview(self)
+            preview.choice_changed.connect(self.refresh_report_preview)
+            preview.export_requested.connect(self.export_from_preview)
+            self.report_preview = preview
+        self.report_preview.show()
+        self.report_preview.raise_()
+        self.report_preview.activateWindow()
+        self.refresh_report_preview()
+
+    def refresh_report_preview(self) -> None:
+        preview = self.report_preview
+        if preview is None or not preview.isVisible() or self.current_investigation is None:
+            return
+        shown = self.shown_identifiers()
+        filtered = preview.filtered() and shown is not None
+        scope = ExportScope(shown if filtered else None, preview.chosen_sections())
+        try:
+            with self.library.open(self.current_investigation) as opened:
+                report = current_report(opened.connection)
+                builder = ReportBuilder(opened.connection, report, scope)
+                content = builder.content(opened.investigation, datetime.now(UTC))
+        except (InvestigationError, sqlite3.DatabaseError) as problem:
+            message = str(problem) if isinstance(problem, InvestigationError) else UNREADABLE
+            self.show_failure(message)
+            return
+        total = len(self.investigation_page.drawing.nodes)
+        preview.show_report(content, total, None if shown is None else len(shown))
+
+    def export_from_preview(self, key: str) -> None:
+        preview = self.report_preview
+        if preview is not None:
+            self.export_investigation(key, preview.chosen_sections(), preview.filtered())
+
+    def forget_report_preview(self) -> None:
+        preview = self.report_preview
+        self.report_preview = None
+        if preview is not None:
+            preview.close()
+            preview.deleteLater()
 
     def save_verdict(self, identifier: str, verdict: Verdict | None, reason: str) -> None:
         if self.current_investigation is None:
@@ -443,6 +513,7 @@ class MainWindow(QMainWindow):
         self.investigation_page.details_panel.entity_sheet.flush_note()
         self.review_actions.stop()
         self.forget_news()
+        self.forget_report_preview()
         self.stop_layout()
         self.stop_moves()
         self.register_search.stop()

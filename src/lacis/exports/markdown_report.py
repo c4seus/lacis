@@ -1,5 +1,6 @@
 import re
 from pathlib import Path
+from urllib.parse import urlencode
 
 from lacis.collectors.http_client import SOURCE_NAMES
 from lacis.details import written_moment
@@ -11,10 +12,12 @@ from lacis.exports.report import (
     ReportedNote,
     ReportedSignal,
 )
+from lacis.exports.sections import ReportSection
 from lacis.signals.facts import counted
 from lacis.storage.expansion_log import ExpansionOperation, RecordedExpansion
-from lacis.storage.responses import ResponseSource
+from lacis.storage.responses import ResponseSource, ResponseSummary
 
+SUB_ITEM = "    - "
 MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>|#~])")
 SOURCE_DESCRIPTIONS = {
     ResponseSource.COMPANY_REGISTER: (
@@ -26,6 +29,13 @@ SOURCE_DESCRIPTIONS = {
         "procédures collectives et radiations"
     ),
 }
+EVIDENCE_ANCHOR = "preuve-"
+NO_EVIDENCE = "aucune réponse enregistrée"
+APPENDIX_INTRODUCTION = (
+    "Chaque constat et chaque signal de ce rapport renvoie aux réponses des sources sur "
+    "lesquelles il repose. L'empreinte SHA-256 permet de vérifier qu'une réponse conservée "
+    "par Lacis n'a pas été modifiée."
+)
 SIGNALS_INTRODUCTION = (
     "Les signaux sont calculés par des règles explicables. Un signal est une piste qui "
     "mérite un examen, pas une accusation : il ne prouve aucune fraude."
@@ -89,15 +99,27 @@ def written_tags(tags: tuple[str, ...]) -> str:
 class MarkdownReport:
     def __init__(self, content: ReportContent) -> None:
         self.content = content
+        self.numbers = {
+            response.identifier: number
+            for number, response in enumerate(content.evidence, start=1)
+        }
+
+    def references(self, sources: tuple[ResponseSummary, ...]) -> str:
+        numbers = [self.numbers[source.identifier] for source in sources]
+        cited = [f"[R{number}](#{EVIDENCE_ANCHOR}{number})" for number in numbers]
+        return ", ".join(cited) or NO_EVIDENCE
 
     def text(self) -> str:
+        shows = self.content.shows
         lines = [
             *self.title(),
-            *self.method(),
-            *self.findings(),
-            *self.signals(),
-            *self.notes(),
+            *(self.summary() if shows(ReportSection.SUMMARY) else []),
+            *(self.method() if shows(ReportSection.METHOD) else []),
+            *(self.findings() if shows(ReportSection.FINDINGS) else []),
+            *(self.signals() if shows(ReportSection.SIGNALS) else []),
+            *(self.notes() if shows(ReportSection.NOTES) else []),
             *self.reserves(),
+            *(self.appendix() if shows(ReportSection.EVIDENCE) else []),
         ]
         return "\n".join(lines).rstrip() + "\n"
 
@@ -116,7 +138,6 @@ class MarkdownReport:
             "",
             f"{produced} {self.coverage()}",
             "",
-            *self.summary(),
         ]
 
     def coverage(self) -> str:
@@ -137,11 +158,16 @@ class MarkdownReport:
             for verdict in VERDICT_ORDER
             if (found := content.findings_with(verdict))
         ]
-        lines = ["## Synthèse", ""]
-        lines.append(f"- Constats : {', '.join(verdicts)}" if verdicts else "- Aucun constat.")
-        lines.append(f"- {counted(len(content.signals), 'signal', 'signaux')}")
-        lines.append(f"- {counted(len(content.notes), 'note', 'notes')}")
-        return [*lines, ""]
+        items = []
+        if content.shows(ReportSection.FINDINGS):
+            items.append(f"Constats : {', '.join(verdicts)}" if verdicts else "Aucun constat.")
+        if content.shows(ReportSection.SIGNALS):
+            items.append(counted(len(content.signals), "signal", "signaux"))
+        if content.shows(ReportSection.NOTES):
+            items.append(counted(len(content.notes), "note", "notes"))
+        if not items:
+            return []
+        return ["## Synthèse", "", *(f"- {item}" for item in items), ""]
 
     def method(self) -> list[str]:
         lines = ["## Méthode", ""]
@@ -264,10 +290,12 @@ class MarkdownReport:
         verdict = finding.verdict
         lines = [f"- {entity_heading(finding.entity)}"]
         reason = escaped(verdict.reason.strip()) or "aucune raison donnée"
-        lines.append(f"  - Raison : {reason}")
+        lines.append(f"{SUB_ITEM}Raison : {reason}")
         if finding.entity.tags:
-            lines.append(f"  - Tags : {written_tags(finding.entity.tags)}")
-        lines.append(f"  - Verdict posé le {written_moment(verdict.decided_at)}")
+            lines.append(f"{SUB_ITEM}Tags : {written_tags(finding.entity.tags)}")
+        lines.append(f"{SUB_ITEM}Verdict posé le {written_moment(verdict.decided_at)}")
+        if self.content.shows(ReportSection.EVIDENCE):
+            lines.append(f"{SUB_ITEM}Preuves : {self.references(finding.entity.sources)}")
         return lines
 
     def signals(self) -> list[str]:
@@ -292,6 +320,8 @@ class MarkdownReport:
         if reported.entities:
             names = ", ".join(escaped(name) for name in reported.entities)
             lines += [f"Entités en cause : {names}.", ""]
+        if self.content.shows(ReportSection.EVIDENCE):
+            lines += [f"Preuves : {self.references(reported.sources)}.", ""]
         return lines
 
     def notes(self) -> list[str]:
@@ -332,6 +362,22 @@ class MarkdownReport:
         if content.filtered:
             items.append(FILTERED_RESERVE)
         return ["## Réserves", "", *(f"- {item}" for item in items), ""]
+
+    def appendix(self) -> list[str]:
+        lines = ["## Annexe : preuves", "", APPENDIX_INTRODUCTION, ""]
+        if not self.content.evidence:
+            return [*lines, "Aucun fait de ce rapport ne repose sur une réponse des sources.", ""]
+        for response in self.content.evidence:
+            number = self.numbers[response.identifier]
+            entry = (
+                f'- <a id="{EVIDENCE_ANCHOR}{number}"></a>**R{number}** : '
+                f"{SOURCE_NAMES[response.source]}, collectée le "
+                f"{written_moment(response.collected_at)}, <{response.url}>"
+            )
+            if response.parameters:
+                entry += f", paramètres `{urlencode(sorted(response.parameters.items()))}`"
+            lines.append(f"{entry}, empreinte SHA-256 `{response.fingerprint}`")
+        return [*lines, ""]
 
 
 def markdown_text(content: ReportContent) -> str:

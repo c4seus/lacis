@@ -81,7 +81,8 @@ def test_a_new_investigation_starts_from_the_file_menu_with_ctrl_n(
     qtbot: QtBot, theme_controller: ThemeController
 ) -> None:
     menu_bar = create_menu_bar(qtbot, theme_controller)
-    first_action, close_action, _export, separator, quit_action = menu_bar.file_menu.actions()
+    actions = menu_bar.file_menu.actions()
+    first_action, close_action, _preview, _export, separator, quit_action = actions
     assert first_action is menu_bar.new_investigation_action
     assert close_action is menu_bar.close_investigation_action
     assert close_action.text() == "&Fermer l'enquête"
@@ -343,11 +344,12 @@ def test_the_file_menu_exports_to_every_format(
     qtbot: QtBot, theme_controller: ThemeController
 ) -> None:
     menu_bar = create_menu_bar(qtbot, theme_controller)
-    export_action = menu_bar.file_menu.actions()[2]
+    export_action = menu_bar.file_menu.actions()[3]
     assert export_action.menu() is menu_bar.export_menu
     assert menu_bar.export_menu.title() == "E&xporter"
     assert [action.text() for action in menu_bar.export_menu.actions()] == [
         "&Rapport Markdown…",
+        "Rapport &PDF…",
         "&JSON…",
         "&Obsidian…",
         "&Gephi…",
@@ -356,6 +358,7 @@ def test_the_file_menu_exports_to_every_format(
     ]
     assert list(menu_bar.export_actions) == [
         "markdown_report",
+        "pdf_report",
         "json",
         "obsidian",
         "gexf",
@@ -367,3 +370,15 @@ def test_the_file_menu_exports_to_every_format(
     menu_bar.show_investigation_actions(True)
     assert export_action.isEnabled()
     assert menu_bar.export_actions["json"].isEnabled()
+
+
+def test_the_report_is_previewed_from_the_file_menu_once_an_investigation_is_open(
+    qtbot: QtBot, theme_controller: ThemeController
+) -> None:
+    menu_bar = create_menu_bar(qtbot, theme_controller)
+    preview_action = menu_bar.file_menu.actions()[2]
+    assert preview_action is menu_bar.preview_report_action
+    assert preview_action.text() == "&Aperçu du rapport…"
+    assert not preview_action.isEnabled()
+    menu_bar.show_investigation_actions(True)
+    assert preview_action.isEnabled()
