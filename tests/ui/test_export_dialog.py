@@ -88,6 +88,17 @@ def test_the_filtered_view_counts_the_entities_shown(qtbot: QtBot, tmp_path: Pat
     assert request.destination == tmp_path / f"{NAME}.json"
 
 
+@pytest.mark.parametrize(("shown", "filtered"), [(1, True), (None, False)])
+def test_the_dialog_can_start_on_the_filtered_view_while_a_filter_is_active(
+    qtbot: QtBot, tmp_path: Path, shown: int | None, filtered: bool
+) -> None:
+    offer = ExportOffer(NAME, tmp_path, 9, shown, MARKDOWN_REPORT_FORMAT, filtered=True)
+    dialog = ExportDialog(offer, None, refusing_chooser, refusing_folder_chooser)
+    qtbot.addWidget(dialog)
+    assert dialog.request().filtered is filtered
+    assert dialog.whole_button.isChecked() is not filtered
+
+
 def test_the_extension_follows_the_format(qtbot: QtBot, tmp_path: Path) -> None:
     dialog = open_dialog(qtbot, tmp_path)
     dialog.path_field.setText(str(tmp_path / "rapport.txt"))
