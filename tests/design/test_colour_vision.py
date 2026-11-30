@@ -2,7 +2,7 @@ import pytest
 from PySide6.QtCore import Qt
 
 from colour_vision import ColourVision, simulated
-from lacis.design.contrast import LARGE_TEXT_AND_INTERFACE_MINIMUM_RATIO, contrast_ratio
+from contrast_checks import LARGE_TEXT_AND_INTERFACE_MINIMUM_RATIO, contrast_ratio
 from lacis.design.tokens import THEMES, Theme
 from lacis.graph.drawing import SHAPES, EdgeKind, GraphEdge
 from lacis.signals.signal import Severity

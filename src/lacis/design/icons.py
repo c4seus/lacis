@@ -10,33 +10,6 @@ from PySide6.QtSvg import QSvgRenderer
 from lacis.design.tokens import LIGHT_THEME, Colours
 
 ICON_DIRECTORY = Path(__file__).resolve().parent.parent / "resources" / "icons"
-ICON_NAMES = (
-    "chevron-down",
-    "close",
-    "collapse",
-    "contrast",
-    "copy",
-    "error",
-    "expand",
-    "external",
-    "filter",
-    "fit",
-    "graph",
-    "help",
-    "information",
-    "layout",
-    "list",
-    "monitor",
-    "moon",
-    "more",
-    "plus",
-    "refresh",
-    "search",
-    "success",
-    "sun",
-    "zoom-in",
-    "zoom-out",
-)
 LOGO_NAME = "logo"
 CURRENT_COLOUR = "currentColor"
 LOGO_COLOUR_TOKENS = ("muted_text", "company", "person", "address")

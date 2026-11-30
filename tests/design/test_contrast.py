@@ -2,7 +2,7 @@ from dataclasses import fields, replace
 
 import pytest
 
-from lacis.design.contrast import (
+from contrast_checks import (
     CONTRAST_REQUIREMENTS,
     HIGH_CONTRAST_INTERFACE_MINIMUM_RATIO,
     HIGH_CONTRAST_REQUIREMENTS,

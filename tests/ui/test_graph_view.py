@@ -9,13 +9,13 @@ from PySide6.QtWidgets import QApplication, QWidget
 from pytestqt.qtbot import QtBot
 
 from accessibility_checks import accessible_name
-from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
-from investigation_builder import InvestigationBuilder
-from lacis.design.contrast import (
+from contrast_checks import (
     HIGH_CONTRAST_INTERFACE_MINIMUM_RATIO,
     HIGH_CONTRAST_TEXT_MINIMUM_RATIO,
     contrast_ratio,
 )
+from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
+from investigation_builder import InvestigationBuilder
 from lacis.design.icons import IconFactory
 from lacis.design.theme_controller import ThemeController, ThemePreference
 from lacis.design.tokens import (

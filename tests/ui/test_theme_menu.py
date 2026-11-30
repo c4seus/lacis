@@ -8,13 +8,14 @@ from pytestqt.qtbot import QtBot
 from lacis.design.theme_controller import ThemeController, ThemePreference
 from lacis.design.tokens import DARK_THEME
 from lacis.ui.theme_menu import ThemeMenu
+from theme_cleanup import stop_following_the_system
 
 
 @pytest.fixture
 def theme_controller(qapp: QApplication, settings: QSettings) -> Iterator[ThemeController]:
     controller = ThemeController(qapp, settings)
     yield controller
-    controller.stop_following_the_system()
+    stop_following_the_system(controller)
     qapp.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
     qapp.setStyleSheet("")
 
