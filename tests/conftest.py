@@ -12,6 +12,7 @@ from lacis.design.fonts import load_bundled_fonts
 from lacis.design.icons import IconFactory
 from lacis.design.theme_controller import ThemeController
 from lacis.diagnostics import LOG_DIRECTORY_VARIABLE, LOGGER_NAME
+from lacis.storage import investigations
 from lacis.storage.collection_log import CollectionLog
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.locations import CONFIGURATION_DIRECTORY_VARIABLE, DATA_DIRECTORY_VARIABLE
@@ -46,6 +47,25 @@ def deferred_deletions_flushed() -> Iterator[None]:
     yield
     if QCoreApplication.instance() is not None:
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture(autouse=True)
+def investigations_without_disk_flushes(monkeypatch: pytest.MonkeyPatch) -> None:
+    connect = investigations.connect
+
+    def connect_without_disk_flushes(database_path: Path) -> sqlite3.Connection:
+        connection = connect(database_path)
+        try:
+            connection.autocommit = True
+            connection.execute("PRAGMA synchronous = OFF")
+            connection.execute("PRAGMA journal_mode = MEMORY")
+            connection.autocommit = False
+        except sqlite3.DatabaseError:
+            connection.close()
+            raise
+        return connection
+
+    monkeypatch.setattr(investigations, "connect", connect_without_disk_flushes)
 
 
 @pytest.fixture(autouse=True)
