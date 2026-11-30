@@ -5,6 +5,7 @@ from datetime import datetime
 from lacis import __version__
 from lacis.details import FACTS
 from lacis.exports.json_export import ExportScope
+from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.graph.drawing import KIND_LABELS
 from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
 from lacis.signals.signal import Signal
@@ -86,12 +87,20 @@ class ReportContent:
     notes: tuple[ReportedNote, ...]
     same_person_decisions: int
     version: str = __version__
+    sections: frozenset[ReportSection] = ALL_REPORT_SECTIONS
+
+    def shows(self, section: ReportSection) -> bool:
+        return section in self.sections
 
     @property
     def evidence(self) -> tuple[ResponseSummary, ...]:
+        if not self.shows(ReportSection.EVIDENCE):
+            return ()
+        findings = self.findings if self.shows(ReportSection.FINDINGS) else ()
+        signals = self.signals if self.shows(ReportSection.SIGNALS) else ()
         cited = [
-            *(source for finding in self.findings for source in finding.entity.sources),
-            *(source for reported in self.signals for source in reported.sources),
+            *(source for finding in findings for source in finding.entity.sources),
+            *(source for reported in signals for source in reported.sources),
         ]
         return distinct_responses(cited)
 
@@ -157,6 +166,7 @@ class ReportBuilder:
             signals=self.signals(),
             notes=self.notes(reported),
             same_person_decisions=self.same_person_decisions(),
+            sections=self.scope.report_sections,
         )
 
     def reported(self, entity: Entity) -> ReportedEntity:

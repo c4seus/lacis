@@ -12,6 +12,7 @@ from lacis.details import written_moment
 from lacis.exports.json_export import ExportScope
 from lacis.exports.markdown_report import escaped, markdown_text, write_markdown
 from lacis.exports.report import ReportBuilder, ReportContent
+from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.collection_log import CollectionLog, LoggedRequest
@@ -101,9 +102,10 @@ def content_of(
     scenario: PlumbersScenario,
     shown: frozenset[str] | None = None,
     report: SignalReport | None = None,
+    chosen: frozenset[ReportSection] = ALL_REPORT_SECTIONS,
 ) -> ReportContent:
     report_builder = ReportBuilder(
-        builder.connection, report or signal_report(scenario), ExportScope(shown)
+        builder.connection, report or signal_report(scenario), ExportScope(shown, chosen)
     )
     return report_builder.content(INVESTIGATION, PRODUCED_AT)
 
@@ -120,8 +122,9 @@ def report_text(
     builder: InvestigationBuilder,
     scenario: PlumbersScenario,
     shown: frozenset[str] | None = None,
+    chosen: frozenset[ReportSection] = ALL_REPORT_SECTIONS,
 ) -> str:
-    return markdown_text(content_of(builder, scenario, shown))
+    return markdown_text(content_of(builder, scenario, shown, chosen=chosen))
 
 
 def test_the_report_opens_with_the_question_and_the_coverage(
@@ -451,3 +454,57 @@ def test_the_filtered_view_cites_only_the_responses_of_the_entities_shown(
     appendix = sections(report_text(builder, scenario, shown))["Annexe : preuves"]
     assert "BODACC" not in appendix
     assert anchors_of(appendix) == {"1"}
+
+
+def test_the_report_keeps_only_the_chosen_sections_and_always_its_reserves(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = frozenset({ReportSection.METHOD, ReportSection.NOTES})
+    text = report_text(builder, scenario, chosen=chosen)
+    assert text.startswith("# Rapport d'enquête : faux-plombiers-31\n")
+    assert list(sections(text)) == ["Méthode", "Notes", "Réserves"]
+
+
+def test_the_summary_counts_only_the_sections_kept(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = frozenset({ReportSection.SUMMARY, ReportSection.SIGNALS})
+    summary = sections(report_text(builder, scenario, chosen=chosen))["Synthèse"]
+    assert summary.strip().splitlines() == ["- 2 signaux"]
+
+
+def test_a_summary_with_nothing_to_count_is_left_out(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = frozenset({ReportSection.SUMMARY, ReportSection.METHOD})
+    assert list(sections(report_text(builder, scenario, chosen=chosen))) == [
+        "Méthode",
+        "Réserves",
+    ]
+
+
+def test_a_report_without_its_appendix_cites_no_evidence(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    chosen = ALL_REPORT_SECTIONS - {ReportSection.EVIDENCE}
+    content = content_of(builder, scenario, chosen=chosen)
+    text = markdown_text(content)
+    assert content.evidence == ()
+    assert "Preuves" not in text
+    assert "preuve-" not in text
+    assert "Annexe : preuves" not in sections(text)
+
+
+def test_the_appendix_cites_only_the_responses_of_the_sections_kept(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    builder.response = builder.bodacc_response
+    lone = builder.company("SOCIÉTÉ ISOLÉE")
+    VerdictStore(builder.connection).save(lone, Verdict.DISMISSED, "")
+    everything = sections(report_text(builder, scenario))["Annexe : preuves"]
+    chosen = frozenset({ReportSection.SIGNALS, ReportSection.EVIDENCE})
+    found = sections(report_text(builder, scenario, chosen=chosen))
+    assert "BODACC" in everything
+    assert "BODACC" not in found["Annexe : preuves"]
+    references = {number for _label, number in REFERENCE.findall(found["Signaux"])}
+    assert references == anchors_of(found["Annexe : preuves"])

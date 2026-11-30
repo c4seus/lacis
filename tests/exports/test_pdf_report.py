@@ -25,6 +25,7 @@ from lacis.exports.pdf_report import (
     write_pdf_report,
 )
 from lacis.exports.report import ReportBuilder, ReportContent
+from lacis.exports.sections import ReportSection
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
 from lacis.storage.verdicts import Verdict, VerdictStore
@@ -213,6 +214,18 @@ def test_notes_cannot_load_anything_or_run_a_script(
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
     assert re.findall(r"<[^>]*\ssrc=", page) == []
     assert "&lt;img src=" in page
+
+
+def test_the_page_keeps_only_the_chosen_sections(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    scope = ExportScope(None, frozenset({ReportSection.NOTES}))
+    report_builder = ReportBuilder(builder.connection, phoenix_report(scenario), scope)
+    page = report_html(report_builder.content(INVESTIGATION, PRODUCED_AT))
+    assert "<h2>Notes</h2>" in page
+    assert "<h2>Réserves</h2>" in page
+    assert "<h2>Méthode</h2>" not in page
+    assert "preuve-" not in page
 
 
 def test_texts_in_the_margins_are_valid_css_strings() -> None:

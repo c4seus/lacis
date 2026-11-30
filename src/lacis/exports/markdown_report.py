@@ -12,6 +12,7 @@ from lacis.exports.report import (
     ReportedNote,
     ReportedSignal,
 )
+from lacis.exports.sections import ReportSection
 from lacis.signals.facts import counted
 from lacis.storage.expansion_log import ExpansionOperation, RecordedExpansion
 from lacis.storage.responses import ResponseSource, ResponseSummary
@@ -109,14 +110,16 @@ class MarkdownReport:
         return ", ".join(cited) or NO_EVIDENCE
 
     def text(self) -> str:
+        shows = self.content.shows
         lines = [
             *self.title(),
-            *self.method(),
-            *self.findings(),
-            *self.signals(),
-            *self.notes(),
+            *(self.summary() if shows(ReportSection.SUMMARY) else []),
+            *(self.method() if shows(ReportSection.METHOD) else []),
+            *(self.findings() if shows(ReportSection.FINDINGS) else []),
+            *(self.signals() if shows(ReportSection.SIGNALS) else []),
+            *(self.notes() if shows(ReportSection.NOTES) else []),
             *self.reserves(),
-            *self.appendix(),
+            *(self.appendix() if shows(ReportSection.EVIDENCE) else []),
         ]
         return "\n".join(lines).rstrip() + "\n"
 
@@ -135,7 +138,6 @@ class MarkdownReport:
             "",
             f"{produced} {self.coverage()}",
             "",
-            *self.summary(),
         ]
 
     def coverage(self) -> str:
@@ -156,11 +158,16 @@ class MarkdownReport:
             for verdict in VERDICT_ORDER
             if (found := content.findings_with(verdict))
         ]
-        lines = ["## Synthèse", ""]
-        lines.append(f"- Constats : {', '.join(verdicts)}" if verdicts else "- Aucun constat.")
-        lines.append(f"- {counted(len(content.signals), 'signal', 'signaux')}")
-        lines.append(f"- {counted(len(content.notes), 'note', 'notes')}")
-        return [*lines, ""]
+        items = []
+        if content.shows(ReportSection.FINDINGS):
+            items.append(f"Constats : {', '.join(verdicts)}" if verdicts else "Aucun constat.")
+        if content.shows(ReportSection.SIGNALS):
+            items.append(counted(len(content.signals), "signal", "signaux"))
+        if content.shows(ReportSection.NOTES):
+            items.append(counted(len(content.notes), "note", "notes"))
+        if not items:
+            return []
+        return ["## Synthèse", "", *(f"- {item}" for item in items), ""]
 
     def method(self) -> list[str]:
         lines = ["## Méthode", ""]
@@ -287,7 +294,8 @@ class MarkdownReport:
         if finding.entity.tags:
             lines.append(f"{SUB_ITEM}Tags : {written_tags(finding.entity.tags)}")
         lines.append(f"{SUB_ITEM}Verdict posé le {written_moment(verdict.decided_at)}")
-        lines.append(f"{SUB_ITEM}Preuves : {self.references(finding.entity.sources)}")
+        if self.content.shows(ReportSection.EVIDENCE):
+            lines.append(f"{SUB_ITEM}Preuves : {self.references(finding.entity.sources)}")
         return lines
 
     def signals(self) -> list[str]:
@@ -312,7 +320,8 @@ class MarkdownReport:
         if reported.entities:
             names = ", ".join(escaped(name) for name in reported.entities)
             lines += [f"Entités en cause : {names}.", ""]
-        lines += [f"Preuves : {self.references(reported.sources)}.", ""]
+        if self.content.shows(ReportSection.EVIDENCE):
+            lines += [f"Preuves : {self.references(reported.sources)}.", ""]
         return lines
 
     def notes(self) -> list[str]:
