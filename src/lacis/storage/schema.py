@@ -358,7 +358,9 @@ def migrate(connection: sqlite3.Connection, migrations: Sequence[Migration] = MI
     version = schema_version(connection)
     if version > len(migrations):
         raise NewerSchemaError(version, len(migrations))
-    for next_version, migration in enumerate(migrations[version:], start=version + 1):
-        with connection:
+    if version == len(migrations):
+        return
+    with connection:
+        for migration in migrations[version:]:
             migration(connection)
-            connection.execute(f"PRAGMA user_version = {next_version:d}")
+        connection.execute(f"PRAGMA user_version = {len(migrations):d}")
