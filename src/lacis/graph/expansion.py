@@ -48,12 +48,6 @@ class GraphChanges:
     new_notices: tuple[str, ...] = ()
     withdrawn_notices: tuple[str, ...] = ()
 
-    @property
-    def is_empty(self) -> bool:
-        return not (
-            self.new_entities or self.new_links or self.new_notices or self.withdrawn_notices
-        )
-
 
 EXPANDED_AT_ATTRIBUTE = "expanded_at"
 RESULTS_READ_ATTRIBUTE = "search_results_read"

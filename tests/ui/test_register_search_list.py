@@ -379,7 +379,7 @@ def test_a_failed_addition_is_notified_as_an_error(
     [notification] = main_window.notification_area.notifications
     assert notification.message == expected
     assert notification.kind is NotificationKind.ERROR
-    assert notification.stays
+    assert not notification.expiry.isActive()
     assert row.action_button.text() == "Ajouter"
     assert heard == [(expected, announcements.ASSERTIVE)]
 

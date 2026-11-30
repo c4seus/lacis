@@ -121,12 +121,6 @@ class HomonymDecisionStore:
         ).fetchall()
         return [decision_from_row(row) for row in rows]
 
-    def decided_pairs(self) -> set[tuple[str, str]]:
-        rows = self.connection.execute(
-            "SELECT first_person, second_person FROM homonym_decision"
-        ).fetchall()
-        return {(first, second) for first, second in rows}
-
     def withdraw(self, first_person: str, second_person: str) -> RecordedDecision:
         first, second = ordered_people(first_person, second_person)
         with self.connection:

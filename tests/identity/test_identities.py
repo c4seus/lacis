@@ -74,7 +74,7 @@ def test_without_decision_each_spelling_is_its_own_person(
     identities = PersonIdentities(graph_store, decision_store)
     assert not identities.same_person(JEAN, JEAN_PIERRE)
     assert identities.group_of(JEAN) == {JEAN}
-    assert identities.common_directors(DUPONT_SERVICES, ACME) == set()
+    assert identities.directed_companies(JEAN) == {DUPONT_SERVICES}
 
 
 def test_confirming_the_homonyms_of_the_scenario_gives_both_companies_one_director(
@@ -86,8 +86,6 @@ def test_confirming_the_homonyms_of_the_scenario_gives_both_companies_one_direct
     identities = PersonIdentities(graph_store, decision_store)
     assert identities.same_person(JEAN_PIERRE, JEAN)
     assert identities.group_of(JEAN_PIERRE) == {JEAN, JEAN_PIERRE}
-    [director] = identities.common_directors(DUPONT_SERVICES, ACME)
-    assert director == identities.representative(JEAN)
     assert identities.directed_companies(JEAN) == {DUPONT_SERVICES, ACME}
 
 
@@ -96,13 +94,11 @@ def test_probable_matches_count_only_when_a_rule_asks_for_them(
     graph_store: GraphStore,
     decision_store: HomonymDecisionStore,
 ) -> None:
-    assert (
-        PersonIdentities(graph_store, decision_store).common_directors(DUPONT_SERVICES, ACME)
-        == set()
-    )
+    without_probable = PersonIdentities(graph_store, decision_store)
+    assert without_probable.directed_companies(JEAN) == {DUPONT_SERVICES}
     with_probable = PersonIdentities(graph_store, decision_store, include_probable=True)
     assert with_probable.same_person(JEAN, JEAN_PIERRE)
-    assert with_probable.common_directors(DUPONT_SERVICES, ACME)
+    assert with_probable.directed_companies(JEAN) == {DUPONT_SERVICES, ACME}
 
 
 def test_a_rejected_match_is_never_one_person_even_when_probable_ones_are_asked_for(
@@ -113,7 +109,7 @@ def test_a_rejected_match_is_never_one_person_even_when_probable_ones_are_asked_
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.DIFFERENT_PERSON)
     identities = PersonIdentities(graph_store, decision_store, include_probable=True)
     assert not identities.same_person(JEAN, JEAN_PIERRE)
-    assert identities.common_directors(DUPONT_SERVICES, ACME) == set()
+    assert identities.directed_companies(JEAN) == {DUPONT_SERVICES}
 
 
 def test_weak_matches_are_never_taken_as_one_person(

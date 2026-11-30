@@ -22,11 +22,10 @@ def node(identifier: str, tags: frozenset[str] = frozenset()) -> GraphNode:
 
 def test_a_tag_filter_shows_only_the_tagged_entities() -> None:
     drawing = GraphDrawing((node("a", frozenset({"client"})), node("b")))
-    graph_filter = GraphFilter().showing_tag("client")
+    graph_filter = GraphFilter(tag="client")
     assert graph_filter.is_active
     assert graph_filter.shown_identifiers(drawing) == {"a"}
     assert graph_filter.summary(drawing) == "1 entité masquée"
-    assert not graph_filter.showing_tag(None).is_active
 
 
 def test_the_queue_keeps_the_entries_of_the_tagged_entities() -> None:

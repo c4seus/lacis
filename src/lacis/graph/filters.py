@@ -44,9 +44,6 @@ class GraphFilter:
     def showing_flagged_only(self, flagged_only: bool) -> "GraphFilter":
         return replace(self, flagged_only=flagged_only)
 
-    def showing_tag(self, tag: str | None) -> "GraphFilter":
-        return replace(self, tag=tag)
-
     def showing_verdict(self, verdict: Verdict | None) -> "GraphFilter":
         return replace(self, verdict=verdict)
 

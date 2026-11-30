@@ -285,7 +285,7 @@ def test_a_company_is_fetched_by_its_siren_with_every_establishment(
     assert acme is not None
     assert acme.name == "ACME PLOMBERIE"
     assert sirets(acme) == ["11111111100015"]
-    assert acme.lists_every_establishment
+    assert acme.establishment_count == len(acme.matching_establishments)
     assert len(acme.directors) == 4
     assert sent_parameters(fake_api) == [{"q": "111111111", "page": "1", "per_page": "25"}]
 
@@ -312,7 +312,7 @@ def test_a_company_is_only_fetched_by_a_siren(
     assert fake_api.requests == []
 
 
-def test_a_company_with_more_establishments_than_listed_says_so() -> None:
+def test_a_company_with_more_establishments_than_listed_keeps_their_number() -> None:
     company = company_from(
         {
             "siren": "111111111",
@@ -320,7 +320,7 @@ def test_a_company_with_more_establishments_than_listed_says_so() -> None:
             "matching_etablissements": [{"siret": "11111111100015"}],
         }
     )
-    assert not company.lists_every_establishment
+    assert (company.establishment_count, len(company.matching_establishments)) == (3, 1)
     assert company.head_office is None
     assert company.name is None
     assert company.directors == ()

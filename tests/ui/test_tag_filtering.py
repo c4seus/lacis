@@ -83,7 +83,7 @@ def test_the_entities_tab_filters_every_view_by_tag(window: MainWindow) -> None:
 
 def test_the_review_column_shows_every_tag_again(window: MainWindow) -> None:
     page = window.investigation_page
-    page.filter_by_tag("client")
+    page.filter_entities("client", page.verdict)
     review_list = page.queue_column.review_list
     assert review_list.clear_filter_button is not None
     review_list.clear_filter_button.click()
@@ -96,7 +96,7 @@ def test_the_review_column_shows_every_tag_again(window: MainWindow) -> None:
 
 def test_showing_everything_in_the_graph_clears_the_tag(window: MainWindow) -> None:
     page = window.investigation_page
-    page.filter_by_tag("client")
+    page.filter_entities("client", page.verdict)
     page.graph_area.filter_chip.show_everything()
     assert page.tag is None
     assert page.queue_column.review_list.entity_filter is None
@@ -104,7 +104,7 @@ def test_showing_everything_in_the_graph_clears_the_tag(window: MainWindow) -> N
 
 def test_a_tag_that_disappears_stops_filtering(window: MainWindow) -> None:
     page = window.investigation_page
-    page.filter_by_tag("client")
+    page.filter_entities("client", page.verdict)
     window.remove_tag(ACME, "client")
     assert page.tag is None
     assert page.graph_area.filter_chip.graph_filter.tag is None
@@ -116,7 +116,7 @@ def test_a_tag_that_disappears_stops_filtering(window: MainWindow) -> None:
 
 def test_the_filter_follows_new_tags(window: MainWindow) -> None:
     page = window.investigation_page
-    page.filter_by_tag("client")
+    page.filter_entities("client", page.verdict)
     window.add_tag(DUPONT, "client")
     assert page.tag == "client"
     assert shown_everywhere(window)[1] == [ACME, DUPONT]

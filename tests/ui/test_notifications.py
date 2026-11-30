@@ -92,7 +92,7 @@ def test_its_close_button_is_reached_with_tab_and_named(host: Host) -> None:
 
 def test_a_notification_disappears_after_a_delay(qtbot: QtBot, host: Host) -> None:
     notification = host.area.notify(ADDED, NotificationKind.SUCCESS)
-    assert not notification.stays
+    assert notification.expiry.isActive()
     qtbot.waitUntil(lambda: host.area.notifications == [], timeout=2000)
     assert not host.area.isVisible()
 
@@ -104,7 +104,7 @@ def test_an_information_disappears_too(qtbot: QtBot, host: Host) -> None:
 
 def test_an_error_stays_until_dismissed(qtbot: QtBot, host: Host) -> None:
     error = host.area.notify(FAILED, NotificationKind.ERROR)
-    assert error.stays
+    assert not error.expiry.isActive()
     qtbot.wait(SHORT_DURATION_MILLISECONDS * 4)
     assert host.area.notifications == [error]
     QTest.mouseClick(error.close_button, Qt.MouseButton.LeftButton)

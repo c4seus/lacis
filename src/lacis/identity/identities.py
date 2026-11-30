@@ -30,13 +30,3 @@ class PersonIdentities(PersonGroups):
             for link in self.graph_store.links_of(member)
             if link.kind is LinkKind.MANDATE and link.source == member
         }
-
-    def directors_of(self, company: str) -> set[str]:
-        return {
-            self.representative(link.source)
-            for link in self.graph_store.links_of(company)
-            if link.kind is LinkKind.MANDATE and link.target == company
-        }
-
-    def common_directors(self, first_company: str, second_company: str) -> set[str]:
-        return self.directors_of(first_company) & self.directors_of(second_company)
