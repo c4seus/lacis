@@ -155,10 +155,6 @@ class ThemeController(QObject):
                 theme_for_colour_scheme(colour_scheme, high_contrast=self.high_contrast)
             )
 
-    def stop_following_the_system(self) -> None:
-        self.style_hints.colorSchemeChanged.disconnect(self.follow_system_colour_scheme)
-        self.system_contrast.stop()
-
     def follow_system_contrast(self, high_contrast: bool) -> None:
         if self.preference == ThemePreference.SYSTEM:
             self.follow_system_colour_scheme(self.colour_scheme)

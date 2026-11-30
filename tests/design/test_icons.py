@@ -12,7 +12,6 @@ from lacis.design.application_icon import LARGE_MASTER, SMALL_MASTERS
 from lacis.design.icons import (
     CURRENT_COLOUR,
     ICON_DIRECTORY,
-    ICON_NAMES,
     LOGO_NAME,
     IconFactory,
     ThemedSvgIconEngine,
@@ -24,7 +23,35 @@ from lacis.design.icons import (
 )
 from lacis.design.theme_controller import ThemeController, ThemePreference
 from lacis.design.tokens import DARK_THEME, LIGHT_THEME, Colours
+from theme_cleanup import stop_following_the_system
 
+ICON_NAMES = (
+    "chevron-down",
+    "close",
+    "collapse",
+    "contrast",
+    "copy",
+    "error",
+    "expand",
+    "external",
+    "filter",
+    "fit",
+    "graph",
+    "help",
+    "information",
+    "layout",
+    "list",
+    "monitor",
+    "moon",
+    "more",
+    "plus",
+    "refresh",
+    "search",
+    "success",
+    "sun",
+    "zoom-in",
+    "zoom-out",
+)
 PREVIEW_SIZE = QSize(48, 48)
 
 
@@ -160,7 +187,7 @@ def test_the_logo_is_painted_with_the_entity_colours(qapp: QApplication) -> None
 def theme_controller(qapp: QApplication, settings: QSettings) -> Iterator[ThemeController]:
     controller = ThemeController(qapp, settings)
     yield controller
-    controller.stop_following_the_system()
+    stop_following_the_system(controller)
     qapp.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
     qapp.setStyleSheet("")
 

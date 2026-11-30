@@ -31,10 +31,6 @@ from lacis.application import (
 )
 from lacis.collectors.endpoints import COMPANY_SEARCH_URL
 from lacis.collectors.environment import REAL_COLLECTION_ENVIRONMENT
-from lacis.collectors.fake_plumbers import (
-    FAKE_PLUMBERS_INVESTIGATION_NAME,
-    FAKE_PLUMBERS_QUESTION,
-)
 from lacis.design.style_sheet import build_style_sheet
 from lacis.design.theme_controller import ThemeController
 from lacis.design.tokens import LIGHT_THEME
@@ -45,6 +41,7 @@ from lacis.storage.locations import DEMO_DIRECTORY_PREFIX, data_directory, inves
 from lacis.ui.error_dialog import UnexpectedErrorHandler
 from lacis.ui.main_window import DEMO_WINDOW_TITLE, MainWindow
 from pdf_engine import needs_weasyprint
+from theme_cleanup import stop_following_the_system
 
 TERMINAL_COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -69,7 +66,7 @@ def remove_theme_controllers_created_by_main(
     delete_windows_created_since(qapp, windows_before)
     qInstallMessageHandler(qt_message_handler)
     for theme_controller in qapp.findChildren(ThemeController):
-        theme_controller.stop_following_the_system()
+        stop_following_the_system(theme_controller)
         theme_controller.setParent(None)
     qapp.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
     qapp.setStyleSheet("")
@@ -227,7 +224,7 @@ def test_the_demo_never_writes_to_the_real_data_directory(
     def create_an_investigation_during_the_demo() -> int:
         demo_directories.append(data_directory())
         InvestigationLibrary(investigations_directory()).create(
-            FAKE_PLUMBERS_INVESTIGATION_NAME, FAKE_PLUMBERS_QUESTION
+            "faux-plombiers-31", "Qui se cache derrière ces plombiers ?"
         )
         return 0
 

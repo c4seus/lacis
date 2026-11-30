@@ -8,12 +8,7 @@ import pytest
 from identifier_checks import passes_luhn_check
 from lacis.collectors.endpoints import BODACC_RECORDS_URL, COMPANY_SEARCH_URL
 from lacis.collectors.fake_api import FakeApi
-from lacis.collectors.fake_plumbers import (
-    FAKE_PLUMBERS_INVESTIGATION_NAME,
-    FAKE_PLUMBERS_QUESTION,
-    FAKE_PLUMBERS_SCENARIO,
-)
-from lacis.storage.names import validate_investigation_name
+from lacis.collectors.fake_plumbers import FAKE_PLUMBERS_SCENARIO
 from real_api_structure import COMPANY_KEYS, NOTICE_KEYS
 
 ALL_SIRENS = [company.siren for company in FAKE_PLUMBERS_SCENARIO.companies]
@@ -85,11 +80,6 @@ def test_every_company_answers_with_the_structure_of_the_real_api(client: httpx.
         [result] = search(client, q=siren)
         assert set(result) == COMPANY_KEYS
         assert all(set(record) == NOTICE_KEYS for record in notices_of(client, siren))
-
-
-def test_the_investigation_of_the_scenario_has_a_valid_name() -> None:
-    assert validate_investigation_name(FAKE_PLUMBERS_INVESTIGATION_NAME) == "faux-plombiers-31"
-    assert FAKE_PLUMBERS_QUESTION.endswith("?")
 
 
 def test_the_shared_address_gathers_both_plumbers(client: httpx.Client) -> None:

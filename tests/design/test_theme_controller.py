@@ -29,6 +29,7 @@ from lacis.design.tokens import (
     LIGHT_THEME,
     Theme,
 )
+from theme_cleanup import stop_following_the_system
 
 ControllerFactory = Callable[[], ThemeController]
 
@@ -47,7 +48,7 @@ def create_theme_controller(
 
     yield create
     for controller in created_controllers:
-        controller.stop_following_the_system()
+        stop_following_the_system(controller)
     qapp.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
     qapp.setStyleSheet("")
     qapp.setFont(font)

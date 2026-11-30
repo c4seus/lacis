@@ -18,6 +18,7 @@ from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.locations import CONFIGURATION_DIRECTORY_VARIABLE, DATA_DIRECTORY_VARIABLE
 from lacis.storage.responses import ResponseStore
 from lacis.ui.accessibility import AccessibleInterfaces
+from theme_cleanup import stop_following_the_system
 
 OFFSCREEN_SCREEN_CONFIGURATION = Path(__file__).with_name("offscreen-screen.json")
 
@@ -114,7 +115,7 @@ def theme_controller(qapp: QApplication, settings: QSettings) -> Iterator[ThemeC
     font = qapp.font()
     controller = ThemeController(qapp, settings)
     yield controller
-    controller.stop_following_the_system()
+    stop_following_the_system(controller)
     qapp.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
     qapp.setStyleSheet("")
     qapp.setFont(font)
