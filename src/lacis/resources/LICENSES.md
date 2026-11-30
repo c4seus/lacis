@@ -9,6 +9,7 @@ Lacis ships the following fonts and icons. Each entry gives its files, its origi
 | Lacis logo | `icons/logo.svg` | Drawn for Lacis | GNU General Public License v3.0 or later, as Lacis |
 | Standalone graph page | `export/graph.html`, `export/graph.css`, `export/graph.js` | Written for Lacis | GNU General Public License v3.0 or later, as Lacis |
 | Report style for PDF | `export/report.css` | Written for Lacis | GNU General Public License v3.0 or later, as Lacis |
+| Font configuration of the PDF report on Windows | `fontconfig/fonts.conf` | Written for Lacis | GNU General Public License v3.0 or later, as Lacis |
 | Application icon | `icons/application.svg`, `icons/application-16.svg`, `icons/application-24.svg` | Drawn for Lacis | GNU General Public License v3.0 or later, as Lacis |
 
 The SIL Open Font License allows the fonts to be bundled and redistributed with any software, free or not, as long as the fonts are not sold on their own and keep their license. The fonts are not modified.

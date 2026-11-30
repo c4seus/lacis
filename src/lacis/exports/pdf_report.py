@@ -1,7 +1,10 @@
 import base64
 import html
 import importlib
+import os
 import re
+import sys
+from collections.abc import Mapping
 from pathlib import Path
 from types import ModuleType
 
@@ -19,6 +22,8 @@ from lacis.product import RESOURCE_DIRECTORY
 PDF_VARIANT = "pdf/ua-1"
 FONT_DIRECTORY = RESOURCE_DIRECTORY / "fonts"
 STYLE_FILE = RESOURCE_DIRECTORY / "export" / "report.css"
+FONTCONFIG_FILE = RESOURCE_DIRECTORY / "fontconfig" / "fonts.conf"
+BUNDLED_PANGO = "libpango-1.0-0.dll"
 FONT_FILES = (("Inter-Regular.ttf", 400), ("Inter-Medium.ttf", 500), ("Inter-SemiBold.ttf", 600))
 ANCHOR = re.compile(r'<a id="(preuve-\d+)"></a>')
 ANCHOR_TOKEN = re.compile(r"⟦(preuve-\d+)⟧")
@@ -95,7 +100,19 @@ def report_html(content: ReportContent) -> str:
     )
 
 
+def bundled_library_settings(executable: Path, environment: Mapping[str, str]) -> dict[str, str]:
+    directory = executable.parent
+    if not (directory / BUNDLED_PANGO).is_file():
+        return {}
+    settings = {
+        "WEASYPRINT_DLL_DIRECTORIES": str(directory),
+        "FONTCONFIG_FILE": str(FONTCONFIG_FILE),
+    }
+    return {name: value for name, value in settings.items() if name not in environment}
+
+
 def weasyprint_module() -> ModuleType:
+    os.environ.update(bundled_library_settings(Path(sys.executable), os.environ))
     return importlib.import_module("weasyprint")
 
 
