@@ -52,7 +52,7 @@ L'export **Rapport PDF** met en page le même rapport que l'export Markdown, ave
 
 Le PDF est balisé : ses titres, ses paragraphes, ses listes et ses tableaux sont décrits dans le fichier, ce qui permet aux lecteurs d'écran de le lire dans l'ordre et d'y naviguer par titres. Le texte de vos notes y apparaît tel que vous l'avez écrit : une image ou un code HTML qu'elles contiendraient n'est ni affiché ni chargé.
 
-L'export PDF s'appuie sur WeasyPrint et sur la bibliothèque Pango, installés avec les paquets de Lacis pour Debian, Ubuntu, Fedora et Arch Linux. L'installateur Windows ne les contient pas encore : sous Windows, Lacis signale que l'export PDF n'est pas disponible, et l'export Markdown reste possible.
+L'export PDF s'appuie sur WeasyPrint et sur la bibliothèque Pango, installés avec les paquets de Lacis pour Debian, Ubuntu, Fedora et Arch Linux, et inclus dans l'installateur Windows. Sous Windows, le premier export PDF peut prendre quelques secondes de plus : Lacis y recense une fois les polices du système. Pour vérifier que l'export PDF fonctionne sur un ordinateur, consultez la page [Dépannage](/lacis/guide/depannage/#lexport-pdf-nest-pas-disponible).
 
 ## L'aperçu du rapport
 

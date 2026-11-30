@@ -91,6 +91,18 @@ Lacis place les enquêtes supprimées dans la corbeille du système, et ce syst�
 
 C'est voulu : le mode démo travaille dans un dossier temporaire, supprimé à la fermeture de Lacis. Pour garder une enquête, lancez Lacis sans `--demo`.
 
+## Exporter
+
+### L'export PDF n'est pas disponible
+
+Lacis affiche « Impossible d'écrire l'export : l'export PDF a besoin de WeasyPrint et de la bibliothèque Pango, qui ne sont pas disponibles sur cet ordinateur ». Les paquets de Lacis pour Linux et l'installateur Windows les fournissent : ce message vient le plus souvent d'une installation avec pipx, sur une distribution où Pango manque. Installez Pango avec le gestionnaire de paquets de votre distribution, puis vérifiez l'export depuis un terminal :
+
+```bash
+lacis --check-pdf essai.pdf
+```
+
+Lacis écrit dans `essai.pdf` le rapport d'une enquête vide, sans ouvrir sa fenêtre ni toucher à vos enquêtes. S'il n'y parvient pas, il explique pourquoi. L'export Markdown reste possible dans tous les cas.
+
 ## « Erreur inattendue »
 
 Lacis a rencontré une erreur qu'il ne sait pas traiter. L'action en cours n'a pas abouti, mais vous pouvez continuer à travailler : vos enquêtes ne sont pas touchées. La fenêtre donne le chemin du journal où l'erreur est détaillée, et son bouton **Ouvrir le dossier du journal** l'ouvre. Signalez cette erreur : c'est un bug.
