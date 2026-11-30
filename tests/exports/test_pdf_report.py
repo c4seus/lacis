@@ -1,10 +1,14 @@
+import importlib
+import os
 import re
 import sqlite3
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from xml.etree import ElementTree
 
 import pytest
 from pypdf import PdfReader
@@ -17,8 +21,11 @@ from lacis.details import written_moment
 from lacis.exports import pdf_report
 from lacis.exports.json_export import ExportScope
 from lacis.exports.pdf_report import (
+    BUNDLED_PANGO,
+    FONTCONFIG_FILE,
     UNAVAILABLE_TEXT,
     PdfUnavailableError,
+    bundled_library_settings,
     css_string,
     report_html,
     write_pdf_report,
@@ -233,3 +240,63 @@ def test_the_pdf_cannot_be_written_without_weasyprint(
     with pytest.raises(PdfUnavailableError, match=UNAVAILABLE_TEXT):
         write_pdf_report(content_of(builder, scenario), destination)
     assert not destination.exists()
+
+
+def test_without_pango_next_to_lacis_the_libraries_of_the_system_are_used(
+    tmp_path: Path,
+) -> None:
+    assert bundled_library_settings(tmp_path / "lacis.exe", {}) == {}
+
+
+def test_pango_shipped_next_to_lacis_is_used_with_the_font_configuration_of_lacis(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / BUNDLED_PANGO).write_bytes(b"")
+    assert bundled_library_settings(tmp_path / "lacis.exe", {}) == {
+        "WEASYPRINT_DLL_DIRECTORIES": str(tmp_path),
+        "FONTCONFIG_FILE": str(FONTCONFIG_FILE),
+    }
+
+
+def test_the_library_settings_of_the_user_are_kept(tmp_path: Path) -> None:
+    (tmp_path / BUNDLED_PANGO).write_bytes(b"")
+    environment = {"FONTCONFIG_FILE": "C:\\fonts\\fonts.conf"}
+    assert bundled_library_settings(tmp_path / "lacis.exe", environment) == {
+        "WEASYPRINT_DLL_DIRECTORIES": str(tmp_path)
+    }
+
+
+def test_the_engine_is_loaded_with_the_libraries_shipped_next_to_lacis(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / BUNDLED_PANGO).write_bytes(b"")
+    environment: dict[str, str] = {}
+    engine = ModuleType("weasyprint")
+    imported: list[str] = []
+
+    def import_module(name: str) -> ModuleType:
+        imported.append(name)
+        return engine
+
+    monkeypatch.setattr(sys, "executable", str(tmp_path / "lacis.exe"))
+    monkeypatch.setattr(os, "environ", environment)
+    monkeypatch.setattr(importlib, "import_module", import_module)
+    assert pdf_report.weasyprint_module() is engine
+    assert imported == ["weasyprint"]
+    assert environment["WEASYPRINT_DLL_DIRECTORIES"] == str(tmp_path)
+    assert environment["FONTCONFIG_FILE"] == str(FONTCONFIG_FILE)
+
+
+def test_the_font_configuration_reads_the_fonts_of_windows() -> None:
+    configuration = ElementTree.parse(FONTCONFIG_FILE).getroot()
+    preferred = {
+        alias.findtext("family"): [family.text for family in alias.iterfind("prefer/family")]
+        for alias in configuration.iterfind("alias")
+    }
+    assert [folder.text for folder in configuration.iterfind("dir")] == [
+        "WINDOWSFONTDIR",
+        "WINDOWSUSERFONTDIR",
+    ]
+    assert configuration.findtext("cachedir") == "LOCAL_APPDATA_FONTCONFIG_CACHE"
+    assert preferred["monospace"][0] == "Consolas"
+    assert preferred["sans-serif"][0] == "Segoe UI"
