@@ -1,3 +1,4 @@
+import re
 import runpy
 import sys
 from collections.abc import Iterator
@@ -44,6 +45,8 @@ from lacis.storage.locations import DEMO_DIRECTORY_PREFIX, data_directory, inves
 from lacis.ui.error_dialog import UnexpectedErrorHandler
 from lacis.ui.main_window import DEMO_WINDOW_TITLE, MainWindow
 from pdf_engine import needs_weasyprint
+
+TERMINAL_COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def delete_windows_created_since(qapp: QApplication, windows_before: set[QWidget]) -> None:
@@ -249,10 +252,14 @@ def test_the_demo_writes_its_data_directory_to_the_log(
     assert DEMO_DIRECTORY_PREFIX in log_text
 
 
-def test_the_help_describes_the_demo_option(capsys: pytest.CaptureFixture[str]) -> None:
+def printed_help(capsys: pytest.CaptureFixture[str]) -> str:
     with pytest.raises(SystemExit):
         main(["lacis", "--help"])
-    help_text = " ".join(capsys.readouterr().out.split())
+    return " ".join(TERMINAL_COLOUR.sub("", capsys.readouterr().out).split())
+
+
+def test_the_help_describes_the_demo_option(capsys: pytest.CaptureFixture[str]) -> None:
+    help_text = printed_help(capsys)
     assert "--demo" in help_text
     assert "entreprises fictives" in help_text
 
@@ -294,9 +301,7 @@ def test_the_pdf_check_says_why_the_file_cannot_be_written(
 
 
 def test_the_help_describes_the_pdf_check(capsys: pytest.CaptureFixture[str]) -> None:
-    with pytest.raises(SystemExit):
-        main(["lacis", "--help"])
-    help_text = " ".join(capsys.readouterr().out.split())
+    help_text = printed_help(capsys)
     assert "--check-pdf FICHIER" in help_text
     assert "vérifier que l'export PDF fonctionne" in help_text
 
