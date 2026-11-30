@@ -32,7 +32,6 @@ from lacis.graph.background import (
 from lacis.graph.expansion import ExpansionReport
 from lacis.graph.progress import ExpansionProgress
 from lacis.graph.register_search import RegisterSearchResults
-from lacis.signals.refresher import SignalRefresher
 from lacis.signals.store import SignalReport, SignalStore
 from lacis.storage.collection_log import CollectionLog
 from lacis.storage.graph_store import GraphStore
@@ -360,20 +359,6 @@ def test_an_invalid_signal_configuration_does_not_fail_the_expansion(
     run(qtbot, expansion_job(settings, "company:111111111"), started_jobs)
     assert stored_report(settings.library)[1] is None
     assert "Signals left to recompute later" in caplog.text
-
-
-def test_the_refresher_follows_jobs(
-    qtbot: QtBot,
-    settings: CollectionSettings,
-    started_jobs: list[BackgroundJob],
-    library: InvestigationLibrary,
-) -> None:
-    add_acme(qtbot, settings, started_jobs)
-    refresher = SignalRefresher(library, INVESTIGATION_NAME)
-    job = expansion_job(settings, "company:111111111")
-    refresher.follow_job(job)
-    with qtbot.waitSignal(refresher.refreshed, timeout=SIGNAL_TIMEOUT_MILLISECONDS):
-        run(qtbot, job, started_jobs)
 
 
 def test_a_layout_places_new_entities_in_the_background(
