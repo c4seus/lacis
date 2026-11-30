@@ -19,6 +19,7 @@ from lacis.exports.formats import (
     export_format,
 )
 from lacis.exports.json_export import FORMAT_NAME, ExportScope
+from lacis.exports.sections import ReportSection
 from lacis.storage.investigations import InvestigationLibrary
 
 EXPORTED_AT = datetime(2026, 11, 19, 10, 0, tzinfo=UTC)
@@ -95,6 +96,21 @@ def test_the_markdown_report_format_writes_the_report_of_the_investigation(
     assert text.startswith("# Rapport d'enquête : faux-plombiers-31\n")
     assert "**Question :** Qui se cache derrière les plombiers ?" in text
     assert "Il couvre toute l'enquête : 9 entités" in text
+
+
+def test_the_report_sections_shape_the_report_but_not_the_json(tmp_path: Path) -> None:
+    library = InvestigationLibrary(tmp_path / "investigations")
+    library.create("faux-plombiers-31", "Qui se cache derrière les plombiers ?")
+    scope = ExportScope(None, frozenset({ReportSection.METHOD}))
+    report, document = tmp_path / "rapport.md", tmp_path / "enquete.json"
+    with library.open("faux-plombiers-31") as opened:
+        plumbers_scenario(InvestigationBuilder(opened.connection))
+        MARKDOWN_REPORT_FORMAT.write(opened, None, scope, report, EXPORTED_AT)
+        JSON_FORMAT.write(opened, None, scope, document, EXPORTED_AT)
+    text = report.read_text(encoding="utf-8")
+    assert "## Méthode\n" in text
+    assert "## Constats\n" not in text
+    assert json.loads(document.read_text(encoding="utf-8"))["entities"]
 
 
 def test_the_obsidian_format_writes_a_vault_folder(tmp_path: Path) -> None:
