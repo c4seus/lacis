@@ -372,3 +372,16 @@ def test_the_bundle_copies_the_libraries_and_their_licenses(tmp_path: Path) -> N
     assert index.startswith(LICENSE_INDEX_HEADER)
     assert "mingw-w64-ucrt-x86_64-glib2 2.84.1-1: libglib-2.0-0.dll\n" in index
     assert "mingw-w64-ucrt-x86_64-zlib 1.3.1-1: zlib1.dll\n" in index
+
+
+def test_the_windows_build_takes_pango_from_msys2() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    assert "uses: msys2/setup-msys2@v2" in workflow
+    assert all(f"            {package}\n" in workflow for package in PANGO_PACKAGES)
+    assert "LACIS_PANGO_PREFIX: ${{ steps.msys2.outputs.msys2-location }}\\ucrt64" in workflow
+
+
+def test_the_installed_lacis_writes_a_pdf_report() -> None:
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    assert 'ArgumentList = "--check-pdf", $report' in workflow
+    assert 'if ($header -ne "%PDF-")' in workflow
