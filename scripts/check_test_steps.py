@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 TESTS_DIRECTORY = "tests"
-CHECKED_FOLDERS = ("design", "exports", "graph", "identity", "signals", "storage")
+CHECKED_FOLDERS = ("collectors", "design", "exports", "graph", "identity", "signals", "storage")
 STEPS = ("# GIVEN", "# WHEN", "# THEN")
 REQUIRED_STEPS = ("# WHEN", "# THEN")
 
