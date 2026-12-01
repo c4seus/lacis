@@ -10,7 +10,12 @@ from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.collection_log import CollectionLog, LoggedRequest, RequestStatus
 from lacis.storage.entities import Attributes, Entity, EntityKind, Link, LinkKind
-from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
+from lacis.storage.responses import (
+    CollectedResponse,
+    ResponseSource,
+    ResponseStore,
+    ResponseSummary,
+)
 from lacis.tables import (
     NO_SCORE_TEXT,
     EntityRow,
@@ -50,7 +55,9 @@ def rows_by_identifier(
 def test_each_entity_has_its_kind_status_score_and_links(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     rows = rows_by_identifier(builder, scenario)
+    # THEN
     assert len(rows) == 9
     dupont = rows[scenario.dupont_services]
     assert dupont.label == "DUPONT SERVICES"
@@ -84,31 +91,47 @@ def test_each_entity_has_its_kind_status_score_and_links(
 def test_without_signals_no_entity_is_flagged(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     rows = entity_rows(builder.connection, None)
+    # THEN
     assert not any(row.flagged for row in rows)
-    assert entities_summary(tuple(rows)) == "9 entités · 0 signalée"
+
+
+def test_the_summary_without_signals_counts_no_flagged_entity(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    rows = tuple(entity_rows(builder.connection, None))
+    # WHEN
+    summary = entities_summary(rows)
+    # THEN
+    assert summary == "9 entités · 0 signalée"
 
 
 def test_an_entity_keeps_its_strongest_signal(scenario: PlumbersScenario) -> None:
+    # GIVEN
     weak = Signal("rule", "Faible", scenario.acme, Severity.LOW, 0.95, "", ())
     strong = Signal("rule", "Forte", scenario.acme, Severity.HIGH, 0.4, "", ())
     medium = Signal("rule", "Moyenne", scenario.acme, Severity.MEDIUM, 0.6, "", ())
     report = SignalReport((weak, strong, medium), 1, REQUESTED_AT.date(), "", REQUESTED_AT)
+    # WHEN
     mark = strongest_marks(report)[scenario.acme]
+    # THEN
     assert (mark.severity, mark.score) == (Severity.HIGH, 0.4)
-    assert (
-        entities_summary((EntityRow("a", EntityKind.PERSON, "A", None, Severity.LOW, 0.2, 0),))
-        == "1 entité · 1 signalée"
+
+
+@pytest.mark.parametrize(
+    ("names", "summary"), [("a", "1 entité · 1 signalée"), ("ab", "2 entités · 2 signalées")]
+)
+def test_the_summary_counts_the_flagged_entities(names: str, summary: str) -> None:
+    # GIVEN
+    rows = tuple(
+        EntityRow(name, EntityKind.PERSON, name, None, Severity.LOW, 0.2, 0) for name in names
     )
-    assert (
-        entities_summary(
-            tuple(
-                EntityRow(name, EntityKind.PERSON, name, None, Severity.LOW, 0.2, 0)
-                for name in "ab"
-            )
-        )
-        == "2 entités · 2 signalées"
-    )
+    # WHEN
+    written = entities_summary(rows)
+    # THEN
+    assert written == summary
 
 
 def entity(kind: EntityKind, attributes: Attributes) -> Entity:
@@ -128,21 +151,29 @@ def mandate_from(company: Entity) -> Link:
 
 
 def test_a_company_known_only_as_director_is_partial() -> None:
+    # GIVEN
     company = entity(EntityKind.COMPANY, {})
-    assert entity_status(company, [mandate_from(company)]) == EntityStatus(
-        "Partielle", BadgeTone.OUTLINE
-    )
-    assert entity_status(company, []) is None
-    assert entity_status(entity(EntityKind.ESTABLISHMENT, {"is_open": True}), []) == (
-        EntityStatus("Ouvert", BadgeTone.ACTIVE)
-    )
+    # WHEN
+    status = entity_status(company, [mandate_from(company)])
+    # THEN
+    assert status == EntityStatus("Partielle", BadgeTone.OUTLINE)
 
 
-def record(builder: InvestigationBuilder, request: LoggedRequest) -> None:
-    CollectionLog(builder.connection).record(request)
+def test_a_company_known_neither_by_itself_nor_as_director_has_no_status() -> None:
+    # WHEN
+    status = entity_status(entity(EntityKind.COMPANY, {}), [])
+    # THEN
+    assert status is None
 
 
-def test_the_log_lists_the_requests_from_the_most_recent(builder: InvestigationBuilder) -> None:
+def test_an_open_establishment_says_so() -> None:
+    # WHEN
+    status = entity_status(entity(EntityKind.ESTABLISHMENT, {"is_open": True}), [])
+    # THEN
+    assert status == EntityStatus("Ouvert", BadgeTone.ACTIVE)
+
+
+def record_three_requests(builder: InvestigationBuilder) -> ResponseSummary:
     response = ResponseStore(builder.connection).save(
         CollectedResponse(
             ResponseSource.COMPANY_REGISTER,
@@ -186,8 +217,20 @@ def test_the_log_lists_the_requests_from_the_most_recent(builder: InvestigationB
             error="Le service BODACC est injoignable.",
         ),
     )
-    failed, cached, fetched = log_rows(builder.connection)
+    return response
+
+
+def record(builder: InvestigationBuilder, request: LoggedRequest) -> None:
+    CollectionLog(builder.connection).record(request)
+
+
+def test_the_log_lists_the_requests_from_the_most_recent(builder: InvestigationBuilder) -> None:
+    # GIVEN
+    response = record_three_requests(builder)
     moment = REQUESTED_AT.astimezone()
+    # WHEN
+    failed, cached, fetched = log_rows(builder.connection)
+    # THEN
     assert fetched.written_time == moment.strftime("%H:%M:%S")
     assert fetched.request_text == "Recherche · 111111111"
     assert fetched.status_text == "200"
@@ -210,13 +253,22 @@ def test_the_log_lists_the_requests_from_the_most_recent(builder: InvestigationB
     assert failed.request_text == "BODACC · /api/records"
     assert failed.fingerprint == ""
     assert failed.description.endswith("\nLe service BODACC est injoignable.")
-    rows = (failed, cached, fetched)
-    assert log_summary(rows) == "3 requêtes · 1 servie par le cache · 1 échec"
 
 
-def test_the_log_summary_counts_the_cache_and_the_failures() -> None:
-    assert log_summary(()) == "Aucune requête pour l'instant"
-    succeeded = LogRow(
+def test_the_log_summary_counts_the_requests_the_cache_and_the_failures(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    record_three_requests(builder)
+    rows = tuple(log_rows(builder.connection))
+    # WHEN
+    summary = log_summary(rows)
+    # THEN
+    assert summary == "3 requêtes · 1 servie par le cache · 1 échec"
+
+
+def cached_row() -> LogRow:
+    return LogRow(
         1,
         REQUESTED_AT,
         ResponseSource.BODACC,
@@ -226,5 +278,26 @@ def test_the_log_summary_counts_the_cache_and_the_failures() -> None:
         True,
         RequestStatus.SUCCEEDED,
     )
-    assert succeeded.request_text == "BODACC · relative"
-    assert log_summary((succeeded, succeeded)) == "2 requêtes · 2 servies par le cache"
+
+
+def test_an_empty_log_says_so() -> None:
+    # WHEN
+    summary = log_summary(())
+    # THEN
+    assert summary == "Aucune requête pour l'instant"
+
+
+def test_the_log_summary_counts_the_cache_and_the_failures() -> None:
+    # GIVEN
+    cached = cached_row()
+    # WHEN
+    summary = log_summary((cached, cached))
+    # THEN
+    assert summary == "2 requêtes · 2 servies par le cache"
+
+
+def test_a_request_to_a_relative_address_is_shown_as_it_is() -> None:
+    # WHEN
+    text = cached_row().request_text
+    # THEN
+    assert text == "BODACC · relative"
