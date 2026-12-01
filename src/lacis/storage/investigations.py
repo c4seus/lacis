@@ -26,6 +26,15 @@ UNREADABLE_DATABASE_MESSAGE = "La base de données de cette enquête est illisib
 TOO_LONG_QUESTION_MESSAGE = (
     f"La question de départ ne doit pas dépasser {MAXIMUM_QUESTION_LENGTH} caractères."
 )
+STORAGE_PROBLEMS = (InvestigationError, sqlite3.DatabaseError)
+
+type StorageProblem = InvestigationError | sqlite3.DatabaseError
+
+
+def storage_problem_message(problem: StorageProblem) -> str:
+    if isinstance(problem, InvestigationError):
+        return str(problem)
+    return UNREADABLE_DATABASE_MESSAGE
 
 
 @dataclass(frozen=True)
@@ -149,10 +158,9 @@ class InvestigationLibrary:
                 entity_count = connection.execute("SELECT COUNT(*) FROM entity").fetchone()[0]
                 link_count = connection.execute("SELECT COUNT(*) FROM link").fetchone()[0]
                 question = opened.investigation.question
-        except InvestigationError as problem:
-            return InvestigationSummary(name, "", 0, 0, modified_at, str(problem))
-        except sqlite3.DatabaseError:
-            return InvestigationSummary(name, "", 0, 0, modified_at, UNREADABLE_DATABASE_MESSAGE)
+        except STORAGE_PROBLEMS as problem:
+            problem_text = storage_problem_message(problem)
+            return InvestigationSummary(name, "", 0, 0, modified_at, problem_text)
         return InvestigationSummary(name, question, entity_count, link_count, modified_at)
 
     def summaries(self) -> list[InvestigationSummary]:
