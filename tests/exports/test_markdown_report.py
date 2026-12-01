@@ -130,7 +130,9 @@ def report_text(
 def test_the_report_opens_with_the_question_and_the_coverage(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     lines = report_text(builder, scenario).splitlines()
+    # THEN
     assert lines[0] == "# Rapport d'enquête\u00a0: faux-plombiers-31"
     assert lines[2] == (
         "**Question\u00a0:** Qui se cache derrière les plombiers du 12 rue des Lilas ?"
@@ -145,7 +147,10 @@ def test_the_report_opens_with_the_question_and_the_coverage(
 def test_the_report_has_every_section_in_order(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
-    assert list(sections(report_text(builder, scenario))) == [
+    # WHEN
+    found = sections(report_text(builder, scenario))
+    # THEN
+    assert list(found) == [
         "Synthèse",
         "Méthode",
         "Constats",
@@ -159,7 +164,9 @@ def test_the_report_has_every_section_in_order(
 def test_the_summary_counts_findings_signals_and_notes(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     summary = sections(report_text(builder, scenario))["Synthèse"]
+    # THEN
     verdicts = "Confirmé\u00a0: 1, Suspect\u00a0: 1, À vérifier\u00a0: 1, Écarté\u00a0: 1"
     assert summary.strip().splitlines() == [
         f"- Constats\u00a0: {verdicts}",
@@ -171,7 +178,9 @@ def test_the_summary_counts_findings_signals_and_notes(
 def test_the_method_describes_the_sources_and_their_use(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     method = sections(report_text(builder, scenario))["Méthode"]
+    # THEN
     collected = written_moment(COLLECTED_AT)
     assert f"collectées du {collected} au {collected}." in method
     assert "- **Recherche d'entreprises** : l'API Recherche d'entreprises de l'État" in method
@@ -183,7 +192,9 @@ def test_the_method_describes_the_sources_and_their_use(
 def test_the_method_lists_every_expansion_with_its_depth(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     method = sections(report_text(builder, scenario))["Méthode"]
+    # THEN
     expanded_at = written_moment(STARTED_AT + timedelta(minutes=5))
     assert "L'enquête part de 1 entité ajoutée depuis la recherche." in method
     assert (
@@ -201,8 +212,11 @@ def test_the_method_lists_every_expansion_with_its_depth(
 def test_the_method_says_when_no_expansion_was_recorded(
     builder: InvestigationBuilder, investigation_connection: sqlite3.Connection
 ) -> None:
+    # GIVEN
     scenario = plumbers_scenario(builder)
+    # WHEN
     method = sections(report_text(builder, scenario))["Méthode"]
+    # THEN
     assert "Aucune extension n'est enregistrée pour cette enquête" in method
     assert "| Date |" not in method
 
@@ -210,15 +224,21 @@ def test_the_method_says_when_no_expansion_was_recorded(
 def test_the_method_counts_the_entities_already_expanded(
     builder: InvestigationBuilder,
 ) -> None:
+    # GIVEN
     builder.address("1 RUE DU PORT 13002 MARSEILLE", expanded=True)
     builder.person("Camille", "LEROUX")
+    # WHEN
     method = sections(markdown_text(content_of_empty(builder)))["Méthode"]
+    # THEN
     assert "1 entité a été étendue sur 2. La dernière reste une piste" in method
 
 
 def test_the_method_says_when_every_lead_was_explored(builder: InvestigationBuilder) -> None:
+    # GIVEN
     builder.address("1 RUE DU PORT 13002 MARSEILLE", expanded=True)
+    # WHEN
     method = sections(markdown_text(content_of_empty(builder)))["Méthode"]
+    # THEN
     assert "1 entité a été étendue sur 1. Toutes les pistes ont été explorées." in method
 
 
@@ -231,10 +251,13 @@ def content_of_empty(builder: InvestigationBuilder) -> ReportContent:
 def test_a_report_without_data_or_signals_says_so(
     investigation_connection: sqlite3.Connection,
 ) -> None:
+    # GIVEN
     content = ReportBuilder(investigation_connection, None, ExportScope()).content(
         INVESTIGATION, PRODUCED_AT
     )
+    # WHEN
     found = sections(markdown_text(content))
+    # THEN
     assert "Aucune donnée n'a encore été collectée pour cette enquête." in found["Méthode"]
     assert "### Sources" not in found["Méthode"]
     assert "Les signaux n'ont pas pu être calculés" in found["Méthode"]
@@ -248,7 +271,9 @@ def test_a_report_without_data_or_signals_says_so(
 def test_the_findings_are_grouped_by_verdict(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     findings = sections(report_text(builder, scenario))["Constats"]
+    # THEN
     headings = [line for line in findings.splitlines() if line.startswith("### ")]
     assert headings == [
         "### Confirmé (1)",
@@ -273,7 +298,9 @@ def test_the_findings_are_grouped_by_verdict(
 def test_the_signals_are_sorted_by_severity_with_their_entities(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     signals = sections(report_text(builder, scenario))["Signaux"]
+    # THEN
     assert signals.index("### Schéma phénix\u00a0: DUPONT SERVICES") < signals.index(
         "### Domiciliation de masse\u00a0: 12 RUE DES LILAS 31000 TOULOUSE"
     )
@@ -286,7 +313,9 @@ def test_the_signals_are_sorted_by_severity_with_their_entities(
 def test_the_notes_are_quoted_under_their_entity(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     notes = sections(report_text(builder, scenario))["Notes"]
+    # THEN
     assert (
         "### ACME PLOMBERIE (entreprise)\n\n"
         "> Même gérant que **DUPONT SERVICES**.\n"
@@ -300,7 +329,9 @@ def test_the_notes_are_quoted_under_their_entity(
 def test_the_reserves_name_the_limits_of_the_report(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     reserves = sections(report_text(builder, scenario))["Réserves"].strip().splitlines()
+    # THEN
     assert reserves[0].startswith("- Les données viennent de registres publics")
     assert reserves[1].startswith("- Les signaux sont des pistes")
     assert "1 rapprochement a été décidé." in reserves[2]
@@ -316,8 +347,11 @@ def test_the_reserves_name_the_limits_of_the_report(
 def test_the_filtered_view_reports_only_the_entities_shown(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     shown = frozenset({scenario.acme, scenario.dupont_services, scenario.jean})
+    # WHEN
     text = report_text(builder, scenario, shown)
+    # THEN
     assert (
         "Il couvre la vue filtrée du graphe\u00a0: 3 entités sur 9, et 1 lien entre elles." in text
     )
@@ -335,38 +369,54 @@ def test_the_filtered_view_reports_only_the_entities_shown(
 def test_labels_cannot_break_the_markdown_of_the_report(
     builder: InvestigationBuilder,
 ) -> None:
+    # GIVEN
     builder.company("SOCIÉTÉ *ÉTOILE* | [LIENS] #1")
+    # WHEN
     text = markdown_text(content_of_empty(builder))
-    assert escaped("SOCIÉTÉ *ÉTOILE* | [LIENS] #1") == (
-        "SOCIÉTÉ \\*ÉTOILE\\* \\| \\[LIENS\\] \\#1"
-    )
+    # THEN
     assert "*ÉTOILE*" not in text
 
 
+def test_escaping_puts_a_backslash_before_every_markdown_sign() -> None:
+    # WHEN
+    label = escaped("SOCIÉTÉ *ÉTOILE* | [LIENS] #1")
+    # THEN
+    assert label == "SOCIÉTÉ \\*ÉTOILE\\* \\| \\[LIENS\\] \\#1"
+
+
 def test_the_report_is_written_in_utf_8_with_unix_line_endings(tmp_path: Path) -> None:
+    # GIVEN
     destination = tmp_path / "rapport.md"
+    # WHEN
     write_markdown("# Rapport d'enquête\n", destination)
+    # THEN
     assert destination.read_bytes() == "# Rapport d'enquête\n".encode()
 
 
 def test_a_source_asked_without_any_response_kept_says_so(
     investigation_connection: sqlite3.Connection,
 ) -> None:
+    # GIVEN
     CollectionLog(investigation_connection).record(
         LoggedRequest(STARTED_AT, ResponseSource.BODACC, "/notices", 500, timedelta(0))
     )
+    # WHEN
     content = ReportBuilder(investigation_connection, None, ExportScope()).content(
         INVESTIGATION, PRODUCED_AT
     )
+    # THEN
     assert "| BODACC | 1 | 1 | 0 | aucune réponse |" in markdown_text(content)
 
 
 def test_a_report_where_every_entity_has_a_verdict_counts_none_left(
     builder: InvestigationBuilder,
 ) -> None:
+    # GIVEN
     acme = builder.company("ACME PLOMBERIE")
     VerdictStore(builder.connection).save(acme, Verdict.CONFIRMED, "Vérifié.")
+    # WHEN
     findings = sections(markdown_text(content_of_empty(builder)))["Constats"]
+    # THEN
     assert "### Confirmé (1)" in findings
     assert "pas encore de verdict" not in findings
 
@@ -382,7 +432,9 @@ def anchors_of(text: str) -> set[str]:
 def test_every_finding_and_signal_refers_to_the_appendix(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     found = sections(report_text(builder, scenario))
+    # THEN
     anchors = anchors_of(found["Annexe\u00a0: preuves"])
     findings = [block for block in found["Constats"].split("\n- ")[1:] if block.startswith("**")]
     signals = found["Signaux"].split("\n### ")[1:]
@@ -399,20 +451,23 @@ def test_every_finding_and_signal_refers_to_the_appendix(
 def test_the_appendix_lists_each_cited_response_once_with_its_evidence(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
-    appendix = sections(report_text(builder, scenario))["Annexe\u00a0: preuves"]
-    entries = [line for line in appendix.splitlines() if line.startswith("- ")]
+    # GIVEN
     response = builder.response
-    expected = (
+    # WHEN
+    appendix = sections(report_text(builder, scenario))["Annexe\u00a0: preuves"]
+    # THEN
+    entries = [line for line in appendix.splitlines() if line.startswith("- ")]
+    assert entries == [
         f'- <a id="preuve-1"></a>**R1** : Recherche d\'entreprises, collectée le '
         f"{written_moment(response.collected_at)}, <{response.url}>, "
         f"empreinte SHA-256 `{response.fingerprint}`"
-    )
-    assert entries == [expected]
+    ]
 
 
 def test_responses_are_numbered_in_the_order_the_report_cites_them(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     builder.response = ResponseStore(builder.connection).save(
         CollectedResponse(
             ResponseSource.COMPANY_REGISTER,
@@ -424,7 +479,9 @@ def test_responses_are_numbered_in_the_order_the_report_cites_them(
     )
     azur = builder.company("AZUR PLOMBERIE")
     VerdictStore(builder.connection).save(azur, Verdict.CONFIRMED, "Même adresse.")
+    # WHEN
     found = sections(report_text(builder, scenario))
+    # THEN
     confirmed = found["Constats"].split("### Suspect")[0]
     assert "**AZUR PLOMBERIE**" in confirmed.split("- **DUPONT SERVICES**")[0]
     assert "    - Preuves\u00a0: [R1](#preuve-1)\n" in confirmed
@@ -440,10 +497,13 @@ def test_responses_are_numbered_in_the_order_the_report_cites_them(
 def test_a_fact_without_a_kept_response_says_so(
     builder: InvestigationBuilder,
 ) -> None:
+    # GIVEN
     acme = builder.company("ACME PLOMBERIE")
     VerdictStore(builder.connection).save(acme, Verdict.SUSPECT, "")
     builder.connection.execute("DELETE FROM entity_source")
+    # WHEN
     found = sections(markdown_text(content_of_empty(builder)))
+    # THEN
     assert "    - Preuves\u00a0: aucune réponse enregistrée\n" in found["Constats"]
     assert (
         "Aucun fait de ce rapport ne repose sur une réponse des sources."
@@ -454,11 +514,14 @@ def test_a_fact_without_a_kept_response_says_so(
 def test_the_filtered_view_cites_only_the_responses_of_the_entities_shown(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     builder.response = builder.bodacc_response
     lone = builder.company("SOCIÉTÉ ISOLÉE")
     VerdictStore(builder.connection).save(lone, Verdict.DISMISSED, "")
     shown = frozenset({scenario.acme})
+    # WHEN
     appendix = sections(report_text(builder, scenario, shown))["Annexe\u00a0: preuves"]
+    # THEN
     assert "BODACC" not in appendix
     assert anchors_of(appendix) == {"1"}
 
@@ -466,8 +529,11 @@ def test_the_filtered_view_cites_only_the_responses_of_the_entities_shown(
 def test_the_report_keeps_only_the_chosen_sections_and_always_its_reserves(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     chosen = frozenset({ReportSection.METHOD, ReportSection.NOTES})
+    # WHEN
     text = report_text(builder, scenario, chosen=chosen)
+    # THEN
     assert text.startswith("# Rapport d'enquête\u00a0: faux-plombiers-31\n")
     assert list(sections(text)) == ["Méthode", "Notes", "Réserves"]
 
@@ -475,27 +541,34 @@ def test_the_report_keeps_only_the_chosen_sections_and_always_its_reserves(
 def test_the_summary_counts_only_the_sections_kept(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     chosen = frozenset({ReportSection.SUMMARY, ReportSection.SIGNALS})
+    # WHEN
     summary = sections(report_text(builder, scenario, chosen=chosen))["Synthèse"]
+    # THEN
     assert summary.strip().splitlines() == ["- 2 signaux"]
 
 
 def test_a_summary_with_nothing_to_count_is_left_out(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     chosen = frozenset({ReportSection.SUMMARY, ReportSection.METHOD})
-    assert list(sections(report_text(builder, scenario, chosen=chosen))) == [
-        "Méthode",
-        "Réserves",
-    ]
+    # WHEN
+    found = sections(report_text(builder, scenario, chosen=chosen))
+    # THEN
+    assert list(found) == ["Méthode", "Réserves"]
 
 
 def test_a_report_without_its_appendix_cites_no_evidence(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     chosen = ALL_REPORT_SECTIONS - {ReportSection.EVIDENCE}
     content = content_of(builder, scenario, chosen=chosen)
+    # WHEN
     text = markdown_text(content)
+    # THEN
     assert content.evidence == ()
     assert "Preuves" not in text
     assert "preuve-" not in text
@@ -505,12 +578,15 @@ def test_a_report_without_its_appendix_cites_no_evidence(
 def test_the_appendix_cites_only_the_responses_of_the_sections_kept(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     builder.response = builder.bodacc_response
     lone = builder.company("SOCIÉTÉ ISOLÉE")
     VerdictStore(builder.connection).save(lone, Verdict.DISMISSED, "")
     everything = sections(report_text(builder, scenario))["Annexe\u00a0: preuves"]
     chosen = frozenset({ReportSection.SIGNALS, ReportSection.EVIDENCE})
+    # WHEN
     found = sections(report_text(builder, scenario, chosen=chosen))
+    # THEN
     assert "BODACC" in everything
     assert "BODACC" not in found["Annexe\u00a0: preuves"]
     references = {number for _label, number in REFERENCE.findall(found["Signaux"])}

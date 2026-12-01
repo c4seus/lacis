@@ -79,7 +79,9 @@ def node_of(data: Any, identifier: str) -> Any:
 def test_the_page_loads_nothing_from_outside_the_file(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     page = page_of(builder, scenario, tmp_path / "graphe.html")
+    # THEN
     assert "default-src 'none'" in page
     assert '<meta name="referrer" content="no-referrer">' in page
     outside_data = DATA_BLOCK.sub("", page)
@@ -95,7 +97,9 @@ def test_the_page_loads_nothing_from_outside_the_file(
 def test_the_page_inlines_its_style_script_and_themes(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     page = page_of(builder, scenario, tmp_path / "graphe.html")
+    # THEN
     assert (TEMPLATE_DIRECTORY / "graph.css").read_text(encoding="utf-8") in page
     assert (TEMPLATE_DIRECTORY / "graph.js").read_text(encoding="utf-8") in page
     assert f"--background:{LIGHT_THEME.colours.background};" in page
@@ -110,7 +114,9 @@ def test_the_page_inlines_its_style_script_and_themes(
 def test_the_page_carries_the_investigation_and_its_graph(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     data = data_of(page_of(builder, scenario, tmp_path / "graphe.html"))
+    # THEN
     assert data["investigation"] == {
         "name": "faux-plombiers-31",
         "question": "Qui se cache derrière les plombiers ?",
@@ -132,7 +138,9 @@ def test_the_page_carries_the_investigation_and_its_graph(
 def test_each_node_carries_its_drawing_and_its_details(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     data = data_of(page_of(builder, scenario, tmp_path / "graphe.html"))
+    # THEN
     acme = node_of(data, scenario.acme)
     assert acme["label"] == "ACME PLOMBERIE"
     assert (acme["kind"], acme["kindLabel"], acme["shape"], acme["size"]) == (
@@ -164,13 +172,17 @@ def test_each_node_carries_its_drawing_and_its_details(
 def test_text_from_the_investigation_cannot_break_out_of_the_data(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     page = page_of(builder, scenario, tmp_path / "graphe.html")
+    # THEN
     assert page.count("</script>") == 2
     assert "\\u003c/script>\\u003cb>gras\\u003c/b>" in page
 
 
 def test_placeholders_in_the_investigation_are_kept_as_written() -> None:
+    # WHEN
     page = html_page({"label": "{{style}}"}, "{{script}} <b>")
+    # THEN
     assert "<title>{{script}} &lt;b&gt;</title>" in page
     assert '{"label":"{{style}}"}' in page
 
@@ -178,8 +190,11 @@ def test_placeholders_in_the_investigation_are_kept_as_written() -> None:
 def test_the_filtered_view_keeps_only_the_entities_shown(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # GIVEN
     shown = frozenset({scenario.acme, scenario.jean_pierre})
+    # WHEN
     data = data_of(page_of(builder, scenario, tmp_path / "graphe.html", shown))
+    # THEN
     assert {node["id"] for node in data["nodes"]} == shown
     assert [(edge["source"], edge["target"]) for edge in data["edges"]] == [
         (scenario.jean_pierre, scenario.acme)
@@ -191,9 +206,12 @@ def test_the_filtered_view_keeps_only_the_entities_shown(
 def test_stored_positions_are_kept_and_others_are_laid_out_without_being_saved(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     store = PositionStore(builder.connection)
     store.save({scenario.acme: Position(120.0, -40.0, moved_by_investigator=True)})
+    # WHEN
     drawing = placed_drawing(builder.connection, None)
+    # THEN
     acme = drawing.require_node(scenario.acme)
     assert (acme.x, acme.y) == (120.0, -40.0)
     assert len({(node.x, node.y) for node in drawing.nodes}) == len(drawing.nodes)
@@ -203,13 +221,16 @@ def test_stored_positions_are_kept_and_others_are_laid_out_without_being_saved(
 def test_a_laid_out_investigation_keeps_its_drawing(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     PositionStore(builder.connection).save(
         {
             entity.identifier: Position(float(number * 100), 0.0)
             for number, entity in enumerate(builder.graph_store.entities())
         }
     )
+    # WHEN
     drawing = placed_drawing(builder.connection, None)
+    # THEN
     assert sorted(node.x for node in drawing.nodes) == [
         float(number * 100) for number in range(len(drawing.nodes))
     ]

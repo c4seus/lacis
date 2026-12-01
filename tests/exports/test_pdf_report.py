@@ -126,7 +126,9 @@ def pdf(builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Pat
 
 @needs_weasyprint
 def test_the_pdf_is_tagged_for_screen_readers(pdf: PdfReader) -> None:
+    # WHEN
     catalog = pdf.root_object
+    # THEN
     assert dictionary(catalog["/MarkInfo"])["/Marked"]
     assert str(catalog["/Lang"]) == "fr"
     assert pdf.metadata is not None
@@ -138,7 +140,9 @@ def test_the_pdf_is_tagged_for_screen_readers(pdf: PdfReader) -> None:
 
 @needs_weasyprint
 def test_every_page_gives_the_investigation_the_date_and_its_number(pdf: PdfReader) -> None:
+    # WHEN
     pages = [page.extract_text() for page in pdf.pages]
+    # THEN
     assert len(pages) >= 2
     for number, text in enumerate(pages, start=1):
         assert "faux-plombiers-31" in text
@@ -148,7 +152,9 @@ def test_every_page_gives_the_investigation_the_date_and_its_number(pdf: PdfRead
 
 @needs_weasyprint
 def test_the_pdf_has_every_section_of_the_report_in_order(pdf: PdfReader) -> None:
+    # WHEN
     lines = [line.strip() for page in pdf.pages for line in page.extract_text().splitlines()]
+    # THEN
     position = -1
     for section in SECTIONS:
         position = lines.index(section, position + 1)
@@ -157,7 +163,9 @@ def test_the_pdf_has_every_section_of_the_report_in_order(pdf: PdfReader) -> Non
 
 @needs_weasyprint
 def test_the_pdf_uses_the_fonts_of_lacis(pdf: PdfReader) -> None:
+    # WHEN
     programs = embedded_font_programs(pdf)
+    # THEN
     assert any(font_named(program, "Inter Regular") for program in programs)
     assert any(font_named(program, "Inter SemiBold") for program in programs)
 
@@ -166,20 +174,25 @@ def test_the_pdf_uses_the_fonts_of_lacis(pdf: PdfReader) -> None:
 def test_a_longer_investigation_gives_more_pages(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # GIVEN
     short = tmp_path / "court.pdf"
     write_pdf_report(content_of(builder, scenario), short)
     for number in range(60):
         company = builder.company(f"PLOMBERIE {number:02}")
         VerdictStore(builder.connection).save(company, Verdict.TO_CHECK, "Même adresse.")
     longer = tmp_path / "long.pdf"
+    # WHEN
     write_pdf_report(content_of(builder, scenario), longer)
+    # THEN
     assert len(PdfReader(longer).pages) > len(PdfReader(short).pages)
 
 
 def test_the_page_carries_the_style_fonts_and_colours_of_lacis(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     page = report_html(content_of(builder, scenario))
+    # THEN
     assert page.startswith('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">')
     assert "<title>Rapport d&#x27;enquête\u00a0: faux-plombiers-31</title>" in page
     assert page.count("src:url(data:font/ttf;base64,") == 3
@@ -193,7 +206,9 @@ def test_the_page_carries_the_style_fonts_and_colours_of_lacis(
 def test_the_page_keeps_the_anchors_of_the_appendix(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     page = report_html(content_of(builder, scenario))
+    # THEN
     assert '<a href="#preuve-1">R1</a>' in page
     assert '<a id="preuve-1"></a><strong>R1</strong>' in page
     assert "⟦" not in page
@@ -202,7 +217,9 @@ def test_the_page_keeps_the_anchors_of_the_appendix(
 def test_notes_cannot_load_anything_or_run_a_script(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     page = report_html(content_of(builder, scenario))
+    # THEN
     assert "<img" not in page
     assert "<script" not in page
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in page
@@ -213,9 +230,12 @@ def test_notes_cannot_load_anything_or_run_a_script(
 def test_the_page_keeps_only_the_chosen_sections(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     scope = ExportScope(None, frozenset({ReportSection.NOTES}))
     report_builder = ReportBuilder(builder.connection, phoenix_report(scenario), scope)
+    # WHEN
     page = report_html(report_builder.content(INVESTIGATION, PRODUCED_AT))
+    # THEN
     assert "<h2>Notes</h2>" in page
     assert "<h2>Réserves</h2>" in page
     assert "<h2>Méthode</h2>" not in page
@@ -223,7 +243,10 @@ def test_the_page_keeps_only_the_chosen_sections(
 
 
 def test_texts_in_the_margins_are_valid_css_strings() -> None:
-    assert css_string('Dupont "&" fils\\\nSAS') == '"Dupont \\"&\\" fils\\\\ SAS"'
+    # WHEN
+    quoted = css_string('Dupont "&" fils\\\nSAS')
+    # THEN
+    assert quoted == '"Dupont \\"&\\" fils\\\\ SAS"'
 
 
 def test_the_pdf_cannot_be_written_without_weasyprint(
@@ -232,43 +255,56 @@ def test_the_pdf_cannot_be_written_without_weasyprint(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # GIVEN
     def missing_library() -> ModuleType:
         raise OSError("cannot load library 'libgobject-2.0-0'")
 
     monkeypatch.setattr(pdf_report, "weasyprint_module", missing_library)
     destination = tmp_path / "rapport.pdf"
+    # WHEN
     with pytest.raises(PdfUnavailableError, match=UNAVAILABLE_TEXT):
         write_pdf_report(content_of(builder, scenario), destination)
+    # THEN
     assert not destination.exists()
 
 
 def test_without_pango_next_to_lacis_the_libraries_of_the_system_are_used(
     tmp_path: Path,
 ) -> None:
-    assert bundled_library_settings(tmp_path / "lacis.exe", {}) == {}
+    # WHEN
+    settings = bundled_library_settings(tmp_path / "lacis.exe", {})
+    # THEN
+    assert settings == {}
 
 
 def test_pango_shipped_next_to_lacis_is_used_with_the_font_configuration_of_lacis(
     tmp_path: Path,
 ) -> None:
+    # GIVEN
     (tmp_path / BUNDLED_PANGO).write_bytes(b"")
-    assert bundled_library_settings(tmp_path / "lacis.exe", {}) == {
+    # WHEN
+    settings = bundled_library_settings(tmp_path / "lacis.exe", {})
+    # THEN
+    assert settings == {
         "WEASYPRINT_DLL_DIRECTORIES": str(tmp_path),
         "FONTCONFIG_FILE": str(FONTCONFIG_FILE),
     }
 
 
 def test_the_library_settings_of_the_user_are_kept(tmp_path: Path) -> None:
+    # GIVEN
     (tmp_path / BUNDLED_PANGO).write_bytes(b"")
     environment = {"FONTCONFIG_FILE": "C:\\fonts\\fonts.conf"}
-    assert bundled_library_settings(tmp_path / "lacis.exe", environment) == {
-        "WEASYPRINT_DLL_DIRECTORIES": str(tmp_path)
-    }
+    # WHEN
+    settings = bundled_library_settings(tmp_path / "lacis.exe", environment)
+    # THEN
+    assert settings == {"WEASYPRINT_DLL_DIRECTORIES": str(tmp_path)}
 
 
 def test_the_engine_is_loaded_with_the_libraries_shipped_next_to_lacis(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # GIVEN
     (tmp_path / BUNDLED_PANGO).write_bytes(b"")
     environment: dict[str, str] = {}
     engine = ModuleType("weasyprint")
@@ -281,14 +317,19 @@ def test_the_engine_is_loaded_with_the_libraries_shipped_next_to_lacis(
     monkeypatch.setattr(sys, "executable", str(tmp_path / "lacis.exe"))
     monkeypatch.setattr(os, "environ", environment)
     monkeypatch.setattr(importlib, "import_module", import_module)
-    assert pdf_report.weasyprint_module() is engine
+    # WHEN
+    loaded = pdf_report.weasyprint_module()
+    # THEN
+    assert loaded is engine
     assert imported == ["weasyprint"]
     assert environment["WEASYPRINT_DLL_DIRECTORIES"] == str(tmp_path)
     assert environment["FONTCONFIG_FILE"] == str(FONTCONFIG_FILE)
 
 
 def test_the_font_configuration_reads_the_fonts_of_windows() -> None:
+    # WHEN
     configuration = ElementTree.parse(FONTCONFIG_FILE).getroot()
+    # THEN
     preferred = {
         alias.findtext("family"): [family.text for family in alias.iterfind("prefer/family")]
         for alias in configuration.iterfind("alias")

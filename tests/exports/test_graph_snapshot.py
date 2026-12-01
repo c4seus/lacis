@@ -53,7 +53,9 @@ def snapshot_of(
 def test_the_snapshot_keeps_every_entity_and_link(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     snapshot = snapshot_of(builder, scenario)
+    # THEN
     assert len(snapshot.nodes) == len(builder.graph_store.entities())
     assert len(snapshot.edges) == len(builder.graph_store.links())
     assert snapshot.linked() == {node.identifier for node in snapshot.nodes}
@@ -62,7 +64,9 @@ def test_the_snapshot_keeps_every_entity_and_link(
 def test_a_node_carries_its_facts_annotations_and_signals(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     nodes = {node.identifier: node for node in snapshot_of(builder, scenario).nodes}
+    # THEN
     acme = nodes[scenario.acme]
     assert acme.kind is EntityKind.COMPANY
     assert acme.kind_label == "entreprise"
@@ -83,7 +87,9 @@ def test_a_node_carries_its_facts_annotations_and_signals(
 def test_namesakes_get_distinct_names(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     names = [node.name for node in snapshot_of(builder, scenario).nodes]
+    # THEN
     assert len(set(names)) == len(names)
     assert "Siège — TOULOUSE (SIRET 100 000 000 00015)" in names
 
@@ -91,7 +97,9 @@ def test_namesakes_get_distinct_names(
 def test_every_link_gets_a_label_read_from_its_source(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     labels = {(edge.kind, edge.label) for edge in snapshot_of(builder, scenario).edges}
+    # THEN
     assert labels == {
         (LinkKind.MANDATE, "Président"),
         (LinkKind.MANDATE, "Directeur général"),
@@ -106,15 +114,21 @@ def test_every_link_gets_a_label_read_from_its_source(
 def test_the_filtered_view_keeps_the_entities_shown_and_their_links(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     shown = frozenset({scenario.acme, scenario.jean_pierre, scenario.invest})
+    # WHEN
     snapshot = snapshot_of(builder, scenario, shown)
+    # THEN
     assert {node.identifier for node in snapshot.nodes} == shown
     assert {edge.label for edge in snapshot.edges} == {"Président", "Associé"}
 
 
 def test_a_snapshot_without_signals_gives_no_score(builder: InvestigationBuilder) -> None:
+    # GIVEN
     acme = builder.company("ACME PLOMBERIE")
+    # WHEN
     snapshot = graph_snapshot(builder.connection, None, ExportScope())
+    # THEN
     assert [(node.identifier, node.signals, node.verdict) for node in snapshot.nodes] == [
         (acme, (), "")
     ]
@@ -122,6 +136,9 @@ def test_a_snapshot_without_signals_gives_no_score(builder: InvestigationBuilder
 
 
 def test_names_keep_the_label_on_one_line(builder: InvestigationBuilder) -> None:
+    # GIVEN
     builder.company("SOCIÉTÉ  A/B\nNORD")
+    # WHEN
     snapshot = graph_snapshot(builder.connection, None, ExportScope())
+    # THEN
     assert [node.name for node in snapshot.nodes] == ["SOCIÉTÉ A/B NORD"]
