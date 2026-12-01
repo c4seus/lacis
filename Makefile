@@ -46,6 +46,7 @@ lint:
 	ruff check .
 	ruff format --check .
 	$(PYTHON) scripts/check_no_comments.py
+	$(PYTHON) scripts/check_french_typography.py
 
 format:
 	ruff check --fix .
