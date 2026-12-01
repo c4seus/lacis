@@ -265,7 +265,7 @@ The website, https://c4seus.github.io/lacis/, presents Lacis and holds its user 
 
 1. Push the branch and open a pull request against `develop`.
 2. Fill in the template: summary, changes, how to test, checklist, and `Closes #N`.
-3. Wait for every check to be green. `CI passed`, `Tests required` and `Analyze Python` are required.
+3. Wait for every check to be green. `CI passed`, `Tests required` and `Analyze Python` are required. The Windows installer takes the longest to build: on a pull request, the CI builds it only when the pull request changes what it is built from, as listed in `scripts/windows_installer_inputs.py`, and every push to `develop` and `main` builds it. Its compilation cache is kept for one version of Python and Nuitka, so Nuitka is pinned in `pyproject.toml`: each upgrade comes in its own Dependabot pull request, and the first build after it compiles every file again, which takes about half an hour.
 4. The pull request is merged with **Rebase and merge**, so every commit lands on `develop` as written.
 
 ## Releases

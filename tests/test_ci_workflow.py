@@ -39,3 +39,27 @@ def test_linux_runs_the_tests_on_every_supported_python() -> None:
 
 def test_windows_runs_the_tests_on_the_oldest_supported_python_only() -> None:
     assert versions_tested_on("windows-latest") == supported_versions()[:1]
+
+
+def test_ci_passed_waits_for_every_other_job() -> None:
+    # GIVEN
+    jobs = workflow_jobs("ci.yml")
+    # WHEN
+    needs = re.findall(r"^      - (\S+)$", jobs["ci-passed"], re.MULTILINE)
+    # THEN
+    assert sorted(needs) == sorted(name for name in jobs if name != "ci-passed")
+
+
+def test_a_pull_request_builds_the_windows_installer_only_when_its_inputs_change() -> None:
+    # GIVEN
+    gate = "if: needs.windows-installer-inputs.outputs.changed == 'true'\n"
+    # WHEN
+    jobs = workflow_jobs("ci.yml")
+    # THEN
+    assert "python scripts/windows_installer_inputs.py" in jobs["windows-installer-inputs"]
+    assert "if: github.event_name == 'pull_request'\n" in jobs["windows-installer-inputs"]
+    assert (
+        "changed: ${{ steps.pull-request.outputs.changed || 'true' }}\n"
+        in (jobs["windows-installer-inputs"])
+    )
+    assert gate in jobs["windows-installer"]
