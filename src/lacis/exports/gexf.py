@@ -15,7 +15,7 @@ VIZ_NAMESPACE = "http://gexf.net/1.3/viz"
 SCHEMA_INSTANCE_NAMESPACE = "http://www.w3.org/2001/XMLSchema-instance"
 SCHEMA_LOCATION = "http://gexf.net/1.3 http://gexf.net/1.3/gexf.xsd"
 GEXF_VERSION = "1.3"
-LIST_SEPARATOR = " ; "
+LIST_SEPARATOR = "; "
 NODE_ATTRIBUTES = (
     ("kind", "Type", "string"),
     ("identifier", "Identifiant", "string"),

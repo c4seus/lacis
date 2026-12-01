@@ -8,7 +8,7 @@ import pytest
 from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
 from investigation_builder import InvestigationBuilder
 from lacis import __version__
-from lacis.exports.gexf import GEXF_NAMESPACE, VIZ_NAMESPACE, write_gexf
+from lacis.exports.gexf import GEXF_NAMESPACE, LIST_SEPARATOR, VIZ_NAMESPACE, write_gexf
 from lacis.exports.graph_snapshot import graph_snapshot
 from lacis.exports.json_export import ExportScope
 from lacis.storage.investigations import Investigation
@@ -105,7 +105,7 @@ def test_every_entity_is_a_node_with_its_kind_signals_score_and_colour(
     assert values_of(services) == {
         "kind": "entreprise",
         "identifier": scenario.dupont_services,
-        "facts": "SIREN 100 000 001 ; Créée le 01/06/2019 ; Fermée le 15/01/2023",
+        "facts": "SIREN 100 000 001; Créée le 01/06/2019; Fermée le 15/01/2023",
         "closed": "true",
         "signal_count": "1",
         "signals": "Schéma phénix",
@@ -186,7 +186,7 @@ def test_an_entity_with_several_responses_lists_them_in_the_same_order(
         if node.attrib["id"] == scenario.dupont_services
     )
     values = values_of(services)
-    sources = values["sources"].split(" ; ")
-    assert len(sources) == len(values["response_urls"].split(" ; "))
-    assert len(sources) == len(values["fingerprints"].split(" ; "))
-    assert len(sources) == len(values["collected_at"].split(" ; "))
+    sources = values["sources"].split(LIST_SEPARATOR)
+    assert len(sources) == len(values["response_urls"].split(LIST_SEPARATOR))
+    assert len(sources) == len(values["fingerprints"].split(LIST_SEPARATOR))
+    assert len(sources) == len(values["collected_at"].split(LIST_SEPARATOR))
