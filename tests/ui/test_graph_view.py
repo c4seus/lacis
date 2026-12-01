@@ -118,54 +118,89 @@ def same_colour(first: QColor, second: QColor, tolerance: int = 6) -> bool:
     [(NodeShape.DIAMOND, 5), (NodeShape.HEXAGON, 7)],
 )
 def test_polygon_shapes_have_their_corners(shape: NodeShape, polygon_points: int) -> None:
+    # WHEN
     path = shape_path(shape, 30.0)
+    # THEN
     assert path.toFillPolygon().count() == polygon_points
     assert path.boundingRect().width() == pytest.approx(30.0)
 
 
-def test_round_shapes_fill_their_square() -> None:
-    for shape, size in ((NodeShape.CIRCLE, 30.0), (NodeShape.SMALL_CIRCLE, 14.0)):
-        path = shape_path(shape, size)
-        assert path.boundingRect().width() == pytest.approx(size)
-        assert path.contains(QPointF(0, 0))
-        assert not path.contains(QPointF(size / 2 - 1, size / 2 - 1))
+@pytest.mark.parametrize(
+    ("shape", "size"), [(NodeShape.CIRCLE, 30.0), (NodeShape.SMALL_CIRCLE, 14.0)]
+)
+def test_round_shapes_fill_their_square(shape: NodeShape, size: float) -> None:
+    # WHEN
+    path = shape_path(shape, size)
+    # THEN
+    assert path.boundingRect().width() == pytest.approx(size)
+    assert path.contains(QPointF(0, 0))
+    assert not path.contains(QPointF(size / 2 - 1, size / 2 - 1))
+
+
+def test_a_rounded_square_leaves_its_corners_empty() -> None:
+    # WHEN
     square = shape_path(NodeShape.ROUNDED_SQUARE, 34.0)
+    # THEN
     assert square.contains(QPointF(16, 0))
     assert not square.contains(QPointF(16.8, 16.8))
 
 
 def test_a_diamond_leaves_its_corners_empty() -> None:
+    # WHEN
     diamond = shape_path(NodeShape.DIAMOND, 30.0)
+    # THEN
     assert diamond.contains(QPointF(0, 14))
     assert not diamond.contains(QPointF(10, 10))
 
 
 @pytest.mark.parametrize("colours", [LIGHT_THEME.colours, DARK_THEME.colours])
 def test_each_kind_takes_its_theme_colour(colours: Colours) -> None:
-    assert kind_colour(colours, EntityKind.COMPANY) == QColor(colours.company)
-    assert kind_colour(colours, EntityKind.PERSON) == QColor(colours.person)
-    assert kind_colour(colours, EntityKind.ADDRESS) == QColor(colours.address)
-    assert kind_colour(colours, EntityKind.ESTABLISHMENT) == QColor(colours.establishment)
-    assert kind_colour(colours, EntityKind.FOREIGN_COMPANY) == QColor(colours.foreign_company)
+    # WHEN
+    found = {kind: kind_colour(colours, kind) for kind in EntityKind}
+    # THEN
+    assert found == {
+        EntityKind.COMPANY: QColor(colours.company),
+        EntityKind.PERSON: QColor(colours.person),
+        EntityKind.ADDRESS: QColor(colours.address),
+        EntityKind.ESTABLISHMENT: QColor(colours.establishment),
+        EntityKind.FOREIGN_COMPANY: QColor(colours.foreign_company),
+    }
 
 
-def test_open_entities_are_filled_and_ringed_with_the_surface() -> None:
-    assert node_fill(COLOURS, node(EntityKind.COMPANY)) == QColor(COLOURS.company)
+def test_open_entities_are_filled_with_their_colour() -> None:
+    # WHEN
+    fill = node_fill(COLOURS, node(EntityKind.COMPANY))
+    # THEN
+    assert fill == QColor(COLOURS.company)
+
+
+def test_open_entities_are_ringed_with_the_surface() -> None:
+    # WHEN
     border = node_border(COLOURS, node(EntityKind.COMPANY))
+    # THEN
     assert border.color() == QColor(COLOURS.surface)
     assert border.dashPattern() == []
 
 
-def test_closed_entities_are_faded_with_a_dashed_border() -> None:
-    closed = node(EntityKind.COMPANY, closed=True)
-    assert node_fill(COLOURS, closed).alphaF() == pytest.approx(CLOSED_FILL_OPACITY, abs=0.01)
-    border = node_border(COLOURS, closed)
+def test_closed_entities_are_faded() -> None:
+    # WHEN
+    fill = node_fill(COLOURS, node(EntityKind.COMPANY, closed=True))
+    # THEN
+    assert fill.alphaF() == pytest.approx(CLOSED_FILL_OPACITY, abs=0.01)
+
+
+def test_closed_entities_have_a_dashed_border_of_their_colour() -> None:
+    # WHEN
+    border = node_border(COLOURS, node(EntityKind.COMPANY, closed=True))
+    # THEN
     assert border.color() == QColor(COLOURS.company)
     assert border.dashPattern() != []
 
 
 def test_partial_entities_have_a_faint_dashed_border() -> None:
+    # WHEN
     border = node_border(COLOURS, node(EntityKind.COMPANY, partial=True))
+    # THEN
     assert border.color() == QColor(COLOURS.faint_text)
     assert border.dashPattern() != []
 
@@ -176,7 +211,9 @@ def test_the_view_draws_one_item_per_entity(
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # WHEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
+    # THEN
     assert set(view.graph_scene.node_items) == {node.identifier for node in scenario_drawing.nodes}
     acme = view.graph_scene.node_items[scenario.acme]
     assert isinstance(acme, NodeItem)
@@ -192,10 +229,13 @@ def test_the_view_paints_entities_in_their_colours_in_both_themes(
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # GIVEN
     theme_controller.set_preference(preference)
     colours = theme_controller.current_theme.colours
     icon_factory = IconFactory(lambda: theme_controller.current_theme.colours)
+    # WHEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
+    # THEN
     expected = {
         scenario.acme: colours.company,
         scenario.jean: colours.person,
@@ -214,31 +254,58 @@ def test_the_view_repaints_when_the_theme_changes(
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # GIVEN
     theme_controller.set_preference(ThemePreference.LIGHT)
     view = shown_view(qtbot, icon_factory, scenario_drawing)
+    # WHEN
     theme_controller.set_preference(ThemePreference.DARK)
     qtbot.wait(10)
+    # THEN
     assert same_colour(pixel_at_node(view, scenario.jean), QColor(DARK_THEME.colours.person))
 
 
 def test_the_view_fits_the_whole_graph_without_enlarging_it(
     qtbot: QtBot, icon_factory: IconFactory, scenario_drawing: GraphDrawing
 ) -> None:
+    # WHEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
+    # THEN
     assert 0 < view.transform().m11() <= 1.0
     for item in view.graph_scene.node_items.values():
         shown = view.mapFromScene(item.sceneBoundingRect()).boundingRect()
         assert view.viewport().rect().contains(shown)
+
+
+def test_a_smaller_view_shrinks_the_graph_to_fit(
+    qtbot: QtBot, icon_factory: IconFactory, scenario_drawing: GraphDrawing
+) -> None:
+    # GIVEN
+    view = shown_view(qtbot, icon_factory, scenario_drawing)
+    # WHEN
     view.resize(400, 300)
     qtbot.wait(10)
+    # THEN
     assert view.transform().m11() < 1.0
+
+
+def test_an_empty_graph_is_shown_at_its_true_size(
+    qtbot: QtBot, icon_factory: IconFactory, scenario_drawing: GraphDrawing
+) -> None:
+    # GIVEN
+    view = shown_view(qtbot, icon_factory, scenario_drawing)
+    # WHEN
     view.show_drawing(GraphDrawing())
+    # THEN
     assert view.transform().m11() == 1.0
 
 
 def test_the_legend_names_each_kind(qtbot: QtBot, icon_factory: IconFactory) -> None:
+    # WHEN
     legend = GraphLegend(icon_factory.colours_provider)
     qtbot.addWidget(legend)
+    legend.show()
+    legend.grab()
+    # THEN
     assert legend.texts == [
         "Entreprise",
         "Personne",
@@ -260,93 +327,158 @@ def test_the_legend_names_each_kind(qtbot: QtBot, icon_factory: IconFactory) -> 
         "confirmé",
     ]
     assert legend.accessibleDescription() == ", ".join(legend.texts)
-    legend.show()
-    legend.grab()
     assert legend.accessibleName() == "Légende du graphe"
+
+
+def test_the_legend_holds_on_one_line_in_a_wide_graph(
+    qtbot: QtBot, icon_factory: IconFactory
+) -> None:
+    # GIVEN
+    legend = GraphLegend(icon_factory.colours_provider)
+    qtbot.addWidget(legend)
+    # WHEN
+    legend.fit(2000)
+    # THEN
+    assert legend.width() < 2000
 
 
 def test_the_legend_wraps_its_entries_to_fit_a_narrow_graph(
     qtbot: QtBot, icon_factory: IconFactory
 ) -> None:
+    # GIVEN
     legend = GraphLegend(icon_factory.colours_provider)
     qtbot.addWidget(legend)
     legend.fit(2000)
     one_line_height = legend.height()
-    assert legend.width() < 2000
+    # WHEN
     legend.fit(200)
+    # THEN
     assert legend.width() == 200
     assert legend.height() > one_line_height
 
 
 def test_the_graph_area_shows_the_legend_once_there_is_a_graph(
-    qtbot: QtBot,
-    icon_factory: IconFactory,
-    scenario: PlumbersScenario,
-    scenario_drawing: GraphDrawing,
+    qtbot: QtBot, icon_factory: IconFactory, scenario_drawing: GraphDrawing
 ) -> None:
+    # GIVEN
+    area = shown_area(qtbot, icon_factory)
+    # WHEN
+    area.show_drawing(scenario_drawing)
+    # THEN
+    assert area.legend.isVisible()
+    assert not area.empty_label.isVisible()
+    assert area.legend.geometry().bottom() == 600 - 12 - 1
+
+
+def shown_area(qtbot: QtBot, icon_factory: IconFactory) -> GraphArea:
     area = GraphArea(icon_factory)
     qtbot.addWidget(area)
     area.resize(800, 600)
     area.show()
+    return area
+
+
+def test_the_graph_area_hides_the_legend_without_a_graph(
+    qtbot: QtBot, icon_factory: IconFactory, scenario_drawing: GraphDrawing
+) -> None:
+    # GIVEN
+    area = shown_area(qtbot, icon_factory)
     area.show_drawing(scenario_drawing)
-    assert area.legend.isVisible()
-    assert not area.empty_label.isVisible()
-    assert area.legend.geometry().bottom() == 600 - 12 - 1
+    # WHEN
     area.show_drawing(GraphDrawing())
+    # THEN
     assert not area.legend.isVisible()
     assert area.empty_label.isVisible()
 
 
-def test_mandates_are_drawn_in_the_person_colour_and_identities_dashed() -> None:
-    directs = edge_pen(COLOURS, EdgeKind.DIRECTS)
-    assert (directs.color(), directs.widthF(), directs.dashPattern()) == (
-        QColor(COLOURS.person),
-        1.6,
-        [],
-    )
-    structure = edge_pen(COLOURS, EdgeKind.STRUCTURE)
-    assert (structure.color(), structure.widthF(), structure.dashPattern()) == (
-        QColor(COLOURS.graph_edge),
-        1.0,
-        [],
-    )
+@pytest.mark.parametrize(
+    ("kind", "colour", "width"),
+    [(EdgeKind.DIRECTS, COLOURS.person, 1.6), (EdgeKind.STRUCTURE, COLOURS.graph_edge, 1.0)],
+)
+def test_mandates_and_structure_links_are_drawn_plain(
+    kind: EdgeKind, colour: str, width: float
+) -> None:
+    # WHEN
+    pen = edge_pen(COLOURS, kind)
+    # THEN
+    assert (pen.color(), pen.widthF(), pen.dashPattern()) == (QColor(colour), width, [])
+
+
+def test_identities_are_drawn_dashed_in_their_colour() -> None:
+    # WHEN
     identity = edge_pen(COLOURS, EdgeKind.IDENTITY)
+    # THEN
     assert identity.color() == QColor(COLOURS.identity)
     assert identity.widthF() == 2.0
     assert [length * identity.widthF() for length in identity.dashPattern()] == [6.0, 4.0]
 
 
-def test_the_same_person_label_is_bold_in_the_identity_colour() -> None:
-    assert edge_label_colour(COLOURS, EdgeKind.IDENTITY) == QColor(COLOURS.identity)
-    assert edge_label_colour(COLOURS, EdgeKind.DIRECTS) == QColor(COLOURS.muted_text)
-    assert edge_label_font(EdgeKind.IDENTITY).weight() == QFont.Weight.DemiBold
-    assert edge_label_font(EdgeKind.DIRECTS).weight() == QFont.Weight.Normal
+@pytest.mark.parametrize(
+    ("kind", "colour", "weight"),
+    [
+        (EdgeKind.IDENTITY, COLOURS.identity, QFont.Weight.DemiBold),
+        (EdgeKind.DIRECTS, COLOURS.muted_text, QFont.Weight.Normal),
+    ],
+)
+def test_the_same_person_label_is_bold_in_the_identity_colour(
+    kind: EdgeKind, colour: str, weight: QFont.Weight
+) -> None:
+    # WHEN
+    found = (edge_label_colour(COLOURS, kind), edge_label_font(kind).weight())
+    # THEN
+    assert found == (QColor(colour), weight)
 
 
-def test_edges_stop_at_the_border_of_each_shape() -> None:
+def test_edges_stop_at_the_border_of_a_circle() -> None:
+    # GIVEN
     circle = shape_path(NodeShape.CIRCLE, 30.0)
+    # WHEN
     point = boundary_point(circle, QPointF(100, 100), QPointF(100, 300))
+    # THEN
     assert point.x() == pytest.approx(100)
     assert point.y() == pytest.approx(115, abs=0.01)
+
+
+def test_edges_stop_at_the_corner_of_a_diamond() -> None:
+    # GIVEN
     diamond = shape_path(NodeShape.DIAMOND, 30.0)
+    # WHEN
     corner = boundary_point(diamond, QPointF(0, 0), QPointF(200, 0))
+    # THEN
     assert corner.x() == pytest.approx(15, abs=0.01)
 
 
-def test_edge_labels_are_never_upside_down() -> None:
-    assert upright_angle(QPointF(0, 0), QPointF(10, 0)) == pytest.approx(0)
-    assert upright_angle(QPointF(10, 0), QPointF(0, 0)) == pytest.approx(0)
-    assert upright_angle(QPointF(0, 0), QPointF(0, 10)) == pytest.approx(90)
-    assert upright_angle(QPointF(0, 10), QPointF(0, 0)) == pytest.approx(90)
-    assert upright_angle(QPointF(0, 0), QPointF(-10, -10)) == pytest.approx(45)
+@pytest.mark.parametrize(
+    ("source", "target", "angle"),
+    [
+        (QPointF(0, 0), QPointF(10, 0), 0),
+        (QPointF(10, 0), QPointF(0, 0), 0),
+        (QPointF(0, 0), QPointF(0, 10), 90),
+        (QPointF(0, 10), QPointF(0, 0), 90),
+        (QPointF(0, 0), QPointF(-10, -10), 45),
+    ],
+)
+def test_edge_labels_are_never_upside_down(source: QPointF, target: QPointF, angle: float) -> None:
+    # WHEN
+    found = upright_angle(source, target)
+    # THEN
+    assert found == pytest.approx(angle)
 
 
 def test_an_arrow_points_at_its_tip() -> None:
+    # WHEN
     arrow = arrow_head(QPointF(0, 100), QPointF(0, 0))
+    # THEN
     assert arrow.at(0) == QPointF(0, 100)
     assert arrow.at(1).y() == pytest.approx(100 - ARROW_LENGTH)
     assert arrow.at(1).x() == -arrow.at(2).x()
-    assert arrow_head(QPointF(5, 5), QPointF(5, 5)).isEmpty()
+
+
+def test_an_arrow_between_two_same_points_is_empty() -> None:
+    # WHEN
+    arrow = arrow_head(QPointF(5, 5), QPointF(5, 5))
+    # THEN
+    assert arrow.isEmpty()
 
 
 def test_the_view_draws_the_links_under_the_entities(
@@ -355,7 +487,10 @@ def test_the_view_draws_the_links_under_the_entities(
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # WHEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
+    view.grab()
+    # THEN
     edges = view.graph_scene.edge_items
     assert len(edges) == len(scenario_drawing.edges) == 9
     assert all(edge.zValue() < 0 for edge in edges)
@@ -364,17 +499,12 @@ def test_the_view_draws_the_links_under_the_entities(
     mandate = next(
         edge
         for edge in edges
-        if {edge.edge.source, edge.edge.target}
-        == {
-            scenario.jean,
-            scenario.dupont_services,
-        }
+        if {edge.edge.source, edge.edge.target} == {scenario.jean, scenario.dupont_services}
     )
     company = view.graph_scene.node_items[scenario.dupont_services]
     assert not mandate.arrow.isEmpty()
     assert mandate.end.y() == pytest.approx(company.y() - 17, abs=0.01)
     assert mandate.boundingRect().contains(mandate.middle)
-    view.grab()
 
 
 def flagged_drawing(connection: sqlite3.Connection, scenario: PlumbersScenario) -> GraphDrawing:
@@ -383,37 +513,77 @@ def flagged_drawing(connection: sqlite3.Connection, scenario: PlumbersScenario) 
 
 @pytest.mark.parametrize("colours", [LIGHT_THEME.colours, DARK_THEME.colours])
 def test_each_severity_rings_in_its_colour(colours: Colours) -> None:
-    assert severity_colour(colours, Severity.HIGH) == QColor(colours.high_severity)
-    assert severity_colour(colours, Severity.MEDIUM) == QColor(colours.medium_severity)
-    assert severity_colour(colours, Severity.LOW) == QColor(colours.low_severity)
+    # WHEN
+    found = {severity: severity_colour(colours, severity) for severity in Severity}
+    # THEN
+    assert found == {
+        Severity.HIGH: QColor(colours.high_severity),
+        Severity.MEDIUM: QColor(colours.medium_severity),
+        Severity.LOW: QColor(colours.low_severity),
+    }
     assert ring_pen(colours, Severity.HIGH).widthF() == RING_WIDTH
 
 
 def test_each_severity_has_its_own_ring_pattern() -> None:
-    assert ring_pen(COLOURS, Severity.HIGH).style() == Qt.PenStyle.SolidLine
-    assert ring_pen(COLOURS, Severity.MEDIUM).style() == Qt.PenStyle.SolidLine
-    assert ring_pen(COLOURS, Severity.LOW).style() == Qt.PenStyle.CustomDashLine
+    # WHEN
+    styles = {severity: ring_pen(COLOURS, severity).style() for severity in Severity}
+    # THEN
+    assert styles == {
+        Severity.HIGH: Qt.PenStyle.SolidLine,
+        Severity.MEDIUM: Qt.PenStyle.SolidLine,
+        Severity.LOW: Qt.PenStyle.CustomDashLine,
+    }
+
+
+def test_an_entity_without_signal_has_no_ring() -> None:
+    # WHEN
+    rings = ring_paths(node(EntityKind.COMPANY))
+    # THEN
+    assert rings == []
+
+
+def test_a_high_severity_has_a_double_ring() -> None:
+    # GIVEN
     company = node(EntityKind.COMPANY)
-    assert ring_paths(company) == []
+    # WHEN
     rings = {severity: ring_paths(replace(company, severity=severity)) for severity in Severity}
-    assert [len(rings[severity]) for severity in Severity] == [1, 1, 2]
+    # THEN
+    assert {severity: len(paths) for severity, paths in rings.items()} == {
+        Severity.HIGH: 2,
+        Severity.MEDIUM: 1,
+        Severity.LOW: 1,
+    }
     inner, outer = rings[Severity.HIGH]
     assert outer.boundingRect().width() - inner.boundingRect().width() == pytest.approx(
         2 * (RING_WIDTH + RING_GAP)
     )
 
 
-def test_the_ring_follows_the_shape_three_pixels_away() -> None:
-    company = node(EntityKind.COMPANY)
-    ring = ring_path(company)
-    assert ring.boundingRect().width() == pytest.approx(34 + 2 * (1 + 3 + 1.5))
-    person = GraphNode("person:1", EntityKind.PERSON, "Jean DUPONT", False, False, 0, 0)
-    assert ring_path(person).boundingRect().width() == pytest.approx(41.0)
+@pytest.mark.parametrize(
+    ("entity", "width"),
+    [
+        (GraphNode("company:1", EntityKind.COMPANY, "ACME", False, False, 0, 0), 45.0),
+        (GraphNode("person:1", EntityKind.PERSON, "Jean DUPONT", False, False, 0, 0), 41.0),
+    ],
+)
+def test_the_ring_follows_the_shape_three_pixels_away(entity: GraphNode, width: float) -> None:
+    # WHEN
+    ring = ring_path(entity)
+    # THEN
+    assert ring.boundingRect().width() == pytest.approx(width)
 
 
-def test_the_selection_is_a_soft_accent_square_around_the_entity() -> None:
-    assert selection_area(node(EntityKind.COMPANY)).width() == pytest.approx(58.0)
+def test_the_selection_is_a_square_around_the_entity() -> None:
+    # WHEN
+    area = selection_area(node(EntityKind.COMPANY))
+    # THEN
+    assert area.width() == pytest.approx(58.0)
+
+
+def test_the_selection_is_a_soft_accent() -> None:
+    # WHEN
     colour = selection_colour(COLOURS)
+    # THEN
     assert colour.name() == QColor(COLOURS.accent).name()
     assert colour.alphaF() == pytest.approx(SELECTION_OPACITY, abs=0.01)
 
@@ -424,20 +594,26 @@ def pixel_beside_node(view: GraphView, identifier: str, offset: float) -> QColor
     return view.viewport().grab().toImage().pixelColor(position)
 
 
+@pytest.mark.parametrize(
+    "case", [("acme", True), ("holding", False)], ids=["flagged", "not flagged"]
+)
 def test_flagged_entities_are_ringed_in_the_severity_colour(
     qtbot: QtBot,
     icon_factory: IconFactory,
     investigation_connection: sqlite3.Connection,
     scenario: PlumbersScenario,
+    case: tuple[str, bool],
 ) -> None:
+    # GIVEN
+    entity, ringed = case
     view = shown_view(qtbot, icon_factory, flagged_drawing(investigation_connection, scenario))
     view.resetTransform()
-    view.centerOn(view.graph_scene.node_items[scenario.acme])
-    ring_offset = 17 + 1 + 3 + 1.5
-    high = QColor(COLOURS.high_severity)
-    assert same_colour(pixel_beside_node(view, scenario.acme, ring_offset), high, 40)
-    view.centerOn(view.graph_scene.node_items[scenario.holding])
-    assert not same_colour(pixel_beside_node(view, scenario.holding, ring_offset), high, 40)
+    identifier = getattr(scenario, entity)
+    # WHEN
+    view.centerOn(view.graph_scene.node_items[identifier])
+    # THEN
+    beside = pixel_beside_node(view, identifier, 17 + 1 + 3 + 1.5)
+    assert same_colour(beside, QColor(COLOURS.high_severity), 40) is ringed
 
 
 def test_a_click_selects_an_entity_and_tells_who_listens(
@@ -446,42 +622,99 @@ def test_a_click_selects_an_entity_and_tells_who_listens(
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # GIVEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
-    acme = view.graph_scene.node_items[scenario.acme]
+    # WHEN
     with qtbot.waitSignal(view.selection_changed) as selected:
-        QTest.mouseClick(
-            view.viewport(), Qt.MouseButton.LeftButton, pos=view.mapFromScene(acme.pos())
-        )
+        click_on(view, scenario.acme)
+    # THEN
     assert selected.args == [scenario.acme]
-    assert acme.isSelected()
+    assert view.graph_scene.node_items[scenario.acme].isSelected()
     assert view.selected_identifier == scenario.acme
+
+
+def click_on(view: GraphView, identifier: str) -> None:
+    item = view.graph_scene.node_items[identifier]
+    QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=view.mapFromScene(item.pos()))
+
+
+def test_a_click_on_the_background_clears_the_selection(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    scenario: PlumbersScenario,
+    scenario_drawing: GraphDrawing,
+) -> None:
+    # GIVEN
+    view = shown_view(qtbot, icon_factory, scenario_drawing)
+    click_on(view, scenario.acme)
+    # WHEN
     with qtbot.waitSignal(view.selection_changed) as cleared:
         QTest.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=QPoint(2, 2))
+    # THEN
     assert cleared.args == [""]
     assert view.selected_identifier is None
 
 
-def test_the_selection_is_painted_and_survives_a_new_drawing(
+def test_an_entity_missing_from_the_graph_cannot_be_selected(
+    qtbot: QtBot, icon_factory: IconFactory, scenario_drawing: GraphDrawing
+) -> None:
+    # GIVEN
+    view = shown_view(qtbot, icon_factory, scenario_drawing)
+    # WHEN
+    with qtbot.assertNotEmitted(view.selection_changed, wait=10):
+        selected = view.select("company:000000000")
+    # THEN
+    assert not selected
+
+
+def test_the_selection_is_painted(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    scenario: PlumbersScenario,
+    scenario_drawing: GraphDrawing,
+) -> None:
+    # GIVEN
+    view = shown_view(qtbot, icon_factory, scenario_drawing)
+    view.resetTransform()
+    view.centerOn(view.graph_scene.node_items[scenario.holding])
+    before = pixel_beside_node(view, scenario.holding, 22)
+    # WHEN
+    selected = view.select(scenario.holding)
+    # THEN
+    assert selected
+    assert pixel_beside_node(view, scenario.holding, 22) != before
+
+
+def test_the_selection_survives_a_new_drawing(
     qtbot: QtBot,
     icon_factory: IconFactory,
     investigation_connection: sqlite3.Connection,
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # GIVEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
-    view.resetTransform()
-    view.centerOn(view.graph_scene.node_items[scenario.holding])
-    before = pixel_beside_node(view, scenario.holding, 22)
-    with qtbot.assertNotEmitted(view.selection_changed, wait=10):
-        assert not view.select("company:000000000")
-    assert view.select(scenario.holding)
-    after = pixel_beside_node(view, scenario.holding, 22)
-    assert after != before
+    view.select(scenario.holding)
+    # WHEN
     with qtbot.assertNotEmitted(view.selection_changed, wait=10):
         view.show_drawing(flagged_drawing(investigation_connection, scenario))
+    # THEN
     assert view.graph_scene.node_items[scenario.holding].isSelected()
+
+
+def test_an_empty_drawing_loses_the_selection(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    scenario: PlumbersScenario,
+    scenario_drawing: GraphDrawing,
+) -> None:
+    # GIVEN
+    view = shown_view(qtbot, icon_factory, scenario_drawing)
+    view.select(scenario.holding)
+    # WHEN
     with qtbot.waitSignal(view.selection_changed) as lost:
         view.show_drawing(GraphDrawing())
+    # THEN
     assert lost.args == [""]
 
 
@@ -509,6 +742,30 @@ def spoken_description(view: GraphView) -> str:
     return interface.text(QAccessible.Text.Description)
 
 
+def test_screen_readers_hear_the_name_and_the_size_of_the_graph(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    investigation_connection: sqlite3.Connection,
+    scenario: PlumbersScenario,
+) -> None:
+    # GIVEN
+    view = described_view(qtbot, icon_factory, investigation_connection, scenario)
+    # WHEN
+    description = spoken_description(view)
+    # THEN
+    assert description == "9 entités, 9 liens, 4 entités signalées"
+    assert accessible_name(view) == "Graphe de l'enquête"
+
+
+def described_view(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    connection: sqlite3.Connection,
+    scenario: PlumbersScenario,
+) -> GraphView:
+    return shown_view(qtbot, icon_factory, flagged_drawing(connection, scenario))
+
+
 def test_screen_readers_hear_the_selected_entity_its_kind_and_its_links(
     qtbot: QtBot,
     icon_factory: IconFactory,
@@ -516,13 +773,11 @@ def test_screen_readers_hear_the_selected_entity_its_kind_and_its_links(
     scenario: PlumbersScenario,
     heard: list[Announcement],
 ) -> None:
-    view = shown_view(qtbot, icon_factory, flagged_drawing(investigation_connection, scenario))
-    assert accessible_name(view) == "Graphe de l'enquête"
-    assert spoken_description(view) == "9 entités, 9 liens, 4 entités signalées"
-    company = view.graph_scene.node_items[scenario.dupont_services]
-    QTest.mouseClick(
-        view.viewport(), Qt.MouseButton.LeftButton, pos=view.mapFromScene(company.pos())
-    )
+    # GIVEN
+    view = described_view(qtbot, icon_factory, investigation_connection, scenario)
+    # WHEN
+    click_on(view, scenario.dupont_services)
+    # THEN
     assert heard == [
         (
             "DUPONT SERVICES, entreprise, fermée, 2 liens, signal de sévérité forte",
@@ -534,11 +789,52 @@ def test_screen_readers_hear_the_selected_entity_its_kind_and_its_links(
         "Liens\u00a0: établissement Siège — TOULOUSE\u00a0; "
         "Président\u00a0: Jean DUPONT (1980-05)."
     )
+
+
+def test_selecting_the_same_entity_again_is_heard_once(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    investigation_connection: sqlite3.Connection,
+    scenario: PlumbersScenario,
+    heard: list[Announcement],
+) -> None:
+    # GIVEN
+    view = described_view(qtbot, icon_factory, investigation_connection, scenario)
+    click_on(view, scenario.dupont_services)
+    # WHEN
     view.select(scenario.dupont_services)
+    # THEN
     assert len(heard) == 1
+
+
+def test_clearing_the_selection_describes_the_graph_again(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    investigation_connection: sqlite3.Connection,
+    scenario: PlumbersScenario,
+) -> None:
+    # GIVEN
+    view = described_view(qtbot, icon_factory, investigation_connection, scenario)
+    click_on(view, scenario.dupont_services)
+    # WHEN
     view.graph_scene.clearSelection()
+    # THEN
     assert spoken_description(view) == "9 entités, 9 liens, 4 entités signalées"
+
+
+def test_an_empty_graph_is_described_without_being_heard(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    investigation_connection: sqlite3.Connection,
+    scenario: PlumbersScenario,
+    heard: list[Announcement],
+) -> None:
+    # GIVEN
+    view = described_view(qtbot, icon_factory, investigation_connection, scenario)
+    click_on(view, scenario.dupont_services)
+    # WHEN
     view.show_drawing(GraphDrawing())
+    # THEN
     assert spoken_description(view) == "Graphe vide"
     assert len(heard) == 1
 
@@ -570,13 +866,16 @@ def test_the_investigator_moves_an_entity_and_its_links_follow(
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # GIVEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
     holding = view.graph_scene.node_items[scenario.holding]
     [mandate] = holding.edge_items
     start = view.mapFromScene(holding.pos())
     end = start + QPoint(40, 60)
+    # WHEN
     with qtbot.waitSignal(view.entities_moved) as moved:
         drag(view, start, end)
+    # THEN
     [positions] = moved.args
     assert list(positions) == [scenario.holding]
     assert positions[scenario.holding] == holding.point
@@ -594,10 +893,13 @@ def test_a_simple_click_moves_nothing(
     scenario: PlumbersScenario,
     scenario_drawing: GraphDrawing,
 ) -> None:
+    # GIVEN
     view = shown_view(qtbot, icon_factory, scenario_drawing)
     holding = view.graph_scene.node_items[scenario.holding]
+    # WHEN
     with qtbot.assertNotEmitted(view.entities_moved, wait=10):
         drag(view, view.mapFromScene(holding.pos()), view.mapFromScene(holding.pos()))
+    # THEN
     assert holding.isSelected()
 
 
@@ -609,14 +911,17 @@ def hexadecimal(colour: QColor) -> str:
     "theme", [HIGH_CONTRAST_LIGHT_THEME, HIGH_CONTRAST_DARK_THEME], ids=lambda theme: theme.name
 )
 def test_the_graph_stays_readable_in_high_contrast(theme: Theme) -> None:
+    # GIVEN
     colours = theme.colours
     background = colours.graph_background
+    # WHEN
     drawn = [
         *(kind_colour(colours, kind) for kind in EntityKind),
         *(edge_pen(colours, kind).color() for kind in EdgeKind),
         *(severity_colour(colours, severity) for severity in Severity),
         QColor(colours.faint_text),
     ]
+    # THEN
     for colour in drawn:
         assert (
             contrast_ratio(hexadecimal(colour), background)
@@ -635,7 +940,9 @@ def test_hovering_an_entity_writes_its_kind_state_and_severity(
     investigation_connection: sqlite3.Connection,
     scenario: PlumbersScenario,
 ) -> None:
+    # WHEN
     view = shown_view(qtbot, icon_factory, flagged_drawing(investigation_connection, scenario))
+    # THEN
     items = view.graph_scene.node_items
     assert items[scenario.dupont_services].toolTip() == (
         "DUPONT SERVICES, entreprise, fermée, 2 liens, signal de sévérité forte"
