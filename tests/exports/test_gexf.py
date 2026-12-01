@@ -56,8 +56,11 @@ def values_of(element: ElementTree.Element) -> dict[str, str]:
 def test_the_file_is_a_gexf_1_3_document_about_the_investigation(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # GIVEN
     destination = tmp_path / "graphe.gexf"
+    # WHEN
     root = written(builder, scenario, destination)
+    # THEN
     assert root.tag == f"{{{GEXF_NAMESPACE}}}gexf"
     assert root.attrib["version"] == "1.3"
     assert root.findtext("gexf:meta/gexf:creator", namespaces=NAMESPACES) == f"Lacis {__version__}"
@@ -76,7 +79,9 @@ def test_the_file_is_a_gexf_1_3_document_about_the_investigation(
 def test_every_attribute_is_declared_with_its_type(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+    # THEN
     declared = {
         (attributes.attrib["class"], attribute.attrib["id"], attribute.attrib["type"])
         for attributes in root.iterfind("gexf:graph/gexf:attributes", NAMESPACES)
@@ -97,7 +102,9 @@ def test_every_attribute_is_declared_with_its_type(
 def test_every_entity_is_a_node_with_its_kind_signals_score_and_colour(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+    # THEN
     nodes = {node.attrib["id"]: node for node in root.iterfind(".//gexf:node", NAMESPACES)}
     assert len(nodes) == len(builder.graph_store.entities())
     services = nodes[scenario.dupont_services]
@@ -125,7 +132,9 @@ def test_every_entity_is_a_node_with_its_kind_signals_score_and_colour(
 def test_every_link_is_an_edge_with_its_label_and_kind(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+    # THEN
     edges = list(root.iterfind(".//gexf:edge", NAMESPACES))
     assert len(edges) == len(builder.graph_store.links())
     president = next(
@@ -141,8 +150,11 @@ def test_every_link_is_an_edge_with_its_label_and_kind(
 def test_the_filtered_view_writes_only_the_entities_shown(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # GIVEN
     shown = frozenset({scenario.acme, scenario.jean_pierre})
+    # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf", shown)
+    # THEN
     assert {node.attrib["id"] for node in root.iterfind(".//gexf:node", NAMESPACES)} == shown
     assert len(list(root.iterfind(".//gexf:edge", NAMESPACES))) == 1
 
@@ -150,7 +162,9 @@ def test_the_filtered_view_writes_only_the_entities_shown(
 def test_every_node_and_edge_lists_the_responses_it_comes_from(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+    # THEN
     elements = [
         *root.iterfind(".//gexf:node", NAMESPACES),
         *root.iterfind(".//gexf:edge", NAMESPACES),
@@ -178,8 +192,11 @@ def test_every_node_and_edge_lists_the_responses_it_comes_from(
 def test_an_entity_with_several_responses_lists_them_in_the_same_order(
     builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
 ) -> None:
+    # GIVEN
     builder.notice(scenario.dupont_services, NoticeFamily.INSOLVENCY, date(2022, 11, 3))
+    # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+    # THEN
     services = next(
         node
         for node in root.iterfind(".//gexf:node", NAMESPACES)
