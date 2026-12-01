@@ -15,7 +15,7 @@ MALTEGO_TYPES = {
 }
 ENDS = (0, 1)
 UNTYPED = ""
-LIST_SEPARATOR = " ; "
+LIST_SEPARATOR = "; "
 
 
 def entity_columns() -> list[tuple[EntityKind, int]]:

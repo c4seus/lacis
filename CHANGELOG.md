@@ -24,6 +24,7 @@ All notable changes to Lacis are listed here, newest first. The format follows [
 
 ### Changed
 
+- The GEXF and Maltego exports join the values of a list with a semicolon and a space, without a space before it, as machine formats expect.
 - Opening an investigation saved by an older version upgrades it in a single transaction: if the upgrade fails, the investigation stays exactly as it was. Creating an investigation writes to the disk twice instead of once per step of its format.
 
 ## [0.3.0] - 2026-11-18
