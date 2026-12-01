@@ -1,7 +1,5 @@
 import sqlite3
-from collections.abc import Iterator
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 
@@ -12,7 +10,6 @@ from lacis.storage.entities import (
     person_identifier,
 )
 from lacis.storage.graph_store import GraphStore
-from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.responses import (
     CollectedResponse,
     ResponseSource,
@@ -28,21 +25,8 @@ PRESIDENT = mandate_link(JEAN_DUPONT.identifier, DUPONT_SERVICES.identifier, "Pr
 
 
 @pytest.fixture
-def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
-    library = InvestigationLibrary(tmp_path)
-    library.create("faux-plombiers-31", "")
-    with library.open("faux-plombiers-31") as opened:
-        yield opened.connection
-
-
-@pytest.fixture
-def graph_store(connection: sqlite3.Connection) -> GraphStore:
-    return GraphStore(connection)
-
-
-@pytest.fixture
-def response_store(connection: sqlite3.Connection) -> ResponseStore:
-    return ResponseStore(connection)
+def graph_store(investigation_connection: sqlite3.Connection) -> GraphStore:
+    return GraphStore(investigation_connection)
 
 
 def collect(response_store: ResponseStore, body: bytes, collected_at: datetime) -> ResponseSummary:

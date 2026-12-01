@@ -1,14 +1,11 @@
 import hashlib
 import sqlite3
-from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
 from lacis.storage.errors import TamperedResponseError
-from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.responses import (
     CollectedResponse,
     ResponseSource,
@@ -25,19 +22,6 @@ SEARCH_RESPONSE = CollectedResponse(
     body=COMPANY_BODY,
     collected_at=COLLECTED_AT,
 )
-
-
-@pytest.fixture
-def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
-    library = InvestigationLibrary(tmp_path)
-    library.create("faux-plombiers-31", "")
-    with library.open("faux-plombiers-31") as opened:
-        yield opened.connection
-
-
-@pytest.fixture
-def response_store(connection: sqlite3.Connection) -> ResponseStore:
-    return ResponseStore(connection)
 
 
 def test_the_fingerprint_is_the_sha256_of_the_body() -> None:
@@ -111,11 +95,11 @@ def test_an_untouched_response_is_read_without_complaint(response_store: Respons
 
 
 def test_a_response_whose_body_was_modified_is_reported_when_read(
-    connection: sqlite3.Connection, response_store: ResponseStore
+    investigation_connection: sqlite3.Connection, response_store: ResponseStore
 ) -> None:
     summary = response_store.save(SEARCH_RESPONSE)
     tamper(
-        connection,
+        investigation_connection,
         "UPDATE response SET body = replace(body, 'DUPONT', 'DURAND') WHERE identifier = ?",
         summary.identifier,
     )
@@ -132,11 +116,11 @@ def test_a_response_whose_body_was_modified_is_reported_when_read(
 
 
 def test_a_response_whose_fingerprint_was_modified_is_reported_when_read(
-    connection: sqlite3.Connection, response_store: ResponseStore
+    investigation_connection: sqlite3.Connection, response_store: ResponseStore
 ) -> None:
     summary = response_store.save(SEARCH_RESPONSE)
     tamper(
-        connection,
+        investigation_connection,
         "UPDATE response SET fingerprint = '" + "0" * 64 + "' WHERE identifier = ?",
         summary.identifier,
     )

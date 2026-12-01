@@ -21,6 +21,7 @@ from lacis.exports.formats import (
 from lacis.exports.json_export import FORMAT_NAME, ExportScope
 from lacis.exports.sections import ReportSection
 from lacis.storage.investigations import InvestigationLibrary
+from sample_investigation import INVESTIGATION_NAME, QUESTION
 
 EXPORTED_AT = datetime(2026, 11, 19, 10, 0, tzinfo=UTC)
 
@@ -68,11 +69,11 @@ def test_every_format_has_a_key_a_menu_entry_and_an_extension() -> None:
     assert export_format("pdf_report") is PDF_REPORT_FORMAT
 
 
-def test_the_json_format_writes_the_investigation_opened(tmp_path: Path) -> None:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create("faux-plombiers-31", "Qui se cache derrière les plombiers ?")
+def test_the_json_format_writes_the_investigation_opened(
+    tmp_path: Path, library: InvestigationLibrary
+) -> None:
     destination = tmp_path / "faux-plombiers-31.json"
-    with library.open("faux-plombiers-31") as opened:
+    with library.open(INVESTIGATION_NAME) as opened:
         scenario = plumbers_scenario(InvestigationBuilder(opened.connection))
         JSON_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
     document = json.loads(destination.read_text(encoding="utf-8"))
@@ -85,25 +86,24 @@ def test_the_json_format_writes_the_investigation_opened(tmp_path: Path) -> None
 
 def test_the_markdown_report_format_writes_the_report_of_the_investigation(
     tmp_path: Path,
+    library: InvestigationLibrary,
 ) -> None:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create("faux-plombiers-31", "Qui se cache derrière les plombiers ?")
     destination = tmp_path / "rapport.md"
-    with library.open("faux-plombiers-31") as opened:
+    with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         MARKDOWN_REPORT_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
     text = destination.read_text(encoding="utf-8")
     assert text.startswith("# Rapport d'enquête : faux-plombiers-31\n")
-    assert "**Question :** Qui se cache derrière les plombiers ?" in text
+    assert f"**Question :** {QUESTION}" in text
     assert "Il couvre toute l'enquête : 9 entités" in text
 
 
-def test_the_report_sections_shape_the_report_but_not_the_json(tmp_path: Path) -> None:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create("faux-plombiers-31", "Qui se cache derrière les plombiers ?")
+def test_the_report_sections_shape_the_report_but_not_the_json(
+    tmp_path: Path, library: InvestigationLibrary
+) -> None:
     scope = ExportScope(None, frozenset({ReportSection.METHOD}))
     report, document = tmp_path / "rapport.md", tmp_path / "enquete.json"
-    with library.open("faux-plombiers-31") as opened:
+    with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         MARKDOWN_REPORT_FORMAT.write(opened, None, scope, report, EXPORTED_AT)
         JSON_FORMAT.write(opened, None, scope, document, EXPORTED_AT)
@@ -113,15 +113,15 @@ def test_the_report_sections_shape_the_report_but_not_the_json(tmp_path: Path) -
     assert json.loads(document.read_text(encoding="utf-8"))["entities"]
 
 
-def test_the_obsidian_format_writes_a_vault_folder(tmp_path: Path) -> None:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create("faux-plombiers-31", "Qui se cache derrière les plombiers ?")
+def test_the_obsidian_format_writes_a_vault_folder(
+    tmp_path: Path, library: InvestigationLibrary
+) -> None:
     destination = tmp_path / "coffre"
-    with library.open("faux-plombiers-31") as opened:
+    with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         OBSIDIAN_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
     index = destination / "Enquête faux-plombiers-31.md"
-    assert "**Question :** Qui se cache derrière les plombiers ?" in index.read_text("utf-8")
+    assert f"**Question :** {QUESTION}" in index.read_text("utf-8")
     assert (destination / "Entreprises" / "ACME PLOMBERIE.md").is_file()
 
 
@@ -134,12 +134,14 @@ def test_the_obsidian_format_writes_a_vault_folder(tmp_path: Path) -> None:
     ],
 )
 def test_the_graph_formats_write_the_graph_of_the_investigation(
-    tmp_path: Path, export: ExportFormat, file_name: str, expected: str
+    tmp_path: Path,
+    library: InvestigationLibrary,
+    export: ExportFormat,
+    file_name: str,
+    expected: str,
 ) -> None:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create("faux-plombiers-31", "Qui se cache derrière les plombiers ?")
     destination = tmp_path / file_name
-    with library.open("faux-plombiers-31") as opened:
+    with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         export.write(opened, None, ExportScope(), destination, EXPORTED_AT)
     text = destination.read_text(encoding="utf-8")
