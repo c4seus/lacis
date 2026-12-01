@@ -99,13 +99,18 @@ def sent_parameters(fake_api: FakeApi) -> list[dict[str, str]]:
 def test_a_siren_or_siret_typed_with_spaces_is_recognised(
     text: str, identifier: Identifier | None
 ) -> None:
-    assert identifier_in(text) == identifier
+    # WHEN
+    recognised = identifier_in(text)
+    # THEN
+    assert recognised == identifier
 
 
 def test_a_search_by_name_reads_the_company_its_head_office_and_directors(
     register: CompanyRegister,
 ) -> None:
+    # WHEN
     [acme] = register.search("acme plomberie").companies
+    # THEN
     assert acme.siren == "111111111"
     assert acme.name == "ACME PLOMBERIE"
     assert acme.acronym is None
@@ -137,7 +142,9 @@ def test_a_search_by_name_reads_the_company_its_head_office_and_directors(
 
 
 def test_a_closed_company_is_read_as_closed(register: CompanyRegister) -> None:
+    # WHEN
     [dupont_services] = register.search("dupont services").companies
+    # THEN
     assert not dupont_services.is_active
     assert dupont_services.closing_date == "2023-01-15"
     assert dupont_services.head_office is not None
@@ -147,7 +154,9 @@ def test_a_closed_company_is_read_as_closed(register: CompanyRegister) -> None:
 def test_a_siren_typed_with_spaces_is_sent_as_digits(
     register: CompanyRegister, fake_api: FakeApi
 ) -> None:
+    # WHEN
     [acme] = register.search("111 111 111").companies
+    # THEN
     assert acme.siren == "111111111"
     assert sent_parameters(fake_api) == [{"q": "111111111", "page": "1", "per_page": "25"}]
 
@@ -155,7 +164,9 @@ def test_a_siren_typed_with_spaces_is_sent_as_digits(
 def test_a_siret_typed_with_spaces_finds_its_establishment(
     register: CompanyRegister, fake_api: FakeApi
 ) -> None:
+    # WHEN
     [dupont_services] = register.search("222 222 222 00015").companies
+    # THEN
     assert sirets(dupont_services) == ["22222222200015"]
     assert sent_parameters(fake_api)[0]["q"] == "22222222200015"
 
@@ -163,7 +174,9 @@ def test_a_siret_typed_with_spaces_finds_its_establishment(
 def test_a_search_by_address_finds_the_companies_at_that_address(
     register: CompanyRegister,
 ) -> None:
+    # WHEN
     search_page = register.search("12 rue des lilas toulouse")
+    # THEN
     assert names(search_page.companies) == ["ACME PLOMBERIE", "DUPONT SERVICES"]
     assert sirets(search_page.companies[0]) == ["11111111100015"]
 
@@ -171,43 +184,68 @@ def test_a_search_by_address_finds_the_companies_at_that_address(
 def test_a_search_by_director_finds_the_companies_they_direct(
     register: CompanyRegister, fake_api: FakeApi
 ) -> None:
+    # WHEN
     jean_dupont = register.search_director(" dupont ", " jean ")
+    # THEN
     assert names(jean_dupont.companies) == [
         "ACME PLOMBERIE",
         "DUPONT SERVICES",
         "HOLDING DUPONT",
         "DUPONT RENOVATION",
     ]
-    every_dupont = register.search_director("dupont")
-    assert "AUTRE SOCIETE" in names(every_dupont.companies)
     assert sent_parameters(fake_api) == [
-        {"nom_personne": "dupont", "prenoms_personne": "jean", "page": "1", "per_page": "25"},
-        {"nom_personne": "dupont", "page": "1", "per_page": "25"},
+        {"nom_personne": "dupont", "prenoms_personne": "jean", "page": "1", "per_page": "25"}
     ]
 
 
+def test_a_search_by_last_name_alone_finds_every_namesake(
+    register: CompanyRegister, fake_api: FakeApi
+) -> None:
+    # WHEN
+    every_dupont = register.search_director("dupont")
+    # THEN
+    assert "AUTRE SOCIETE" in names(every_dupont.companies)
+    assert sent_parameters(fake_api) == [{"nom_personne": "dupont", "page": "1", "per_page": "25"}]
+
+
 def test_search_results_are_read_page_by_page(register_factory: RegisterFactory) -> None:
+    # GIVEN
     register = register_factory(results_per_page=2)
+    # WHEN
     first_page = register.search_director("dupont")
+    # THEN
     assert len(first_page.companies) == 2
     assert first_page.page == 1
     assert first_page.per_page == 2
     assert first_page.total_results == 5
     assert first_page.total_pages == 3
     assert first_page.has_next_page
+
+
+def test_the_last_page_of_results_has_no_next_page(register_factory: RegisterFactory) -> None:
+    # GIVEN
+    register = register_factory(results_per_page=2)
+    # WHEN
     last_page = register.search_director("dupont", page=3)
+    # THEN
     assert names(last_page.companies) == ["DUPONT RENOVATION"]
     assert not last_page.has_next_page
-    every_company = [
-        *first_page.companies,
-        *register.search_director("dupont", page=2).companies,
-        *last_page.companies,
-    ]
-    assert len({company.siren for company in every_company}) == 5
+
+
+def test_every_result_appears_on_exactly_one_page(register_factory: RegisterFactory) -> None:
+    # GIVEN
+    register = register_factory(results_per_page=2)
+    # WHEN
+    pages = [register.search_director("dupont", page=page) for page in (1, 2, 3)]
+    # THEN
+    sirens = [company.siren for page in pages for company in page.companies]
+    assert len(sirens) == len(set(sirens)) == 5
 
 
 def test_an_unknown_company_gives_an_empty_page(register: CompanyRegister) -> None:
+    # WHEN
     search_page = register.search("boulangerie marseille")
+    # THEN
     assert search_page.companies == ()
     assert search_page.total_results == 0
     assert not search_page.has_next_page
@@ -233,8 +271,10 @@ def test_an_invalid_search_is_refused_before_any_request(
     search: Callable[[CompanyRegister], object],
     message: str,
 ) -> None:
+    # WHEN
     with pytest.raises(InvalidQueryError) as refusal:
         search(register)
+    # THEN
     assert str(refusal.value) == message
     assert fake_api.requests == []
 
@@ -242,18 +282,33 @@ def test_an_invalid_search_is_refused_before_any_request(
 def test_every_search_page_keeps_its_stored_response(
     register: CompanyRegister, response_store: ResponseStore
 ) -> None:
+    # WHEN
     search_page = register.search("acme")
+    # THEN
     assert response_store.summaries() == [search_page.response]
     assert search_page.response.parameters == {"q": "acme", "page": "1", "per_page": "25"}
 
 
-def test_a_repeated_search_is_served_from_the_cache_unless_refreshed(
+def test_a_repeated_search_is_served_from_the_cache(
     register: CompanyRegister, fake_api: FakeApi
 ) -> None:
+    # GIVEN
     register.search("acme")
+    # WHEN
     register.search("acme")
+    # THEN
     assert len(fake_api.requests) == 1
+
+
+def test_a_refreshed_search_queries_the_api_again(
+    register: CompanyRegister, fake_api: FakeApi
+) -> None:
+    # GIVEN
+    register.search("acme")
+    register.search("acme")
+    # WHEN
     register.search("acme", refresh=True)
+    # THEN
     assert len(fake_api.requests) == 2
 
 
@@ -269,9 +324,12 @@ def test_a_repeated_search_is_served_from_the_cache_unless_refreshed(
 def test_an_unreadable_response_reaches_the_caller_with_a_french_message(
     register_factory: RegisterFactory, body: bytes
 ) -> None:
+    # GIVEN
     register = register_factory(lambda request: httpx.Response(200, content=body))
+    # WHEN
     with pytest.raises(CollectionError) as failure:
         register.search("acme")
+    # THEN
     assert str(failure.value) == (
         "La réponse du service Recherche d'entreprises est illisible. Réessayez plus tard."
     )
@@ -281,7 +339,9 @@ def test_an_unreadable_response_reaches_the_caller_with_a_french_message(
 def test_a_company_is_fetched_by_its_siren_with_every_establishment(
     register: CompanyRegister, fake_api: FakeApi
 ) -> None:
+    # WHEN
     acme = register.company("111 111 111")
+    # THEN
     assert acme is not None
     assert acme.name == "ACME PLOMBERIE"
     assert sirets(acme) == ["11111111100015"]
@@ -291,23 +351,32 @@ def test_a_company_is_fetched_by_its_siren_with_every_establishment(
 
 
 def test_an_unknown_siren_gives_no_company(register: CompanyRegister) -> None:
-    assert register.company("123456780") is None
+    # WHEN
+    company = register.company("123456780")
+    # THEN
+    assert company is None
 
 
 def test_a_company_with_another_siren_in_the_answer_is_not_taken_for_the_one_asked(
     register_factory: RegisterFactory,
 ) -> None:
+    # GIVEN
     body = search_payload([{"siren": "222222222"}])
     register = register_factory(lambda request: httpx.Response(200, content=body))
-    assert register.company("111111111") is None
+    # WHEN
+    company = register.company("111111111")
+    # THEN
+    assert company is None
 
 
 @pytest.mark.parametrize("siren", ["1234", "111 111 111 00015", "ACME", ""])
 def test_a_company_is_only_fetched_by_a_siren(
     register: CompanyRegister, fake_api: FakeApi, siren: str
 ) -> None:
+    # WHEN
     with pytest.raises(InvalidQueryError) as refusal:
         register.company(siren)
+    # THEN
     assert (
         str(refusal.value)
         == f"«\u00a0{siren.strip()}\u00a0» n'est pas un SIREN\u00a0: il faut 9 chiffres."
@@ -316,6 +385,7 @@ def test_a_company_is_only_fetched_by_a_siren(
 
 
 def test_a_company_with_more_establishments_than_listed_keeps_their_number() -> None:
+    # WHEN
     company = company_from(
         {
             "siren": "111111111",
@@ -323,6 +393,7 @@ def test_a_company_with_more_establishments_than_listed_keeps_their_number() -> 
             "matching_etablissements": [{"siret": "11111111100015"}],
         }
     )
+    # THEN
     assert (company.establishment_count, len(company.matching_establishments)) == (3, 1)
     assert company.head_office is None
     assert company.name is None
@@ -340,13 +411,18 @@ def test_a_company_with_more_establishments_than_listed_keeps_their_number() -> 
     ],
 )
 def test_a_non_diffusible_value_is_marked_as_such(value: object, shown: object) -> None:
-    assert disclosed(value) == shown
+    # WHEN
+    marked = disclosed(value)
+    # THEN
+    assert marked == shown
 
 
 def test_a_non_diffusible_company_is_marked_without_guessing_hidden_fields(
     register: CompanyRegister,
 ) -> None:
+    # WHEN
     hidden = register.company("999999999")
+    # THEN
     assert hidden is not None
     assert not hidden.diffusible
     assert hidden.name is NON_DIFFUSIBLE
@@ -368,17 +444,29 @@ def test_a_non_diffusible_company_is_marked_without_guessing_hidden_fields(
 
 
 def test_a_non_diffusible_company_leaks_no_hidden_field(register: CompanyRegister) -> None:
+    # WHEN
     hidden = register.company("999999999")
+    # THEN
     assert "BLANC" not in repr(hidden).upper()
     assert "HUGO" not in repr(hidden).upper()
     assert "1992" not in repr(hidden)
-    assert register.search("blanc hugo").companies == ()
+
+
+def test_a_non_diffusible_company_is_not_found_by_its_hidden_name(
+    register: CompanyRegister,
+) -> None:
+    # WHEN
+    search_page = register.search("blanc hugo")
+    # THEN
+    assert search_page.companies == ()
 
 
 def test_a_non_diffusible_director_of_a_diffusible_company_is_marked_as_such(
     register: CompanyRegister,
 ) -> None:
+    # WHEN
     acme = register.company("111111111")
+    # THEN
     assert acme is not None
     assert acme.diffusible
     hidden_partner = acme.directors[3]
@@ -397,7 +485,9 @@ def test_a_non_diffusible_director_of_a_diffusible_company_is_marked_as_such(
 def test_a_matching_establishment_gives_its_address_without_street_details(
     register: CompanyRegister,
 ) -> None:
+    # WHEN
     acme = register.company("111111111")
+    # THEN
     assert acme is not None
     [establishment] = acme.matching_establishments
     assert establishment.address.full_text == "12 RUE DES LILAS 31000 TOULOUSE"
@@ -410,8 +500,16 @@ def test_a_matching_establishment_gives_its_address_without_street_details(
 def test_a_company_is_fetched_with_the_response_it_was_read_from(
     register: CompanyRegister, response_store: ResponseStore
 ) -> None:
+    # WHEN
     sourced_company = register.sourced_company("111111111")
+    # THEN
     assert sourced_company is not None
     assert sourced_company.company.name == "ACME PLOMBERIE"
     assert response_store.summaries() == [sourced_company.response]
-    assert register.sourced_company("123456780") is None
+
+
+def test_an_unknown_siren_gives_no_sourced_company(register: CompanyRegister) -> None:
+    # WHEN
+    sourced_company = register.sourced_company("123456780")
+    # THEN
+    assert sourced_company is None
