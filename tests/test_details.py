@@ -72,8 +72,11 @@ def spaced(siren: str) -> str:
 def test_a_closed_company_shows_its_status_identifiers_and_dates(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
-    details = details_of(builder, scenario.dupont_services, scenario)
+    # GIVEN
     siren = siren_of(scenario.dupont_services)
+    # WHEN
+    details = details_of(builder, scenario.dupont_services, scenario)
+    # THEN
     assert (details.kind_label, details.name) == ("Entreprise", "DUPONT SERVICES")
     assert details.badges == (Badge("Fermée", BadgeTone.CLOSED),)
     assert details.facts == (
@@ -88,13 +91,22 @@ def test_a_closed_company_shows_its_status_identifiers_and_dates(
     assert details.expanded_on == ""
 
 
+def test_an_active_company_says_so(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    acme = details_of(builder, scenario.acme)
+    # THEN
+    assert acme.badges == (Badge("Active", BadgeTone.ACTIVE),)
+    assert "NAF" not in " ".join(acme.facts)
+
+
 def test_an_active_company_known_only_as_director_says_so(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
-    acme = details_of(builder, scenario.acme)
-    assert acme.badges == (Badge("Active", BadgeTone.ACTIVE),)
-    assert "NAF" not in " ".join(acme.facts)
+    # WHEN
     holding = details_of(builder, scenario.holding)
+    # THEN
     assert holding.badges == (
         Badge("Active", BadgeTone.ACTIVE),
         Badge("Connue comme dirigeante seulement", BadgeTone.OUTLINE),
@@ -102,8 +114,12 @@ def test_an_active_company_known_only_as_director_says_so(
 
 
 def test_a_company_shows_its_activity(builder: InvestigationBuilder) -> None:
+    # GIVEN
     company = builder.company("ACME PLOMBERIE", date(2021, 3, 1), "43.22A")
-    assert details_of(builder, company).facts[-1] == "NAF 43.22A"
+    # WHEN
+    details = details_of(builder, company)
+    # THEN
+    assert details.facts[-1] == "NAF 43.22A"
 
 
 @pytest.mark.parametrize(
@@ -113,24 +129,32 @@ def test_a_company_shows_its_activity(builder: InvestigationBuilder) -> None:
 def test_a_company_shows_the_number_of_its_withheld_directors(
     builder: InvestigationBuilder, count: int, fact: str
 ) -> None:
+    # GIVEN
     company = builder.company("ACME PLOMBERIE", date(2021, 3, 1), "43.22A")
     GraphStore(builder.connection).save_entity(
         CollectedEntity(company, "ACME PLOMBERIE", {"hidden_director_count": count}),
         builder.response,
     )
-    assert details_of(builder, company).facts[-2:] == ("NAF 43.22A", fact)
+    # WHEN
+    details = details_of(builder, company)
+    # THEN
+    assert details.facts[-2:] == ("NAF 43.22A", fact)
 
 
 @pytest.mark.parametrize("count", [0, None])
 def test_a_company_without_withheld_directors_says_nothing_about_them(
     builder: InvestigationBuilder, count: int | None
 ) -> None:
+    # GIVEN
     company = builder.company("ACME PLOMBERIE", date(2021, 3, 1), "43.22A")
     GraphStore(builder.connection).save_entity(
         CollectedEntity(company, "ACME PLOMBERIE", {"hidden_director_count": count}),
         builder.response,
     )
-    assert details_of(builder, company).facts[-1] == "NAF 43.22A"
+    # WHEN
+    details = details_of(builder, company)
+    # THEN
+    assert details.facts[-1] == "NAF 43.22A"
 
 
 def collect_withheld_directors(
@@ -149,20 +173,37 @@ def collect_withheld_directors(
 def test_the_number_of_withheld_directors_follows_the_latest_collection(
     builder: InvestigationBuilder,
 ) -> None:
+    # GIVEN
     company = builder.company("ACME PLOMBERIE", date(2021, 3, 1), "43.22A")
     collect_withheld_directors(builder, company, 1, COLLECTED_AT)
-    assert details_of(builder, company).facts[-1] == "1 dirigeant non diffusible"
     collect_withheld_directors(builder, company, 0, COLLECTED_AT + timedelta(days=30))
-    assert details_of(builder, company).facts[-1] == "NAF 43.22A"
+    # WHEN
+    details = details_of(builder, company)
+    # THEN
+    assert details.facts[-1] == "NAF 43.22A"
+
+
+def test_an_older_collection_leaves_the_number_of_withheld_directors_alone(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    company = builder.company("ACME PLOMBERIE", date(2021, 3, 1), "43.22A")
+    collect_withheld_directors(builder, company, 1, COLLECTED_AT)
     collect_withheld_directors(builder, company, 2, COLLECTED_AT - timedelta(days=30))
-    assert details_of(builder, company).facts[-1] == "NAF 43.22A"
+    # WHEN
+    details = details_of(builder, company)
+    # THEN
+    assert details.facts[-1] == "1 dirigeant non diffusible"
 
 
 def test_an_establishment_shows_its_siret_and_status(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
-    closed = details_of(builder, scenario.dupont_office)
+    # GIVEN
     siret = scenario.dupont_office.removeprefix("establishment:")
+    # WHEN
+    closed = details_of(builder, scenario.dupont_office)
+    # THEN
     assert closed.kind_label == "Établissement"
     assert closed.badges == (
         Badge("Siège", BadgeTone.OUTLINE),
@@ -178,6 +219,7 @@ def test_an_establishment_shows_its_siret_and_status(
 
 
 def test_an_open_establishment_says_so(builder: InvestigationBuilder) -> None:
+    # GIVEN
     company = builder.company("ACME PLOMBERIE")
     address = builder.address("12 RUE DES LILAS 31000 TOULOUSE", postcode="31000")
     office = builder.establishment(company, address)
@@ -189,7 +231,9 @@ def test_an_open_establishment_says_so(builder: InvestigationBuilder) -> None:
         ),
         builder.response,
     )
+    # WHEN
     details = details_of(builder, office)
+    # THEN
     assert Badge("Ouvert", BadgeTone.ACTIVE) in details.badges
     assert details.facts[-2:] == ("Créé le 01/03/2021", "NAF 43.22A")
 
@@ -197,11 +241,14 @@ def test_an_open_establishment_says_so(builder: InvestigationBuilder) -> None:
 def test_a_person_shows_birth_and_nationality(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     GraphStore(builder.connection).save_entity(
         CollectedEntity(scenario.jean, "Jean DUPONT", {"nationality": "Française"}),
         builder.response,
     )
+    # WHEN
     details = details_of(builder, scenario.jean, scenario)
+    # THEN
     assert (details.kind_label, details.badges) == ("Personne", ())
     assert details.facts == ("Né en 05/1980", "Nationalité Française")
     assert (details.copy_label, details.copy_value) == ("Copier le nom", "Jean DUPONT")
@@ -211,11 +258,14 @@ def test_a_person_shows_birth_and_nationality(
 def test_an_address_shows_its_postcode_and_town(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     GraphStore(builder.connection).save_entity(
         CollectedEntity(scenario.address, "12 RUE DES LILAS 31000 TOULOUSE", {"city": "TOULOUSE"}),
         builder.response,
     )
+    # WHEN
     details = details_of(builder, scenario.address)
+    # THEN
     assert details.facts == ("Code postal 31000", "Commune TOULOUSE")
     assert details.copy_label == "Copier l'adresse"
     assert details.directory_url.startswith("https://annuaire-entreprises.data.gouv.fr/rechercher")
@@ -224,7 +274,9 @@ def test_an_address_shows_its_postcode_and_town(
 def test_a_foreign_company_shows_its_country_without_directory(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     details = details_of(builder, scenario.invest)
+    # THEN
     assert details.kind_label == "Entreprise étrangère"
     assert details.facts == ("Pays Royaume-Uni",)
     assert details.directory_url == ""
@@ -250,8 +302,11 @@ def demo_expander(builder: InvestigationBuilder) -> Iterator[GraphExpander]:
 def test_a_company_under_foreign_law_shows_it_with_its_country(
     builder: InvestigationBuilder, demo_expander: GraphExpander
 ) -> None:
+    # GIVEN
     demo_expander.expand_company("121212121")
+    # WHEN
     details = details_of(builder, company_identifier("121212121"))
+    # THEN
     assert Badge("Droit étranger", BadgeTone.OUTLINE) in details.badges
     assert "Pays Royaume-Uni (adresse du siège)" in details.facts
 
@@ -259,13 +314,17 @@ def test_a_company_under_foreign_law_shows_it_with_its_country(
 def test_a_french_company_shows_neither_foreign_law_nor_a_country(
     builder: InvestigationBuilder, demo_expander: GraphExpander
 ) -> None:
+    # GIVEN
     demo_expander.expand_company("111111111")
+    # WHEN
     details = details_of(builder, company_identifier("111111111"))
+    # THEN
     assert Badge("Droit étranger", BadgeTone.OUTLINE) not in details.badges
     assert not [fact for fact in details.facts if fact.startswith("Pays")]
 
 
 def test_the_country_found_in_the_legal_form_names_it(builder: InvestigationBuilder) -> None:
+    # GIVEN
     company = builder.company("THAMES TRADING LIMITED")
     GraphStore(builder.connection).save_entity(
         CollectedEntity(
@@ -279,22 +338,31 @@ def test_the_country_found_in_the_legal_form_names_it(builder: InvestigationBuil
         ),
         builder.response,
     )
-    assert details_of(builder, company).facts[-1] == "Pays Royaume-Uni (forme juridique LIMITED)"
+    # WHEN
+    details = details_of(builder, company)
+    # THEN
+    assert details.facts[-1] == "Pays Royaume-Uni (forme juridique LIMITED)"
 
 
 def test_a_country_without_its_source_is_shown_alone(builder: InvestigationBuilder) -> None:
+    # GIVEN
     company = builder.company("THAMES TRADING LIMITED")
     GraphStore(builder.connection).save_entity(
         CollectedEntity(company, "THAMES TRADING LIMITED", {"country": "Royaume-Uni"}),
         builder.response,
     )
-    assert details_of(builder, company).facts[-1] == "Pays Royaume-Uni"
+    # WHEN
+    details = details_of(builder, company)
+    # THEN
+    assert details.facts[-1] == "Pays Royaume-Uni"
 
 
 def test_a_person_lists_the_homonym_decisions_that_concern_them(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     [line] = details_of(builder, scenario.jean).decisions
+    # THEN
     assert line.text == "Même personne que"
     assert (line.person.identifier, line.other.identifier) == (scenario.jean, scenario.jean_pierre)
     assert (line.person.label, line.other.label) == ("Jean DUPONT", "Jean Pierre DUPONT")
@@ -307,10 +375,13 @@ def test_a_person_lists_the_homonym_decisions_that_concern_them(
 def test_the_latest_decisions_come_first(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     marie = builder.person("Marie", "DUPONT")
     later = HomonymDecisionStore(builder.connection, now=lambda: datetime(2099, 1, 1, tzinfo=UTC))
     later.record(marie, scenario.jean_pierre, HomonymDecision.DIFFERENT_PERSON)
+    # WHEN
     lines = details_of(builder, scenario.jean_pierre).decisions
+    # THEN
     assert [(line.text, line.other.label) for line in lines] == [
         ("Personne différente de", "Marie DUPONT"),
         ("Même personne que", "Jean DUPONT"),
@@ -321,9 +392,11 @@ def test_the_latest_decisions_come_first(
 def test_a_link_shows_the_response_it_comes_from(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     [line] = [
         line for line in details_of(builder, scenario.acme).links if line.role == "Président"
     ]
+    # THEN
     [source] = line.sources
     assert source.source_name == "Recherche d'entreprises"
     assert line.provenance == "1 réponse"
@@ -334,6 +407,7 @@ def test_a_link_shows_the_response_it_comes_from(
 def test_a_link_collected_twice_shows_both_responses_newest_first(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     later = ResponseStore(builder.connection).save(
         CollectedResponse(
             ResponseSource.COMPANY_REGISTER,
@@ -345,9 +419,11 @@ def test_a_link_collected_twice_shows_both_responses_newest_first(
     GraphStore(builder.connection).save_link(
         mandate_link(scenario.jean_pierre, scenario.acme, "Président"), later
     )
+    # WHEN
     [line] = [
         line for line in details_of(builder, scenario.acme).links if line.role == "Président"
     ]
+    # THEN
     assert [source.response_identifier for source in line.sources] == [
         later.identifier,
         builder.response.identifier,
@@ -358,9 +434,11 @@ def test_a_link_collected_twice_shows_both_responses_newest_first(
 def test_a_same_person_link_shows_the_decision_and_its_date(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     [line] = [
         line for line in details_of(builder, scenario.jean).links if line.role == "Même personne"
     ]
+    # THEN
     assert line.sources == ()
     assert line.decided_on.startswith("Décision de l'enquêteur, le ")
     assert line.provenance == "Décision de l'enquêteur"
@@ -370,19 +448,19 @@ def test_a_same_person_link_shows_the_decision_and_its_date(
 def test_every_link_of_the_demo_investigation_shows_its_provenance(
     builder: InvestigationBuilder, demo_expander: GraphExpander
 ) -> None:
+    # GIVEN
     for siren in ("111111111", "222222222", "121212121"):
         demo_expander.expand_company(siren)
-    graph_store = GraphStore(builder.connection)
-    lines = [
-        line
-        for entity in graph_store.entities()
-        for line in details_of(builder, entity.identifier).links
-    ]
+    entities = GraphStore(builder.connection).entities()
+    # WHEN
+    lines = [line for entity in entities for line in details_of(builder, entity.identifier).links]
+    # THEN
     assert lines
     assert all(line.sources or line.decided_on for line in lines)
 
 
 def test_a_company_without_siren_copies_its_name(builder: InvestigationBuilder) -> None:
+    # GIVEN
     company = builder.company("ACME PLOMBERIE")
     GraphStore(builder.connection).save_entity(
         CollectedEntity(company, "ACME PLOMBERIE", {"siren": None}), builder.response
@@ -390,7 +468,9 @@ def test_a_company_without_siren_copies_its_name(builder: InvestigationBuilder) 
     builder.connection.execute(
         "UPDATE entity SET attributes = '{}' WHERE identifier = ?", (company,)
     )
+    # WHEN
     details = details_of(builder, company)
+    # THEN
     assert (details.copy_label, details.directory_url, details.facts) == (
         "Copier le nom",
         "",
@@ -399,8 +479,11 @@ def test_a_company_without_siren_copies_its_name(builder: InvestigationBuilder) 
 
 
 def test_an_expanded_entity_tells_when(builder: InvestigationBuilder) -> None:
+    # GIVEN
     person = builder.person("Jean", "DUPONT", expanded=True)
+    # WHEN
     details = details_of(builder, person)
+    # THEN
     moment = COLLECTED_AT.astimezone().strftime("%d/%m/%Y à %H:%M")
     assert details.expanded
     assert details.expanded_on == f"Étendue le {moment}"
@@ -409,7 +492,9 @@ def test_an_expanded_entity_tells_when(builder: InvestigationBuilder) -> None:
 def test_the_signals_of_an_entity_name_the_other_entities(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     [card] = details_of(builder, scenario.dupont_services, scenario).signals
+    # THEN
     assert (card.title, card.severity, card.written_score) == (
         "Schéma phénix",
         Severity.HIGH,
@@ -420,35 +505,88 @@ def test_the_signals_of_an_entity_name_the_other_entities(
         Reference(scenario.jean, EntityKind.PERSON, "Jean DUPONT"),
         Reference(scenario.jean_pierre, EntityKind.PERSON, "Jean Pierre DUPONT"),
     )
+
+
+def test_an_entity_named_by_a_signal_shows_it_with_the_other_entities(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
     [evidence] = details_of(builder, scenario.jean, scenario).signals
+    # THEN
     assert [reference.identifier for reference in evidence.references] == [
         scenario.dupont_services,
         scenario.acme,
         scenario.jean_pierre,
     ]
-    assert details_of(builder, scenario.holding, scenario).signals == ()
-    assert details_of(builder, scenario.jean).signals == ()
 
 
-def test_links_name_the_role_seen_from_the_entity(
+def test_an_entity_that_no_signal_names_shows_none(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
+    signals = details_of(builder, scenario.holding, scenario).signals
+    # THEN
+    assert signals == ()
+
+
+def test_an_entity_shows_no_signal_before_they_are_computed(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    signals = details_of(builder, scenario.jean).signals
+    # THEN
+    assert signals == ()
+
+
+def test_the_links_of_a_company_name_their_role(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
     company = details_of(builder, scenario.dupont_services)
+    # THEN
     assert [(line.role, line.reference.label, line.closed) for line in company.links] == [
         ("Président", "Jean DUPONT", False),
         ("Siège social", "12 RUE DES LILAS 31000 TOULOUSE", False),
         ("Établissement", "Siège — TOULOUSE", True),
     ]
+
+
+def test_the_links_of_a_person_name_their_role(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
     person = details_of(builder, scenario.jean)
+    # THEN
     assert [(line.role, line.reference.label) for line in person.links] == [
         ("Même personne", "Jean Pierre DUPONT"),
         ("Président de", "DUPONT SERVICES"),
     ]
+
+
+def test_the_links_of_an_establishment_name_their_role(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
     office = details_of(builder, scenario.acme_office)
+    # THEN
     assert [line.role for line in office.links] == ["Adresse", "Entreprise"]
+
+
+def test_the_links_of_an_address_name_their_role(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
     address = details_of(builder, scenario.address)
+    # THEN
     assert {line.role for line in address.links} == {"Siège de", "Établissement"}
+
+
+def test_a_same_person_link_names_the_other_person(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
     other = details_of(builder, scenario.jean_pierre)
+    # THEN
     assert ("Même personne", "Jean DUPONT") in [
         (line.role, line.reference.label) for line in other.links
     ]
@@ -457,7 +595,9 @@ def test_links_name_the_role_seen_from_the_entity(
 def test_the_sources_tell_where_and_when_the_entity_was_collected(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     [source] = details_of(builder, scenario.acme).sources
+    # THEN
     assert source.source_name == "Recherche d'entreprises"
     assert source.collected_at == COLLECTED_AT
     assert source.written_date == COLLECTED_AT.astimezone().strftime("%d/%m/%Y à %H:%M")
@@ -467,6 +607,7 @@ def test_the_sources_tell_where_and_when_the_entity_was_collected(
 
 
 def test_newer_sources_come_first(builder: InvestigationBuilder) -> None:
+    # GIVEN
     company = builder.company("ACME PLOMBERIE")
     later = ResponseStore(builder.connection).save(
         CollectedResponse(
@@ -479,19 +620,22 @@ def test_newer_sources_come_first(builder: InvestigationBuilder) -> None:
     GraphStore(builder.connection).save_entity(
         CollectedEntity(company, "ACME PLOMBERIE", {}), later
     )
-    assert [source.source_name for source in details_of(builder, company).sources] == [
-        "BODACC",
-        "Recherche d'entreprises",
-    ]
+    # WHEN
+    sources = details_of(builder, company).sources
+    # THEN
+    assert [source.source_name for source in sources] == ["BODACC", "Recherche d'entreprises"]
 
 
 def test_an_unknown_entity_has_no_details(builder: InvestigationBuilder) -> None:
-    assert entity_details(builder.connection, "company:100000000", None) is None
+    # WHEN
+    details = entity_details(builder.connection, "company:100000000", None)
+    # THEN
+    assert details is None
 
 
-def test_a_raw_response_is_shown_readable(builder: InvestigationBuilder) -> None:
-    store = ResponseStore(builder.connection)
-    json_response = store.save(
+def test_a_raw_json_response_is_shown_indented(builder: InvestigationBuilder) -> None:
+    # GIVEN
+    json_response = ResponseStore(builder.connection).save(
         CollectedResponse(
             ResponseSource.COMPANY_REGISTER,
             "https://company_register.example",
@@ -499,46 +643,86 @@ def test_a_raw_response_is_shown_readable(builder: InvestigationBuilder) -> None
             COLLECTED_AT,
         )
     )
-    assert raw_response(builder.connection, json_response.identifier) == (
-        '{\n  "nom": "ACME",\n  "siège": {\n    "ville": "Toulouse"\n  }\n}'
-    )
-    text_response = store.save(
+    # WHEN
+    shown = raw_response(builder.connection, json_response.identifier)
+    # THEN
+    assert shown == '{\n  "nom": "ACME",\n  "siège": {\n    "ville": "Toulouse"\n  }\n}'
+
+
+def test_a_raw_response_that_is_not_json_is_shown_as_text(builder: InvestigationBuilder) -> None:
+    # GIVEN
+    text_response = ResponseStore(builder.connection).save(
         CollectedResponse(
             ResponseSource.BODACC, "https://bodacc.example", b"pas du JSON \xff", COLLECTED_AT
         )
     )
-    assert raw_response(builder.connection, text_response.identifier) == "pas du JSON �"
+    # WHEN
+    shown = raw_response(builder.connection, text_response.identifier)
+    # THEN
+    assert shown == "pas du JSON �"
 
 
 def test_a_tampered_response_is_refused(builder: InvestigationBuilder) -> None:
+    # GIVEN
     builder.connection.execute(
         "UPDATE response SET body = ? WHERE identifier = ?", (b'{"faux": 1}', 1)
     )
-    with pytest.raises(TamperedResponseError):
+    # WHEN
+    with pytest.raises(TamperedResponseError) as refusal:
         raw_response(builder.connection, 1)
+    # THEN
+    assert refusal.value.identifier == 1
 
 
-def test_dates_are_written_the_french_way() -> None:
-    assert written_day("2023-01-15") == "15/01/2023"
-    assert written_day("pas une date") == ""
-    assert written_day(None) == ""
-    assert written_month("1980-05") == "05/1980"
-    assert written_month(None) == ""
+@pytest.mark.parametrize(
+    ("day", "written"), [("2023-01-15", "15/01/2023"), ("pas une date", ""), (None, "")]
+)
+def test_days_are_written_the_french_way(day: str | None, written: str) -> None:
+    # WHEN
+    found = written_day(day)
+    # THEN
+    assert found == written
+
+
+@pytest.mark.parametrize(("month", "written"), [("1980-05", "05/1980"), (None, "")])
+def test_months_are_written_the_french_way(month: str | None, written: str) -> None:
+    # WHEN
+    found = written_month(month)
+    # THEN
+    assert found == written
 
 
 def test_a_secondary_establishment_has_no_head_office_badge(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     builder.connection.execute(
         "UPDATE entity SET attributes = ? WHERE identifier = ?",
         ('{"is_open": true}', scenario.acme_office),
     )
-    assert details_of(builder, scenario.acme_office).badges == (Badge("Ouvert", BadgeTone.ACTIVE),)
+    # WHEN
+    badges = details_of(builder, scenario.acme_office).badges
+    # THEN
+    assert badges == (Badge("Ouvert", BadgeTone.ACTIVE),)
+
+
+def insolvency_notice() -> NoticeLine:
+    return NoticeLine(
+        "A202500000001",
+        NoticeFamily.INSOLVENCY,
+        date(2022, 12, 5),
+        "Clôture pour insuffisance d'actif",
+        COURT,
+        "Jugement de clôture pour insuffisance d'actif",
+        1,
+        NoticeRole.PREVIOUS_OPERATOR,
+    )
 
 
 def test_the_notices_of_a_company_come_newest_first(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     removal = builder.notice(
         scenario.dupont_services, NoticeFamily.REMOVAL, date(2023, 1, 20), "Radiation du RCS"
     )
@@ -549,7 +733,9 @@ def test_the_notices_of_a_company_come_newest_first(
         "Ouverture de liquidation judiciaire",
     )
     creation = builder.notice(scenario.dupont_services, NoticeFamily.CREATION, date(2019, 6, 3))
+    # WHEN
     notices = details_of(builder, scenario.dupont_services).notices
+    # THEN
     assert [notice.identifier for notice in notices] == [removal, opening, creation]
     first = notices[0]
     assert (first.written_date, first.family_label, first.summary, first.court) == (
@@ -578,32 +764,50 @@ def test_the_notices_of_a_company_come_newest_first(
 def test_a_withdrawn_notice_says_since_when(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     identifier = builder.notice(scenario.acme, NoticeFamily.SALE, date(2024, 3, 1), "Vente")
     builder.connection.execute(
         "UPDATE notice SET withdrawn_at = ? WHERE identifier = ?",
         (datetime(2026, 11, 12, 10, 0, tzinfo=UTC).isoformat(), identifier),
     )
+    # WHEN
     [notice] = details_of(builder, scenario.acme).notices
+    # THEN
     assert notice.is_withdrawn
     assert notice.withdrawn_text == "Absente du BODACC au rafraîchissement du 12/11/2026"
 
 
-def test_a_notice_shows_its_judgment_and_role_when_they_add_something() -> None:
-    notice = NoticeLine(
-        "A202500000001",
-        NoticeFamily.INSOLVENCY,
-        date(2022, 12, 5),
-        "Clôture pour insuffisance d'actif",
-        COURT,
-        "Jugement de clôture pour insuffisance d'actif",
-        1,
-        NoticeRole.PREVIOUS_OPERATOR,
-    )
-    assert notice.shown_judgment == "Jugement de clôture pour insuffisance d'actif"
-    assert notice.role_note == "En tant qu'ancien exploitant"
-    assert replace(notice, judgment="clôture pour insuffisance").shown_judgment == ""
-    assert replace(notice, judgment="").shown_judgment == ""
-    assert {replace(notice, family=family).family_label for family in NoticeFamily} == {
+def test_a_notice_shows_its_judgment_when_it_adds_something() -> None:
+    # WHEN
+    shown = insolvency_notice().shown_judgment
+    # THEN
+    assert shown == "Jugement de clôture pour insuffisance d'actif"
+
+
+@pytest.mark.parametrize("judgment", ["clôture pour insuffisance", ""])
+def test_a_notice_hides_a_judgment_that_adds_nothing(judgment: str) -> None:
+    # GIVEN
+    notice = replace(insolvency_notice(), judgment=judgment)
+    # WHEN
+    shown = notice.shown_judgment
+    # THEN
+    assert shown == ""
+
+
+def test_a_notice_shows_the_role_of_the_entity() -> None:
+    # WHEN
+    note = insolvency_notice().role_note
+    # THEN
+    assert note == "En tant qu'ancien exploitant"
+
+
+def test_every_family_of_notice_has_its_label() -> None:
+    # GIVEN
+    notice = insolvency_notice()
+    # WHEN
+    labels = {replace(notice, family=family).family_label for family in NoticeFamily}
+    # THEN
+    assert labels == {
         "Création",
         "Immatriculation",
         "Modification",
