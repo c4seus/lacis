@@ -59,7 +59,9 @@ def raw_company(**fields: Any) -> Company:
 
 
 def test_a_company_becomes_entities_and_links() -> None:
+    # WHEN
     fragment = company_fragment(company_of(ACME_PLOMBERIE))
+    # THEN
     assert {entity.identifier for entity in fragment.entities} == {
         ACME,
         ACME_HEAD_OFFICE,
@@ -79,7 +81,9 @@ def test_a_company_becomes_entities_and_links() -> None:
 
 
 def test_the_company_entity_keeps_every_field_used_by_lacis() -> None:
+    # WHEN
     entity = entity_of(company_fragment(company_of(DUPONT_SERVICES)), "company:222222222")
+    # THEN
     assert entity.kind is EntityKind.COMPANY
     assert entity.label == "DUPONT SERVICES"
     assert entity.attributes == {
@@ -103,7 +107,9 @@ def test_the_company_entity_keeps_every_field_used_by_lacis() -> None:
 
 
 def test_the_establishment_entity_keeps_every_field_used_by_lacis() -> None:
+    # WHEN
     entity = entity_of(company_fragment(company_of(ACME_PLOMBERIE)), ACME_HEAD_OFFICE)
+    # THEN
     assert entity.kind is EntityKind.ESTABLISHMENT
     assert entity.label == "Siège — TOULOUSE"
     assert entity.attributes == {
@@ -121,7 +127,9 @@ def test_the_establishment_entity_keeps_every_field_used_by_lacis() -> None:
 
 
 def test_the_address_entity_keeps_every_field_used_by_lacis() -> None:
+    # WHEN
     entity = entity_of(company_fragment(company_of(ACME_PLOMBERIE)), SHARED_ADDRESS)
+    # THEN
     assert entity.kind is EntityKind.ADDRESS
     assert entity.label == "12 RUE DES LILAS 31000 TOULOUSE"
     assert entity.attributes == {
@@ -134,7 +142,9 @@ def test_the_address_entity_keeps_every_field_used_by_lacis() -> None:
 
 
 def test_the_person_entity_keeps_every_field_used_by_lacis() -> None:
+    # WHEN
     entity = entity_of(company_fragment(company_of(ACME_PLOMBERIE)), JEAN_PIERRE)
+    # THEN
     assert entity.kind is EntityKind.PERSON
     assert entity.label == "Jean Pierre DUPONT"
     assert entity.attributes == {
@@ -146,7 +156,9 @@ def test_the_person_entity_keeps_every_field_used_by_lacis() -> None:
 
 
 def test_a_company_director_becomes_a_company_entity_not_a_person() -> None:
+    # WHEN
     fragment = company_fragment(company_of(ACME_PLOMBERIE))
+    # THEN
     holding = entity_of(fragment, HOLDING)
     assert holding.kind is EntityKind.COMPANY
     assert holding.label == "HOLDING DUPONT"
@@ -158,7 +170,9 @@ def test_a_company_director_becomes_a_company_entity_not_a_person() -> None:
 
 
 def test_a_company_director_without_siren_becomes_a_foreign_company() -> None:
+    # WHEN
     invest = entity_of(company_fragment(company_of(ACME_PLOMBERIE)), INVEST)
+    # THEN
     assert invest.kind is EntityKind.FOREIGN_COMPANY
     assert invest.label == "DUPONT INVEST LTD"
     assert invest.attributes == {
@@ -169,6 +183,7 @@ def test_a_company_director_without_siren_becomes_a_foreign_company() -> None:
 
 
 def test_two_spellings_of_the_same_address_give_the_same_address_entity() -> None:
+    # GIVEN
     abbreviated = raw_company(
         siege={
             "siret": "11111111100015",
@@ -177,19 +192,23 @@ def test_two_spellings_of_the_same_address_give_the_same_address_entity() -> Non
         }
     )
     first = company_fragment(company_of(DUPONT_SERVICES))
+    # WHEN
     second = company_fragment(abbreviated)
+    # THEN
     first_addresses = {e.identifier for e in first.entities if e.kind is EntityKind.ADDRESS}
     second_addresses = {e.identifier for e in second.entities if e.kind is EntityKind.ADDRESS}
     assert first_addresses == second_addresses == {SHARED_ADDRESS}
 
 
 def test_companies_at_the_same_address_share_one_address_entity() -> None:
+    # WHEN
     fragment = combined(
         [
             company_fragment(company_of(ACME_PLOMBERIE)),
             company_fragment(company_of(DUPONT_SERVICES)),
         ]
     )
+    # THEN
     assert [e.identifier for e in fragment.entities if e.kind is EntityKind.ADDRESS] == [
         SHARED_ADDRESS
     ]
@@ -200,7 +219,9 @@ def test_companies_at_the_same_address_share_one_address_entity() -> None:
 
 
 def test_a_non_diffusible_company_keeps_no_hidden_field() -> None:
+    # WHEN
     fragment = company_fragment(company_of(HIDDEN_PLUMBER))
+    # THEN
     company = entity_of(fragment, "company:999999999")
     assert company.label == "Entreprise non diffusible (999 999 999)"
     assert company.attributes["name"] is None
@@ -218,12 +239,15 @@ def test_a_non_diffusible_company_keeps_no_hidden_field() -> None:
 
 
 def test_a_hidden_director_of_a_diffusible_company_is_counted_not_guessed() -> None:
+    # WHEN
     fragment = company_fragment(company_of(ACME_PLOMBERIE))
+    # THEN
     assert entity_of(fragment, ACME).attributes["hidden_director_count"] == 1
     assert "LEROUX" not in repr(fragment).upper()
 
 
 def test_other_establishments_are_linked_to_their_company_and_address() -> None:
+    # GIVEN
     company = FictionalCompany(
         siren="111111111",
         name="ACME PLOMBERIE",
@@ -234,7 +258,9 @@ def test_other_establishments_are_linked_to_their_company_and_address() -> None:
         directors=(),
         creation_date="2022-11-10",
     )
+    # WHEN
     fragment = company_fragment(company_of(company))
+    # THEN
     second = establishment_identifier("11111111100023")
     albi = address_identifier("8 QUAI DE L'ÉCLUSE 81000 ALBI")
     assert entity_of(fragment, second).label == "ACME 81 — ALBI"
@@ -246,17 +272,21 @@ def test_other_establishments_are_linked_to_their_company_and_address() -> None:
 
 
 def test_a_company_without_head_office_has_no_registered_office() -> None:
+    # WHEN
     fragment = company_fragment(raw_company(nom_complet="SANS SIÈGE"))
+    # THEN
     assert [entity.identifier for entity in fragment.entities] == [ACME]
     assert fragment.links == ()
 
 
 def test_an_establishment_without_address_gives_no_address_entity() -> None:
+    # WHEN
     fragment = company_fragment(
         raw_company(
             siege={"siret": "11111111100015", "est_siege": True, "libelle_commune": "ALBI"}
         )
     )
+    # THEN
     assert {entity.kind for entity in fragment.entities} == {
         EntityKind.COMPANY,
         EntityKind.ESTABLISHMENT,
@@ -298,7 +328,9 @@ def test_an_establishment_without_address_gives_no_address_entity() -> None:
 def test_a_person_without_first_names_or_valid_birth_month_is_still_mapped(
     director: dict[str, str], label: str, attributes: dict[str, object]
 ) -> None:
+    # WHEN
     fragment = company_fragment(raw_company(dirigeants=[director]))
+    # THEN
     [person] = [entity for entity in fragment.entities if entity.kind is EntityKind.PERSON]
     assert person.label == label
     assert person.attributes == attributes
@@ -315,19 +347,24 @@ def test_a_person_without_first_names_or_valid_birth_month_is_still_mapped(
 def test_a_director_that_cannot_be_identified_or_is_the_company_itself_is_left_out(
     director: dict[str, str],
 ) -> None:
+    # WHEN
     fragment = company_fragment(raw_company(dirigeants=[director]))
+    # THEN
     assert [entity.identifier for entity in fragment.entities] == [ACME]
     assert fragment.links == ()
 
 
 def test_a_company_director_without_name_is_labelled_by_its_siren() -> None:
+    # WHEN
     fragment = company_fragment(
         raw_company(dirigeants=[{"type_dirigeant": "personne morale", "siren": "333333333"}])
     )
+    # THEN
     assert entity_of(fragment, HOLDING).label == "333 333 333"
 
 
 def test_entities_found_twice_keep_their_first_label_and_every_attribute() -> None:
+    # WHEN
     merged = merged_entities(
         [
             CollectedEntity(HOLDING, "HOLDING DUPONT", {"name": "HOLDING", "acronym": None}),
@@ -336,6 +373,7 @@ def test_entities_found_twice_keep_their_first_label_and_every_attribute() -> No
             ),
         ]
     )
+    # THEN
     assert merged == (
         CollectedEntity(
             HOLDING, "HOLDING DUPONT", {"name": "HOLDING", "acronym": "HD", "active": True}
@@ -344,6 +382,7 @@ def test_entities_found_twice_keep_their_first_label_and_every_attribute() -> No
 
 
 def test_a_director_found_twice_keeps_one_entity_and_one_link_per_role() -> None:
+    # GIVEN
     jean = FictionalNaturalPerson("DUPONT", "Jean", "1980-05", "Président")
     company = FictionalCompany(
         siren="111111111",
@@ -352,7 +391,9 @@ def test_a_director_found_twice_keeps_one_entity_and_one_link_per_role() -> None
         directors=(jean, jean, FictionalNaturalPerson("DUPONT", "Jean", "1980-05", "Associé")),
         creation_date="2022-11-10",
     )
+    # WHEN
     fragment = company_fragment(company_of(company))
+    # THEN
     assert [e.kind for e in fragment.entities].count(EntityKind.PERSON) == 1
     assert sorted(link.role for link in fragment.links if link.kind is LinkKind.MANDATE) == [
         "Associé",
@@ -361,24 +402,31 @@ def test_a_director_found_twice_keeps_one_entity_and_one_link_per_role() -> None
 
 
 def test_a_director_without_role_gets_an_unspecified_role() -> None:
+    # WHEN
     fragment = company_fragment(
         raw_company(dirigeants=[{"type_dirigeant": "personne morale", "siren": "333333333"}])
     )
+    # THEN
     assert [link.role for link in fragment.links] == ["Fonction non précisée"]
 
 
 def test_the_roles_of_directors_use_the_fixed_french_labels() -> None:
+    # GIVEN
     directors = [
         {"type_dirigeant": "personne morale", "siren": "333333333", "qualite": "Présidente"},
         {"type_dirigeant": "personne physique", "nom": "MARTIN", "qualite": "Co-gérante"},
     ]
+    # WHEN
     fragment = company_fragment(raw_company(dirigeants=directors))
+    # THEN
     assert sorted(link.role for link in fragment.links) == ["Gérant", "Président"]
 
 
 def test_a_foreign_company_without_known_legal_form_has_no_country() -> None:
+    # WHEN
     fragment = company_fragment(
         raw_company(dirigeants=[{"type_dirigeant": "personne morale", "denomination": "ATLAS"}])
     )
+    # THEN
     atlas = entity_of(fragment, foreign_company_identifier("ATLAS", ""))
     assert atlas.attributes == {"name": "ATLAS", "country": None, "country_source": None}
