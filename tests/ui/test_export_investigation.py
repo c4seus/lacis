@@ -42,7 +42,7 @@ def answer_with(
     monkeypatch: pytest.MonkeyPatch, window: MainWindow, request: ExportRequest | None
 ) -> ExportAnswers:
     answers = ExportAnswers(request)
-    monkeypatch.setattr(window, "ask_export", answers)
+    monkeypatch.setattr(window.exports, "ask_export", answers)
     return answers
 
 
@@ -84,7 +84,7 @@ def test_the_filtered_view_exports_only_the_entities_shown(
     window.investigation_page.graph_area.filter_chip.change(GraphFilter(hidden_kinds=hidden))
     destination = tmp_path / "vue.json"
     answers = answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, True, destination))
-    window.export_investigation("json")
+    window.exports.export_investigation("json")
     companies = {scenario.acme, scenario.dupont_services, scenario.holding, scenario.invest}
     document = read_export(destination)
     exported = {entity["identifier"] for entity in document["entities"]}
@@ -103,7 +103,7 @@ def test_the_whole_investigation_can_be_exported_while_a_filter_is_active(
     window.investigation_page.graph_area.filter_chip.change(GraphFilter(hidden_kinds=hidden))
     destination = tmp_path / "tout.json"
     answers = answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
-    window.export_investigation("json")
+    window.exports.export_investigation("json")
     assert answers.offers[0].shown is not None
     assert answers.offers[0].shown < answers.offers[0].total
     assert len(read_export(destination)["entities"]) == 9
@@ -114,7 +114,7 @@ def test_a_cancelled_export_writes_nothing(
 ) -> None:
     answers = answer_with(monkeypatch, window, None)
     notified = len(window.notification_area.notifications)
-    window.export_investigation("json")
+    window.exports.export_investigation("json")
     assert len(answers.offers) == 1
     assert list(tmp_path.glob("*.json")) == []
     assert len(window.notification_area.notifications) == notified
@@ -125,7 +125,7 @@ def test_an_export_that_cannot_be_written_is_reported(
 ) -> None:
     destination = tmp_path / "absent" / "export.json"
     answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
-    window.export_investigation("json")
+    window.exports.export_investigation("json")
     message, kind = last_notification(window)
     assert message.startswith("Impossible d'écrire l'export : ")
     assert kind is NotificationKind.ERROR
@@ -140,7 +140,7 @@ def test_an_export_of_a_vanished_investigation_is_reported(
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
     destination = tmp_path / "export.json"
     answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
-    window.export_investigation("json")
+    window.exports.export_investigation("json")
     message, kind = last_notification(window)
     assert message
     assert kind is NotificationKind.ERROR
@@ -152,7 +152,7 @@ def test_nothing_is_exported_outside_an_investigation(
 ) -> None:
     window.show_home()
     answers = answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, tmp_path))
-    window.export_investigation("json")
+    window.exports.export_investigation("json")
     assert answers.offers == []
 
 
@@ -169,7 +169,7 @@ def test_the_export_dialog_is_asked(
 ) -> None:
     monkeypatch.setattr(ExportDialog, "exec", lambda _dialog: answer)
     offer = ExportOffer(INVESTIGATION_NAME, tmp_path, 9, None, JSON_FORMAT)
-    request = window.ask_export(offer)
+    request = window.exports.ask_export(offer)
     if requested:
         assert request == ExportRequest(
             JSON_FORMAT, False, tmp_path / f"{INVESTIGATION_NAME}.json"
@@ -259,7 +259,7 @@ def test_a_pdf_report_without_weasyprint_is_reported(
     monkeypatch.setattr(pdf_report, "weasyprint_module", missing_library)
     destination = tmp_path / "rapport.pdf"
     answer_with(monkeypatch, window, ExportRequest(PDF_REPORT_FORMAT, False, destination))
-    window.export_investigation("pdf_report")
+    window.exports.export_investigation("pdf_report")
     message = (
         "Impossible d'écrire l'export : l'export PDF a besoin de WeasyPrint et de la "
         "bibliothèque Pango, qui ne sont pas disponibles sur cet ordinateur"

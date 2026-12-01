@@ -30,7 +30,7 @@ def scenario(library: InvestigationLibrary) -> PlumbersScenario:
 
 def open_preview(window: MainWindow) -> ReportPreview:
     window.main_menu_bar.preview_report_action.trigger()
-    preview = window.report_preview
+    preview = window.exports.report_preview
     assert preview is not None
     return preview
 
@@ -124,7 +124,7 @@ def test_the_preview_exports_the_report_it_shows(
     preview.section_boxes[ReportSection.SIGNALS].setChecked(False)
     destination = tmp_path / "rapport.md"
     answers = ExportAnswers(ExportRequest(MARKDOWN_REPORT_FORMAT, True, destination))
-    monkeypatch.setattr(window, "ask_export", answers)
+    monkeypatch.setattr(window.exports, "ask_export", answers)
     preview.markdown_button.click()
     offer = answers.offers[0]
     assert offer.chosen_format is MARKDOWN_REPORT_FORMAT
@@ -142,7 +142,7 @@ def test_the_menu_export_keeps_every_section(
     preview.section_boxes[ReportSection.SIGNALS].setChecked(False)
     destination = tmp_path / "rapport.md"
     answers = ExportAnswers(ExportRequest(MARKDOWN_REPORT_FORMAT, False, destination))
-    monkeypatch.setattr(window, "ask_export", answers)
+    monkeypatch.setattr(window.exports, "ask_export", answers)
     window.main_menu_bar.export_actions["markdown_report"].trigger()
     assert not answers.offers[0].filtered
     assert "\n## Signaux\n" in destination.read_text(encoding="utf-8")
@@ -151,17 +151,17 @@ def test_the_menu_export_keeps_every_section(
 def test_closing_the_investigation_closes_its_preview(qtbot: QtBot, window: MainWindow) -> None:
     preview = open_preview(window)
     window.show_home()
-    assert window.report_preview is None
+    assert window.exports.report_preview is None
     assert not preview.isVisible()
-    window.show_report_preview()
-    assert window.report_preview is None
+    window.exports.show_report_preview()
+    assert window.exports.report_preview is None
 
 
 def test_reopening_an_investigation_starts_a_new_preview(window: MainWindow) -> None:
     preview = open_preview(window)
     preview.section_boxes[ReportSection.NOTES].setChecked(False)
     window.open_investigation(INVESTIGATION_NAME)
-    assert window.report_preview is None
+    assert window.exports.report_preview is None
     assert open_preview(window).chosen_sections() == ALL_REPORT_SECTIONS
 
 
