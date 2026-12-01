@@ -44,11 +44,14 @@ def collect(response_store: ResponseStore, body: bytes, collected_at: datetime) 
 def test_an_entity_lists_the_responses_it_comes_from_with_dates_and_fingerprints(
     graph_store: GraphStore, response_store: ResponseStore
 ) -> None:
+    # GIVEN
     first = collect(response_store, b'{"page": 1}', datetime(2026, 11, 2, tzinfo=UTC))
     second = collect(response_store, b'{"page": 2}', datetime(2026, 11, 4, tzinfo=UTC))
     graph_store.save_entity(DUPONT_SERVICES, second)
     graph_store.save_entity(DUPONT_SERVICES, first)
+    # WHEN
     sources = graph_store.sources_of_entity(DUPONT_SERVICES.identifier)
+    # THEN
     assert sources == [first, second]
     assert [source.collected_at for source in sources] == [
         datetime(2026, 11, 2, tzinfo=UTC),
@@ -60,34 +63,44 @@ def test_an_entity_lists_the_responses_it_comes_from_with_dates_and_fingerprints
 def test_the_same_response_is_listed_once(
     graph_store: GraphStore, response_store: ResponseStore
 ) -> None:
+    # GIVEN
     response = collect(response_store, b"{}", datetime(2026, 11, 2, tzinfo=UTC))
     graph_store.save_entity(DUPONT_SERVICES, response)
+    # WHEN
     graph_store.save_entity(DUPONT_SERVICES, response)
+    # THEN
     assert graph_store.sources_of_entity(DUPONT_SERVICES.identifier) == [response]
 
 
 def test_a_link_lists_the_responses_it_comes_from(
     graph_store: GraphStore, response_store: ResponseStore
 ) -> None:
+    # GIVEN
     response = collect(response_store, b"{}", datetime(2026, 11, 2, tzinfo=UTC))
     graph_store.save_entity(DUPONT_SERVICES, response)
     graph_store.save_entity(JEAN_DUPONT, response)
+    # WHEN
     graph_store.save_link(PRESIDENT, response)
+    # THEN
     assert graph_store.sources_of_link(PRESIDENT.identifier) == [response]
 
 
 def test_entities_only_list_their_own_sources(
     graph_store: GraphStore, response_store: ResponseStore
 ) -> None:
+    # GIVEN
     company_response = collect(response_store, b"company", datetime(2026, 11, 2, tzinfo=UTC))
     person_response = collect(response_store, b"person", datetime(2026, 11, 3, tzinfo=UTC))
     graph_store.save_entity(DUPONT_SERVICES, company_response)
+    # WHEN
     graph_store.save_entity(JEAN_DUPONT, person_response)
+    # THEN
     assert graph_store.sources_of_entity(JEAN_DUPONT.identifier) == [person_response]
     assert graph_store.sources_of_entity(company_identifier("999999999")) == []
 
 
 def test_a_fact_cannot_cite_a_response_that_was_never_stored(graph_store: GraphStore) -> None:
+    # GIVEN
     unknown_response = ResponseSummary(
         404,
         ResponseSource.COMPANY_REGISTER,
@@ -96,6 +109,8 @@ def test_a_fact_cannot_cite_a_response_that_was_never_stored(graph_store: GraphS
         datetime(2026, 11, 2, tzinfo=UTC),
         "0" * 64,
     )
+    # WHEN
     with pytest.raises(sqlite3.IntegrityError):
         graph_store.save_entity(DUPONT_SERVICES, unknown_response)
+    # THEN
     assert graph_store.entity(DUPONT_SERVICES.identifier) is None
