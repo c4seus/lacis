@@ -34,6 +34,8 @@ jobs:
         run: ruff format --check .
       - name: No comments in code
         run: python scripts/check_no_comments.py
+      - name: French typography
+        run: python scripts/check_french_typography.py
 
   types:
     name: Types

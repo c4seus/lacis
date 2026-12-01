@@ -38,7 +38,7 @@ cd lacis
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-ruff check . ; ruff format --check . ; python scripts/check_no_comments.py ; mypy ; pytest --numprocesses auto --cov
+ruff check . ; ruff format --check . ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; mypy ; pytest --numprocesses auto --cov
 ```
 
 The PDF report needs Pango, which Windows does not provide. Install [MSYS2](https://www.msys2.org/), then run `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-ntldd` in its shell: WeasyPrint finds Pango in `C:\msys64\ucrt64\bin`. Without it, the PDF tests are skipped and the installer cannot be built.
@@ -185,6 +185,12 @@ PEP 8 recommends 79 characters, and allows up to 99 when a team agrees on it. La
 Lacis code carries no comments and no docstrings. If a piece of code needs an explanation, rename it or extract it until it explains itself: a well-named function replaces a comment, and a well-named constant replaces a magic number.
 
 The only accepted comments are tool directives: `# type: ignore[...]`, `# noqa: ...` and `# pragma: no cover`, each with the narrowest scope possible. The `Lint` job of the CI runs `scripts/check_no_comments.py` and fails on any other comment.
+
+### French typography
+
+The texts that Lacis shows, writes or exports are in French, and follow French typography: a no-break space goes before `:`, `;`, `?`, `!` and `»`, and after `«`, so that the punctuation never starts a line. In the code, write it as the `\u00a0` escape, which stays visible in a review: `"Rapport d'enquête\u00a0: "`, `f"«\u00a0{name}\u00a0»"`.
+
+The `Lint` job of the CI runs `scripts/check_french_typography.py`, which reads every text of `src` and fails on a normal space at these places. `python scripts/check_french_typography.py --fix` puts the escapes itself. The check skips raw strings, and the modules that imitate outside services (`fake_api.py`, `fake_plumbers.py`, `fictional_records.py`), whose texts must look like what those services send. Machine formats get no French typography either: the GEXF and Maltego exports join a list with `"; "`.
 
 ### Explicit names, no abbreviations
 
