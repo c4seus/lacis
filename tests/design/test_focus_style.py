@@ -87,6 +87,7 @@ def test_the_focused_widget_shows_an_accent_border(
     preference: ThemePreference,
     theme: Theme,
 ) -> None:
+    # GIVEN
     theme_controller.set_preference(preference)
     window = QWidget()
     other_widget = QPushButton("Autre", window)
@@ -103,8 +104,10 @@ def test_the_focused_widget_shows_an_accent_border(
     qtbot.waitUntil(other_widget.hasFocus)
     unfocused_accent = accent_pixels(widget.grab().toImage(), theme.colours.accent)
 
+    # WHEN
     widget.setFocus(Qt.FocusReason.TabFocusReason)
     qtbot.waitUntil(widget.hasFocus)
+    # THEN
     focused_accent = accent_pixels(widget.grab().toImage(), theme.colours.accent)
 
     assert focused_accent > unfocused_accent + widget.width()
