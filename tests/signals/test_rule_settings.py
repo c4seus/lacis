@@ -45,7 +45,10 @@ TEXTS = Threshold("excluded_roles", ThresholdKind.TEXTS)
 def test_a_threshold_accepts_only_its_kind_of_value(
     threshold: Threshold, value: object, accepted: bool
 ) -> None:
-    assert threshold.accepts(value) is accepted
+    # WHEN
+    accepts = threshold.accepts(value)
+    # THEN
+    assert accepts is accepted
 
 
 @pytest.mark.parametrize(
@@ -64,7 +67,10 @@ def test_a_threshold_accepts_only_its_kind_of_value(
 def test_a_threshold_describes_the_value_it_expects_in_french(
     threshold: Threshold, expected: str
 ) -> None:
-    assert threshold.expected() == expected
+    # WHEN
+    found = threshold.expected()
+    # THEN
+    assert found == expected
 
 
 @pytest.mark.parametrize(
@@ -79,10 +85,14 @@ def test_a_threshold_describes_the_value_it_expects_in_french(
     ],
 )
 def test_a_value_is_shown_as_written_in_the_file(value: object, shown: str) -> None:
-    assert shown_value(value) == shown
+    # WHEN
+    found = shown_value(value)
+    # THEN
+    assert found == shown
 
 
 def test_settings_give_typed_thresholds() -> None:
+    # GIVEN
     settings = RuleSettings(
         enabled=True,
         severity=Severity.MEDIUM,
@@ -94,8 +104,13 @@ def test_settings_give_typed_thresholds() -> None:
             "excluded_roles": ["Commissaire aux comptes"],
         },
     )
-    assert settings.whole_number("minimum_companies") == 10
-    assert settings.number("recent_share") == 1.0
-    assert isinstance(settings.number("recent_share"), float)
-    assert settings.switch("include_probable") is False
-    assert settings.texts("excluded_roles") == ("Commissaire aux comptes",)
+    # WHEN
+    read = (
+        settings.whole_number("minimum_companies"),
+        settings.number("recent_share"),
+        settings.switch("include_probable"),
+        settings.texts("excluded_roles"),
+    )
+    # THEN
+    assert read == (10, 1.0, False, ("Commissaire aux comptes",))
+    assert isinstance(read[1], float)

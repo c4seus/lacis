@@ -88,19 +88,25 @@ def namesakes(connection: sqlite3.Connection) -> list[str]:
 def test_namesakes_of_unrelated_companies_are_not_counted_together(
     investigation_connection: sqlite3.Connection,
 ) -> None:
+    # WHEN
+    found = bursts(investigation_connection, SignalEngine.configured())
+    # THEN
     assert len(namesakes(investigation_connection)) == 3
-    assert bursts(investigation_connection, SignalEngine.configured()) == []
+    assert found == []
 
 
 @pytest.mark.usefixtures("expander")
 def test_namesakes_count_together_once_the_investigator_confirms_them(
     investigation_connection: sqlite3.Connection,
 ) -> None:
+    # GIVEN
     first, second, third = namesakes(investigation_connection)
     decisions = HomonymDecisionStore(investigation_connection)
     decisions.record(first, second, HomonymDecision.SAME_PERSON)
     decisions.record(second, third, HomonymDecision.SAME_PERSON)
+    # WHEN
     [burst] = bursts(investigation_connection, SignalEngine.configured())
+    # THEN
     assert burst.subject == first
     assert burst.explanation.startswith("3 entreprises créées en 65 jours")
 
@@ -109,9 +115,13 @@ def test_namesakes_count_together_once_the_investigator_confirms_them(
 def test_namesakes_count_together_when_the_settings_include_probable_matches(
     investigation_connection: sqlite3.Connection,
 ) -> None:
+    # GIVEN
     configuration = load_configuration(RULES)
     settings = configuration["creation_burst"]
     configuration["creation_burst"] = replace(
         settings, thresholds={**settings.thresholds, "include_probable": True}
     )
-    assert len(bursts(investigation_connection, SignalEngine(RULES, configuration))) == 1
+    # WHEN
+    found = bursts(investigation_connection, SignalEngine(RULES, configuration))
+    # THEN
+    assert len(found) == 1
