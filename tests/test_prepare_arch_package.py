@@ -63,17 +63,26 @@ def write_template(root: Path, content: str) -> None:
 
 
 def test_the_source_archive_is_named_after_the_python_version() -> None:
-    assert source_archive_name("0.1.0rc1") == "lacis-0.1.0rc1.tar.gz"
+    # WHEN
+    name = source_archive_name("0.1.0rc1")
+    # THEN
+    assert name == "lacis-0.1.0rc1.tar.gz"
 
 
 def test_the_checksum_is_the_sha256_of_the_file(tmp_path: Path) -> None:
+    # GIVEN
     archive = tmp_path / "lacis-0.1.0.tar.gz"
     archive.write_bytes(ARCHIVE_CONTENT)
-    assert sha256_of(archive) == hashlib.sha256(ARCHIVE_CONTENT).hexdigest()
+    # WHEN
+    checksum = sha256_of(archive)
+    # THEN
+    assert checksum == hashlib.sha256(ARCHIVE_CONTENT).hexdigest()
 
 
 def test_the_pkgbuild_gets_the_python_version_and_the_checksum_of_the_archive() -> None:
+    # WHEN
     written = pkgbuild(template(), "0.1.0rc1", "0" * 64)
+    # THEN
     assert re.search(r"^pkgver=0\.1\.0rc1$", written, re.MULTILINE)
     assert f"sha256sums=('{'0' * 64}')" in written
     assert 'source=("lacis-$pkgver.tar.gz")' in written
@@ -81,9 +90,12 @@ def test_the_pkgbuild_gets_the_python_version_and_the_checksum_of_the_archive() 
 
 
 def test_the_package_directory_holds_only_the_archive_and_the_pkgbuild(tmp_path: Path) -> None:
+    # GIVEN
     write_template(tmp_path, "pkgver=@PKGVER@\nsha256sums=('@SHA256@')\n")
     (tmp_path / ARCH_DIRECTORY / "pkg").mkdir(parents=True)
+    # WHEN
     target = prepare(tmp_path, "0.1.0", fake_archive_builder)
+    # THEN
     assert target == tmp_path / ARCH_DIRECTORY / "PKGBUILD"
     assert sorted(path.name for path in target.parent.iterdir()) == [
         "PKGBUILD",
@@ -96,8 +108,12 @@ def test_the_package_directory_holds_only_the_archive_and_the_pkgbuild(tmp_path:
 def test_the_command_takes_the_version_with_or_without_its_v(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # GIVEN
     write_template(tmp_path, "pkgver=@PKGVER@\n")
-    assert main(tmp_path, ["v0.1.0rc1"], fake_archive_builder) == 0
+    # WHEN
+    status = main(tmp_path, ["v0.1.0rc1"], fake_archive_builder)
+    # THEN
+    assert status == 0
     assert capsys.readouterr().out == "build/arch/PKGBUILD: lacis 0.1.0rc1\n"
     assert (tmp_path / ARCH_DIRECTORY / "lacis-0.1.0rc1.tar.gz").is_file()
 
@@ -105,19 +121,41 @@ def test_the_command_takes_the_version_with_or_without_its_v(
 def test_an_invalid_version_stops_before_building_anything(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # GIVEN
     write_template(tmp_path, "pkgver=@PKGVER@\n")
-    assert main(tmp_path, [""], fake_archive_builder) == 2
+    # WHEN
+    status = main(tmp_path, [""], fake_archive_builder)
+    # THEN
+    assert status == 2
     assert "python-hatchling and python-hatch-vcs" in capsys.readouterr().out
-    assert main(tmp_path, [], fake_archive_builder) == 2
+    assert not (tmp_path / ARCH_DIRECTORY).exists()
+
+
+def test_the_command_requires_a_version(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # GIVEN
+    write_template(tmp_path, "pkgver=@PKGVER@\n")
+    # WHEN
+    status = main(tmp_path, [], fake_archive_builder)
+    # THEN
+    assert status == 2
     assert capsys.readouterr().out.startswith("usage:")
     assert not (tmp_path / ARCH_DIRECTORY).exists()
 
 
 def test_the_package_depends_on_every_qt_module_that_lacis_imports() -> None:
-    depends = pkgbuild_array("depends")
+    # WHEN
     needed = qt6_packages(imported_qt_modules("src"))
+    # THEN
     assert needed == {"qt6-svg"}
-    assert needed <= set(depends)
+    assert needed <= set(pkgbuild_array("depends"))
+
+
+def test_the_package_depends_on_the_other_libraries_of_lacis() -> None:
+    # WHEN
+    depends = pkgbuild_array("depends")
+    # THEN
     assert {
         "pyside6",
         "python",
@@ -129,17 +167,22 @@ def test_the_package_depends_on_every_qt_module_that_lacis_imports() -> None:
 
 
 def test_the_arch_tests_install_every_qt_module_that_the_tests_import() -> None:
+    # GIVEN
     install_job = workflow_jobs()[1]
+    depends = pkgbuild_array("depends")
+    # WHEN
     needed = qt6_packages(imported_qt_modules("tests", "scripts"))
+    # THEN
     assert [
-        package
-        for package in needed
-        if package not in pkgbuild_array("depends") and package not in install_job
+        package for package in needed if package not in depends and package not in install_job
     ] == []
 
 
 def test_the_arch_build_installs_every_dependency_of_the_package() -> None:
+    # GIVEN
     build = workflow_jobs()[0]
+    # WHEN
     required = pkgbuild_array("depends") + pkgbuild_array("makedepends")
+    # THEN
     assert required
     assert [name for name in required if not re.search(rf"\s{re.escape(name)}(\s|$)", build)] == []

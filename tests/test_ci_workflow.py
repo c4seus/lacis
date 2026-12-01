@@ -32,13 +32,25 @@ def versions_tested_on(system: str) -> list[str]:
     return [version for version in versions if version not in excluded]
 
 
+def test_the_supported_python_versions_are_3_12_to_3_14() -> None:
+    # WHEN
+    versions = supported_versions()
+    # THEN
+    assert versions == ["3.12", "3.13", "3.14"]
+
+
 def test_linux_runs_the_tests_on_every_supported_python() -> None:
-    assert supported_versions() == ["3.12", "3.13", "3.14"]
-    assert versions_tested_on("ubuntu-latest") == supported_versions()
+    # WHEN
+    versions = versions_tested_on("ubuntu-latest")
+    # THEN
+    assert versions == supported_versions()
 
 
 def test_windows_runs_the_tests_on_the_oldest_supported_python_only() -> None:
-    assert versions_tested_on("windows-latest") == supported_versions()[:1]
+    # WHEN
+    versions = versions_tested_on("windows-latest")
+    # THEN
+    assert versions == supported_versions()[:1]
 
 
 def test_ci_passed_waits_for_every_other_job() -> None:

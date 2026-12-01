@@ -21,7 +21,10 @@ from check_commits import USAGE_ERROR, commits_between, main, subject_problems
     ],
 )
 def test_valid_subjects_have_no_problem(subject: str) -> None:
-    assert subject_problems(subject) == []
+    # WHEN
+    problems = subject_problems(subject)
+    # THEN
+    assert problems == []
 
 
 @pytest.mark.parametrize(
@@ -43,7 +46,10 @@ def test_valid_subjects_have_no_problem(subject: str) -> None:
     ],
 )
 def test_invalid_subjects_are_explained(subject: str, expected: str) -> None:
-    assert any(expected in problem for problem in subject_problems(subject))
+    # WHEN
+    problems = subject_problems(subject)
+    # THEN
+    assert any(expected in problem for problem in problems)
 
 
 def run_git(directory: Path, *arguments: str) -> str:
@@ -69,36 +75,55 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_commits_between_lists_the_new_commits(repository: Path) -> None:
+    # GIVEN
     base = commit(repository, "docs(1): Add the README")
     head = commit(repository, "ci(1): Add the workflow")
-    assert [(item.author, item.subject) for item in commits_between(base, head)] == [
+    # WHEN
+    commits = commits_between(base, head)
+    # THEN
+    assert [(item.author, item.subject) for item in commits] == [
         ("Tester", "ci(1): Add the workflow")
     ]
 
 
 def test_main_skips_the_commits_of_dependabot(repository: Path) -> None:
+    # GIVEN
     base = commit(repository, "docs(1): Add the README")
     dependabot = "dependabot[bot] <49699333+dependabot[bot]@users.noreply.github.com>"
     commit(repository, "ci: Bump actions/checkout from 4 to 7", f"--author={dependabot}")
     head = commit(repository, "ci(1): Add the workflow")
-    assert main([base, head]) == 0
+    # WHEN
+    status = main([base, head])
+    # THEN
+    assert status == 0
 
 
 def test_main_fails_on_a_badly_named_commit(
     repository: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # GIVEN
     base = commit(repository, "docs(1): Add the README")
     commit(repository, "ci(1): Add the workflow")
     head = commit(repository, "wip")
-    assert main([base, head]) == 1
+    # WHEN
+    status = main([base, head])
+    # THEN
+    assert status == 1
     assert "'wip'" in capsys.readouterr().out
 
 
 def test_main_passes_on_well_named_commits(repository: Path) -> None:
+    # GIVEN
     base = commit(repository, "docs(1): Add the README")
     head = commit(repository, "ci(1): Add the workflow")
-    assert main([base, head]) == 0
+    # WHEN
+    status = main([base, head])
+    # THEN
+    assert status == 0
 
 
 def test_main_requires_a_base_and_a_head() -> None:
-    assert main([]) == USAGE_ERROR
+    # WHEN
+    status = main([])
+    # THEN
+    assert status == USAGE_ERROR
