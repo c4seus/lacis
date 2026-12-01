@@ -11,11 +11,17 @@ PUBLIC_OR_DEVELOPMENT_VERSION = re.compile(
 
 
 def test_version_is_a_valid_python_package_version() -> None:
-    assert PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(lacis.__version__)
+    # WHEN
+    matched = PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(lacis.__version__)
+    # THEN
+    assert matched
 
 
 def test_version_is_the_one_of_the_installed_package() -> None:
-    assert lacis.__version__ == version("lacis")
+    # WHEN
+    installed = lacis.__version__
+    # THEN
+    assert installed == version("lacis")
 
 
 @pytest.mark.parametrize(
@@ -25,9 +31,15 @@ def test_version_is_the_one_of_the_installed_package() -> None:
 def test_version_pattern_accepts_releases_pre_releases_and_development_versions(
     valid_version: str,
 ) -> None:
-    assert PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(valid_version)
+    # WHEN
+    matched = PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(valid_version)
+    # THEN
+    assert matched
 
 
 @pytest.mark.parametrize("invalid_version", ["v0.3.1", "0.2.0-rc.1", "0.3.", "latest"])
 def test_version_pattern_rejects_malformed_versions(invalid_version: str) -> None:
-    assert not PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(invalid_version)
+    # WHEN
+    matched = PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(invalid_version)
+    # THEN
+    assert not matched
