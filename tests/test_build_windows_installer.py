@@ -300,6 +300,15 @@ def test_nuitka_is_pinned_so_that_its_upgrades_go_through_their_own_pull_request
     assert re.fullmatch(r"nuitka==\d+(\.\d+)+", nuitka)
 
 
+def test_the_compilation_cache_is_named_after_the_versions_of_python_and_nuitka() -> None:
+    # WHEN
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    # THEN
+    assert '"prefix=nuitka-$env:RUNNER_OS-python-$python-nuitka-$nuitka-"' in workflow
+    assert "key: ${{ steps.compilation-cache.outputs.prefix }}${{ github.sha }}\n" in workflow
+    assert "restore-keys: ${{ steps.compilation-cache.outputs.prefix }}\n" in workflow
+
+
 def test_the_windows_checks_follow_the_names_that_lacis_uses() -> None:
     assert workflow_value("INSTALLATION_DIRECTORY") == f"Programs\\{PRODUCT_NAME}"
     assert workflow_value("DATA_DIRECTORY") == f"{ORGANIZATION_NAME}\\{APPLICATION_NAME}"

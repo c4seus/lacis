@@ -67,11 +67,18 @@ jobs:
           install: >-
             mingw-w64-ucrt-x86_64-pango
             mingw-w64-ucrt-x86_64-ntldd
+      - name: Name the compilation cache after the versions of Python and Nuitka
+        id: compilation-cache
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $python = python -c "import platform; print(platform.python_version())"
+          $nuitka = python -c "import importlib.metadata; print(importlib.metadata.version('nuitka'))"
+          "prefix=nuitka-$env:RUNNER_OS-python-$python-nuitka-$nuitka-" >> $env:GITHUB_OUTPUT
       - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/nuitka-cache
-          key: nuitka-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}-${{ github.sha }}
-          restore-keys: nuitka-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}-
+          key: ${{ steps.compilation-cache.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.compilation-cache.outputs.prefix }}
       - name: Compile Lacis with Nuitka and build the installer
         env:
           NUITKA_CACHE_DIR: ${{ runner.temp }}/nuitka-cache
