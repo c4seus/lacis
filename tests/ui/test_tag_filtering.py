@@ -11,16 +11,14 @@ from lacis.design.theme_controller import ThemeController
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.tags import TagStore
 from lacis.ui.main_window import MainWindow
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 ACME = "company:111111111"
 DUPONT = "company:222222222"
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         builder.company("ACME PLOMBERIE", date(2021, 3, 1), identifier=ACME)
@@ -29,21 +27,6 @@ def library(tmp_path: Path) -> InvestigationLibrary:
         tags.add(ACME, "Client")
         tags.add(DUPONT, "réseau Dupont")
     return library
-
-
-@pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
-    return window
 
 
 def shown_everywhere(window: MainWindow) -> tuple[list[str], list[str], list[str]]:

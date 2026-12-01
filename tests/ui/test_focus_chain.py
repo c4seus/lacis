@@ -1,21 +1,17 @@
 from collections.abc import Callable
 from datetime import date
-from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 from pytestqt.qtbot import QtBot
 
 from investigation_builder import InvestigationBuilder
-from lacis.collectors.environment import demo_collection_environment
-from lacis.design.theme_controller import ThemeController
 from lacis.storage.entities import EntityKind
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.ui.focus_chain import focusable_descendants, place_after
 from lacis.ui.main_window import MainWindow
-
-INVESTIGATION_NAME = "faux-plombiers-31"
+from sample_investigation import INVESTIGATION_NAME
 
 
 def reachable(widget: QWidget) -> bool:
@@ -69,9 +65,7 @@ def test_widgets_added_to_a_container_follow_its_anchor(qtbot: QtBot) -> None:
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         builder.mandate(
@@ -82,18 +76,7 @@ def library(tmp_path: Path) -> InvestigationLibrary:
 
 
 @pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.resize(1440, 900)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
+def window(qtbot: QtBot, window: MainWindow) -> MainWindow:
     page = window.investigation_page
     company = next(
         node.identifier

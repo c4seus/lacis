@@ -1,6 +1,5 @@
 import sqlite3
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 from pytestqt.qtbot import QtBot
@@ -28,8 +27,8 @@ from lacis.ui.menu_bar import MainMenuBar
 from lacis.ui.notifications import NotificationKind
 from lacis.ui.review_actions import ReviewActions, decision_message, failure_message
 from lacis.ui.theme_menu import ThemeMenu
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 WAIT_MILLISECONDS = 10_000
 WITHDRAWAL_TEXT = (
     "Décision retirée : Jean DUPONT et Jean Pierre DUPONT reviennent parmi les "
@@ -37,13 +36,6 @@ WITHDRAWAL_TEXT = (
 )
 
 type Notified = list[tuple[str, NotificationKind]]
-
-
-@pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
-    return library
 
 
 @pytest.fixture

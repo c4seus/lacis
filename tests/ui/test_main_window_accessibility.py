@@ -4,17 +4,7 @@ from pytestqt.qtbot import QtBot
 
 from accessibility_checks import interactive_widgets_without_accessible_name, tab_order
 from lacis.design.theme_controller import ThemeController
-from lacis.ui.main_window import MainWindow
-
-
-def open_main_window(
-    qtbot: QtBot, settings: QSettings, theme_controller: ThemeController
-) -> MainWindow:
-    main_window = MainWindow(settings, theme_controller)
-    qtbot.addWidget(main_window)
-    main_window.show()
-    qtbot.waitExposed(main_window)
-    return main_window
+from main_windows import open_main_window
 
 
 def test_every_interactive_widget_of_the_main_window_has_a_name(

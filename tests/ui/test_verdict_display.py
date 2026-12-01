@@ -1,16 +1,13 @@
 import sqlite3
 from datetime import date
-from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QImage, QPainter
 from pytestqt.qtbot import QtBot
 
 from investigation_builder import InvestigationBuilder
-from lacis.collectors.environment import demo_collection_environment
 from lacis.design.icons import IconFactory
-from lacis.design.theme_controller import ThemeController
 from lacis.graph.descriptions import entity_summary
 from lacis.graph.drawing import graph_drawing
 from lacis.graph.filters import GraphFilter
@@ -23,8 +20,8 @@ from lacis.ui.entity_table import EntityColumn, EntityTableModel
 from lacis.ui.graph_legend import VerdictSwatch
 from lacis.ui.graph_view import GraphScene, verdict_badge_area
 from lacis.ui.main_window import MainWindow
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 ACME = "company:111111111"
 DUPONT = "company:222222222"
 
@@ -92,9 +89,7 @@ def test_the_entities_table_shows_and_sorts_the_verdict(
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         builder.company("ACME PLOMBERIE", date(2021, 3, 1), identifier=ACME)
@@ -104,21 +99,6 @@ def library(tmp_path: Path) -> InvestigationLibrary:
         TagStore(opened.connection).add(ACME, "Client")
         TagStore(opened.connection).add(DUPONT, "Client")
     return library
-
-
-@pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
-    return window
 
 
 def shown_everywhere(window: MainWindow) -> tuple[list[str], list[str], list[str]]:

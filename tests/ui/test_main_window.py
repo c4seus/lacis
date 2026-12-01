@@ -10,16 +10,7 @@ from lacis.ui.main_window import (
     MINIMUM_SIZE,
     MainWindow,
 )
-
-
-def open_main_window(
-    qtbot: QtBot, settings: QSettings, theme_controller: ThemeController
-) -> MainWindow:
-    main_window = MainWindow(settings, theme_controller)
-    qtbot.addWidget(main_window)
-    main_window.show()
-    qtbot.waitExposed(main_window)
-    return main_window
+from main_windows import open_main_window
 
 
 def test_the_main_window_is_titled_lacis(

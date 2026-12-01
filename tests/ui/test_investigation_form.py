@@ -23,8 +23,8 @@ from lacis.ui.investigation_form import (
     ValidatedField,
     writing_failure_message,
 )
+from sample_investigation import QUESTION
 
-QUESTION = "Qui se cache derrière les plombiers du 12 rue des Lilas ?"
 EMPTY_NAME = "Le nom de l'enquête est obligatoire."
 TAKEN_NAME = "Une enquête nommée « fournisseur-acme » existe déjà."
 TOO_LONG_QUESTION = (

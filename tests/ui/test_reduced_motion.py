@@ -1,6 +1,5 @@
 from collections.abc import Iterator
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QPointF, QSettings
@@ -15,16 +14,15 @@ from lacis.review import RunningCollection
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.ui.collection_progress import CollectionProgressPanel
 from lacis.ui.main_window import MainWindow
+from main_windows import WINDOW_SIZE, open_main_window
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 EXPANSION = RunningCollection("company:100000001", "Extension de ACME PLOMBERIE")
 MOVED_BY = QPointF(120, -80)
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
     return library
@@ -43,11 +41,8 @@ def main_window(
     library: InvestigationLibrary,
     reduced: bool,
 ) -> Iterator[MainWindow]:
-    main_window = MainWindow(settings, theme_controller, library=library)
-    qtbot.addWidget(main_window)
-    main_window.resize(1440, 900)
-    main_window.show()
-    qtbot.waitExposed(main_window)
+    main_window = open_main_window(qtbot, settings, theme_controller, library)
+    main_window.resize(*WINDOW_SIZE)
     main_window.main_menu_bar.reduced_motion_action.setChecked(reduced)
     main_window.open_investigation(INVESTIGATION_NAME)
     qtbot.waitUntil(lambda: main_window.layout_job is None)

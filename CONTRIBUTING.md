@@ -218,6 +218,7 @@ Established acronyms of the domain stay as they are: `siren`, `siret`, `naf`, `b
 - **Coverage stays above 85 %** on code outside `src/lacis/ui`. The interface is covered by pytest-qt tests, not by the threshold.
 - **Tests run in parallel** with pytest-xdist, one process per processor, in `make test`, `make coverage` and the CI. A test never depends on another test or on their order, and passes as well alone with `pytest tests/test_module.py::test_name`.
 - **No network in tests.** Collectors are tested against a fake API with fictional data.
+- **Tests share their setup.** `tests/conftest.py` gives `library`, which holds the investigation `faux-plombiers-31`, `window`, which opens it in the main window, and `investigation_connection`. A test module adds its data by overriding `library`, and its own steps by overriding `window`; `tests/main_windows.py` opens a main window for the tests that need another one.
 - **The CI runs the tests on every supported Python on Linux, and on the oldest one on Windows**, where each run takes several times longer.
 - **Tests skip the disk flushes of SQLite.** Every investigation they open keeps its journal in memory and never waits for the disk, which keeps them fast on Windows. Lacis itself always writes each change safely to the disk, so a test never checks what survives a crash.
 

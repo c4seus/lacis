@@ -11,7 +11,7 @@ from lacis.design.icons import IconFactory
 from lacis.design.theme_controller import ThemeController
 from lacis.product import BUNDLED_ASSETS, RESOURCE_DIRECTORY, BundledAsset
 from lacis.ui.about_dialog import AboutDialog, license_address
-from lacis.ui.main_window import MainWindow
+from main_windows import open_main_window
 
 
 def open_about_dialog(qtbot: QtBot, icon_factory: IconFactory) -> AboutDialog:
@@ -111,9 +111,7 @@ def test_every_interactive_widget_of_the_dialog_has_a_name(
 def test_the_help_menu_opens_the_about_dialog(
     qtbot: QtBot, settings: QSettings, theme_controller: ThemeController
 ) -> None:
-    main_window = MainWindow(settings, theme_controller)
-    qtbot.addWidget(main_window)
-    main_window.show()
+    main_window = open_main_window(qtbot, settings, theme_controller)
     main_window.header_bar.help_menu.about_action.trigger()
     about_dialog = main_window.about_dialog
     assert about_dialog is not None

@@ -9,9 +9,10 @@ from lacis.design.theme_controller import ThemeController, ThemePreference
 from lacis.design.tokens import DARK_THEME, LIGHT_THEME, Theme
 from lacis.history import InvestigationHistory
 from lacis.ui.help_menu import HelpMenu
-from lacis.ui.main_window import GEOMETRY_SETTING_KEY, MainWindow
+from lacis.ui.main_window import GEOMETRY_SETTING_KEY
 from lacis.ui.menu_bar import MainMenuBar
 from lacis.ui.theme_menu import ThemeMenu
+from main_windows import open_main_window
 
 MNEMONIC_MARKER = "&"
 
@@ -30,17 +31,6 @@ def all_menus(menus: list[QMenu]) -> list[QMenu]:
             all_menus([submenu for submenu in submenus if isinstance(submenu, QMenu)])
         )
     return found_menus
-
-
-def open_main_window(
-    qtbot: QtBot, settings: QSettings, theme_controller: ThemeController
-) -> MainWindow:
-    main_window = MainWindow(settings, theme_controller)
-    qtbot.addWidget(main_window)
-    main_window.show()
-    main_window.activateWindow()
-    qtbot.waitUntil(main_window.isActiveWindow)
-    return main_window
 
 
 def create_menu_bar(qtbot: QtBot, theme_controller: ThemeController) -> MainMenuBar:

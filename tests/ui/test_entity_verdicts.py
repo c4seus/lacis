@@ -1,27 +1,20 @@
 import shutil
 from datetime import date
-from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings
-from pytestqt.qtbot import QtBot
 
 from investigation_builder import InvestigationBuilder
-from lacis.collectors.environment import demo_collection_environment
-from lacis.design.theme_controller import ThemeController
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.verdicts import EntityVerdict, Verdict, VerdictStore
 from lacis.ui.main_window import MainWindow
 from lacis.ui.verdict_editor import VerdictEditor
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 ACME = "company:111111111"
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         builder.company("ACME PLOMBERIE", date(2021, 3, 1), identifier=ACME)
@@ -29,17 +22,7 @@ def library(tmp_path: Path) -> InvestigationLibrary:
 
 
 @pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
+def window(window: MainWindow) -> MainWindow:
     window.investigation_page.show_entity(ACME, "")
     return window
 

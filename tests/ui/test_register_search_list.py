@@ -1,5 +1,4 @@
 from collections.abc import Iterator
-from pathlib import Path
 
 import httpx
 import pytest
@@ -28,8 +27,9 @@ from lacis.ui.register_search_list import (
     added_message,
     position_message,
 )
+from main_windows import open_main_window
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 WAIT_MILLISECONDS = 10_000
 
 Announcement = tuple[str, QAccessible.AnnouncementPoliteness]
@@ -49,13 +49,6 @@ def environment_answering(handler: httpx.MockTransport) -> CollectionEnvironment
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "Qui se cache derrière les plombiers ?")
-    return library
-
-
-@pytest.fixture
 def heard(monkeypatch: pytest.MonkeyPatch) -> list[Announcement]:
     messages: list[Announcement] = []
 
@@ -70,21 +63,6 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> list[Announcement]:
     return messages
 
 
-def open_window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-    environment: CollectionEnvironment,
-) -> MainWindow:
-    main_window = MainWindow(settings, theme_controller, environment, library)
-    qtbot.addWidget(main_window)
-    main_window.show()
-    main_window.activateWindow()
-    qtbot.waitUntil(main_window.isActiveWindow)
-    return main_window
-
-
 @pytest.fixture
 def main_window(
     qtbot: QtBot,
@@ -93,7 +71,7 @@ def main_window(
     library: InvestigationLibrary,
 ) -> Iterator[MainWindow]:
     environment = environment_answering(httpx.MockTransport(FakeApi(FAKE_PLUMBERS_SCENARIO)))
-    main_window = open_window(qtbot, settings, theme_controller, library, environment)
+    main_window = open_main_window(qtbot, settings, theme_controller, library, environment)
     main_window.open_investigation(INVESTIGATION_NAME)
     main_window.header_bar.search_field.setFocus()
     yield main_window
@@ -134,7 +112,7 @@ def test_the_search_is_only_active_in_an_open_investigation(
     library: InvestigationLibrary,
 ) -> None:
     environment = environment_answering(httpx.MockTransport(FakeApi(FAKE_PLUMBERS_SCENARIO)))
-    main_window = open_window(qtbot, settings, theme_controller, library, environment)
+    main_window = open_main_window(qtbot, settings, theme_controller, library, environment)
     header_bar = main_window.header_bar
     assert not header_bar.search_field.isEnabled()
     main_window.open_investigation(INVESTIGATION_NAME)
@@ -348,7 +326,7 @@ def test_errors_of_the_api_are_shown_in_the_list_in_french(
     heard: list[Announcement],
 ) -> None:
     refusing = httpx.MockTransport(lambda request: httpx.Response(400, json={"erreur": "x"}))
-    main_window = open_window(
+    main_window = open_main_window(
         qtbot, settings, theme_controller, library, environment_answering(refusing)
     )
     main_window.open_investigation(INVESTIGATION_NAME)
