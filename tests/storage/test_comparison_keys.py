@@ -8,13 +8,21 @@ from lacis.storage.comparison_keys import (
 )
 
 
-def test_texts_are_normalised_without_accents_case_or_punctuation() -> None:
-    assert (
-        normalise_text("  12, rue des Lilas — 31000 Toulouse ")
-        == "12 RUE DES LILAS 31000 TOULOUSE"
-    )
-    assert normalise_text("Jean-Pierre Dupont") == "JEAN PIERRE DUPONT"
-    assert normalise_text("Société Générale") == "SOCIETE GENERALE"
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("  12, rue des Lilas — 31000 Toulouse ", "12 RUE DES LILAS 31000 TOULOUSE"),
+        ("Jean-Pierre Dupont", "JEAN PIERRE DUPONT"),
+        ("Société Générale", "SOCIETE GENERALE"),
+    ],
+)
+def test_texts_are_normalised_without_accents_case_or_punctuation(
+    text: str, expected: str
+) -> None:
+    # WHEN
+    normalised = normalise_text(text)
+    # THEN
+    assert normalised == expected
 
 
 @pytest.mark.parametrize(
@@ -29,7 +37,10 @@ def test_texts_are_normalised_without_accents_case_or_punctuation() -> None:
     ],
 )
 def test_two_spellings_of_the_same_address_give_the_same_key(spelling: str) -> None:
-    assert address_key(spelling) == "12 RUE DES LILAS 31000 TOULOUSE"
+    # WHEN
+    key = address_key(spelling)
+    # THEN
+    assert key == "12 RUE DES LILAS 31000 TOULOUSE"
 
 
 @pytest.mark.parametrize(
@@ -52,7 +63,11 @@ def test_two_spellings_of_the_same_address_give_the_same_key(spelling: str) -> N
 def test_street_abbreviations_and_repetitions_are_spelled_out(
     first_spelling: str, second_spelling: str
 ) -> None:
-    assert address_key(first_spelling) == address_key(second_spelling)
+    # WHEN
+    first_key = address_key(first_spelling)
+    second_key = address_key(second_spelling)
+    # THEN
+    assert first_key == second_key
 
 
 @pytest.mark.parametrize(
@@ -65,16 +80,26 @@ def test_street_abbreviations_and_repetitions_are_spelled_out(
     ],
 )
 def test_different_addresses_keep_different_keys(first_address: str, second_address: str) -> None:
-    assert address_key(first_address) != address_key(second_address)
+    # WHEN
+    first_key = address_key(first_address)
+    second_key = address_key(second_address)
+    # THEN
+    assert first_key != second_key
 
 
-def test_an_address_made_of_its_country_only_keeps_it() -> None:
-    assert address_key("France") == "FRANCE"
-    assert address_key(" , ") == ""
+@pytest.mark.parametrize(("address", "expected"), [("France", "FRANCE"), (" , ", "")])
+def test_an_address_made_of_its_country_only_keeps_it(address: str, expected: str) -> None:
+    # WHEN
+    key = address_key(address)
+    # THEN
+    assert key == expected
 
 
 def test_a_b_that_does_not_follow_a_number_is_kept() -> None:
-    assert address_key("RESIDENCE B 31000 TOULOUSE") == "RESIDENCE B 31000 TOULOUSE"
+    # WHEN
+    key = address_key("RESIDENCE B 31000 TOULOUSE")
+    # THEN
+    assert key == "RESIDENCE B 31000 TOULOUSE"
 
 
 @pytest.mark.parametrize(
@@ -87,7 +112,10 @@ def test_a_b_that_does_not_follow_a_number_is_kept() -> None:
     ],
 )
 def test_legal_forms_do_not_change_the_key_of_a_company_name(spelling: str) -> None:
-    assert company_name_key(spelling) == "DUPONT INVEST"
+    # WHEN
+    key = company_name_key(spelling)
+    # THEN
+    assert key == "DUPONT INVEST"
 
 
 @pytest.mark.parametrize(
@@ -102,9 +130,16 @@ def test_legal_forms_do_not_change_the_key_of_a_company_name(spelling: str) -> N
     ],
 )
 def test_a_company_name_key_keeps_the_meaningful_words(name: str, key: str) -> None:
-    assert company_name_key(name) == key
+    # WHEN
+    found = company_name_key(name)
+    # THEN
+    assert found == key
 
 
 def test_a_person_name_key_ignores_accents_case_and_hyphens() -> None:
-    assert person_name_key("Jean-Pierre") == person_name_key("JEAN PIERRE")
-    assert person_name_key("Hélène") == "HELENE"
+    # WHEN
+    hyphenated = person_name_key("Jean-Pierre")
+    accented = person_name_key("Hélène")
+    # THEN
+    assert hyphenated == person_name_key("JEAN PIERRE")
+    assert accented == "HELENE"
