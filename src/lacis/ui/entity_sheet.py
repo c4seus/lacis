@@ -63,12 +63,12 @@ REFRESH_NOTICES_TEXT = "Rafraîchir"
 LINKS_TITLE = "Liens"
 DECISIONS_TITLE = "Décisions d'homonymie"
 WITHDRAW_TEXT = "Retirer"
-WITHDRAW_ACCESSIBLE_PREFIX = "Retirer la décision : "
+WITHDRAW_ACCESSIBLE_PREFIX = "Retirer la décision\u00a0: "
 SOURCES_TITLE = "Provenance"
 PROVENANCE_TEXT = "Provenance"
 RAW_RESPONSE_TEXT = "Réponse brute"
 FINGERPRINT_PREFIX = "Empreinte SHA-256 "
-COPIED_MESSAGE = "« {value} » copié dans le presse-papiers."
+COPIED_MESSAGE = "«\u00a0{value}\u00a0» copié dans le presse-papiers."
 ACTIVATING_KEYS = {Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space}
 LINK_ROLE_WIDTH = 110
 LINK_INDENT = LINK_ROLE_WIDTH + 8
@@ -276,7 +276,8 @@ class LinkRow(QWidget):
         self.provenance_button.setProperty("variant", "link")
         self.provenance_button.setProperty("compact", True)
         self.provenance_button.setAccessibleName(
-            f"{PROVENANCE_TEXT} du lien {line.role} {line.reference.label} : {line.provenance}"
+            f"{PROVENANCE_TEXT} du lien {line.role} {line.reference.label}"
+            f"\u00a0: {line.provenance}"
         )
         self.provenance_button.toggled.connect(self.show_provenance)
         head = FlowLayout(horizontal_spacing=8, vertical_spacing=2)

@@ -109,7 +109,7 @@ JSON_FORMAT = ExportFormat(
     "json",
     "JSON",
     "&JSON…",
-    "Export complet et sans perte : entités, liens, signaux, notes, verdicts et provenance",
+    "Export complet et sans perte\u00a0: entités, liens, signaux, notes, verdicts et provenance",
     ".json",
     export_json,
 )
@@ -117,7 +117,7 @@ MARKDOWN_REPORT_FORMAT = ExportFormat(
     "markdown_report",
     "Rapport Markdown",
     "&Rapport Markdown…",
-    "Rapport lisible sans Lacis : question, méthode, constats, signaux, notes et réserves",
+    "Rapport lisible sans Lacis\u00a0: question, méthode, constats, signaux, notes et réserves",
     ".md",
     export_markdown_report,
 )
@@ -125,7 +125,7 @@ OBSIDIAN_FORMAT = ExportFormat(
     "obsidian",
     "Coffre Obsidian",
     "&Obsidian…",
-    "Un dossier de notes liées : une note par entité et une note d'index",
+    "Un dossier de notes liées\u00a0: une note par entité et une note d'index",
     "",
     export_obsidian_vault,
     folder=True,

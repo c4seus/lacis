@@ -130,7 +130,8 @@ def explanation_of(pair: PhoenixPair) -> str:
     same_director = "même dirigeant" if len(pair.named_directors) == 1 else "mêmes dirigeants"
     delay = delay_text(pair.created_on, closed.closed_on)
     text = (
-        f"{closed.company.label} a fermé le {french_date(closed.closed_on)} après {proceeding} ; "
+        f"{closed.company.label} a fermé le {french_date(closed.closed_on)} "
+        f"après {proceeding}\u00a0; "
         f"{pair.successor.label}, {same_director} ({names}) et même activité "
         f"({activity(closed.company)}), a été créée {delay}."
     )
@@ -139,7 +140,7 @@ def explanation_of(pair: PhoenixPair) -> str:
         for present, clue in ((pair.same_address, "même adresse"), (pair.close_name, "nom proche"))
         if present
     ]
-    return f"{text} Indices : {', '.join(clues)}." if clues else text
+    return f"{text} Indices\u00a0: {', '.join(clues)}." if clues else text
 
 
 def created_after(created_on: date, closed_company: Entity) -> bool:

@@ -353,7 +353,7 @@ def test_a_failed_addition_is_notified_as_an_error(
     row = main_window.search_popup.rows[0]
     main_window.register_search.choose(row)
     qtbot.waitUntil(row.action_button.isEnabled, timeout=WAIT_MILLISECONDS)
-    expected = f"L'enquête « {INVESTIGATION_NAME} » est introuvable."
+    expected = f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable."
     [notification] = main_window.notification_area.notifications
     assert notification.message == expected
     assert notification.kind is NotificationKind.ERROR

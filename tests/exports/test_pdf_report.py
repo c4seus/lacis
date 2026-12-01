@@ -45,14 +45,14 @@ INVESTIGATION = Investigation(
     Path("faux-plombiers-31"),
 )
 SECTIONS = (
-    "Rapport d'enquête : faux-plombiers-31",
+    "Rapport d'enquête\u00a0: faux-plombiers-31",
     "Synthèse",
     "Méthode",
     "Constats",
     "Signaux",
     "Notes",
     "Réserves",
-    "Annexe : preuves",
+    "Annexe\u00a0: preuves",
 )
 FONT_FILE_KEYS = {"/FontFile", "/FontFile2", "/FontFile3"}
 
@@ -130,7 +130,7 @@ def test_the_pdf_is_tagged_for_screen_readers(pdf: PdfReader) -> None:
     assert dictionary(catalog["/MarkInfo"])["/Marked"]
     assert str(catalog["/Lang"]) == "fr"
     assert pdf.metadata is not None
-    assert pdf.metadata.title == "Rapport d'enquête : faux-plombiers-31"
+    assert pdf.metadata.title == "Rapport d'enquête\u00a0: faux-plombiers-31"
     tags = set(structure_tags(catalog["/StructTreeRoot"]))
     assert {"/Document", "/H1", "/H2", "/H3", "/P", "/L", "/LI", "/Table", "/TH", "/TD"} <= tags
     assert "/BlockQuote" in tags
@@ -152,7 +152,7 @@ def test_the_pdf_has_every_section_of_the_report_in_order(pdf: PdfReader) -> Non
     position = -1
     for section in SECTIONS:
         position = lines.index(section, position + 1)
-    assert "Preuves : R1" in lines
+    assert "Preuves\u00a0: R1" in lines
 
 
 @needs_weasyprint
@@ -181,13 +181,13 @@ def test_the_page_carries_the_style_fonts_and_colours_of_lacis(
 ) -> None:
     page = report_html(content_of(builder, scenario))
     assert page.startswith('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">')
-    assert "<title>Rapport d&#x27;enquête : faux-plombiers-31</title>" in page
+    assert "<title>Rapport d&#x27;enquête\u00a0: faux-plombiers-31</title>" in page
     assert page.count("src:url(data:font/ttf;base64,") == 3
     assert f"--accent:{LIGHT_THEME.colours.accent};" in page
     assert '@top-left{content:"faux-plombiers-31";' in page
     assert f'@top-right{{content:"Produit le {written_moment(PRODUCED_AT)}";' in page
     assert '@bottom-right{content:"Page " counter(page) " sur " counter(pages);' in page
-    assert "<h1>Rapport d'enquête : faux-plombiers-31</h1>" in page
+    assert "<h1>Rapport d'enquête\u00a0: faux-plombiers-31</h1>" in page
 
 
 def test_the_page_keeps_the_anchors_of_the_appendix(

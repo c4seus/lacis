@@ -131,11 +131,11 @@ def test_more_results_than_shown_invite_to_refine_the_search(
     )
     assert shortened.count_text == "1\u00a0312 résultats dans le registre national"
     assert shortened.truncation_text == (
-        "Les 2 premiers sont affichés : précisez la recherche pour trouver les autres."
+        "Les 2 premiers sont affichés\u00a0: précisez la recherche pour trouver les autres."
     )
     assert shortened.announcement == (
         "1\u00a0312 résultats dans le registre national. "
-        "Les 2 premiers sont affichés : précisez la recherche pour trouver les autres."
+        "Les 2 premiers sont affichés\u00a0: précisez la recherche pour trouver les autres."
     )
 
 

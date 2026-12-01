@@ -159,7 +159,7 @@ def test_a_failure_beyond_the_chosen_entity_is_reported_without_stopping(
     monkeypatch.setattr(expander, "expand_address", fail_on_addresses)
     report = expander.expand(DUPONT_SERVICES, 2)
     assert report.failures == (
-        "12 RUE DES LILAS 31000 TOULOUSE : Le service Recherche d'entreprises ne répond pas.",
+        "12 RUE DES LILAS 31000 TOULOUSE\u00a0: Le service Recherche d'entreprises ne répond pas.",
     )
     assert is_expanded(graph_store, JEAN_DUPONT)
     assert not is_expanded(graph_store, SHARED_ADDRESS)

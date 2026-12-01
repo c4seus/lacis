@@ -67,7 +67,7 @@ def test_each_notice_shows_its_date_family_summary_and_court(timeline: NoticeTim
     assert removal.court_label.text() == COURT
     assert not removal.withdrawn_badge.isVisible()
     assert removal.notes == []
-    assert [note.text() for note in closing.notes] == ["Jugement : Jugement du 28/11/2022"]
+    assert [note.text() for note in closing.notes] == ["Jugement\u00a0: Jugement du 28/11/2022"]
     assert sale.family_badge.property("tone") == "badge-outline"
     assert timeline.accessibleName() == "Annonces BODACC"
     assert removal.accessibleName() == (

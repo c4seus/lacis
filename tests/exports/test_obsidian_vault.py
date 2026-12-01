@@ -155,24 +155,24 @@ def test_an_entity_note_describes_the_entity_its_links_signals_and_note(
     assert acme.startswith(
         "\n# ACME PLOMBERIE\n\n"
         "Entreprise · SIREN 100 000 000 · Créée le 01/03/2021\n\n"
-        "**Verdict : Suspect**, Reprise d'activité.\n\n"
+        "**Verdict\u00a0: Suspect**, Reprise d'activité.\n\n"
         "## Liens\n\n"
     )
-    assert "- Président : [[Jean Pierre DUPONT]]\n" in acme
-    assert "- Siège social : [[12 RUE DES LILAS 31000 TOULOUSE]]\n" in acme
+    assert "- Président\u00a0: [[Jean Pierre DUPONT]]\n" in acme
+    assert "- Siège social\u00a0: [[12 RUE DES LILAS 31000 TOULOUSE]]\n" in acme
     assert (
-        "- Établissement : [[Siège — TOULOUSE (SIRET 100 000 000 00015)|Siège — TOULOUSE]]\n"
+        "- Établissement\u00a0: [[Siège — TOULOUSE (SIRET 100 000 000 00015)|Siège — TOULOUSE]]\n"
         in acme
     )
     assert (
-        "## Signaux\n\n- **Schéma phénix**, gravité forte, score 0,85. Entités en cause : "
+        "## Signaux\n\n- **Schéma phénix**, gravité forte, score 0,85. Entités en cause\u00a0: "
         "[[DUPONT SERVICES]], [[Jean DUPONT]], [[Jean Pierre DUPONT]].\n"
     ) in acme
     assert "## Note\n\n> Même gérant que **DUPONT SERVICES**.\n" in acme
     assert "## Sources\n\n- Recherche d'entreprises, collecté le " in acme
     holding = notes["Entreprises/HOLDING DUPONT.md"]
     assert "- Directeur général de [[ACME PLOMBERIE]]\n" in holding
-    assert "**Verdict : À vérifier**\n" in holding
+    assert "**Verdict\u00a0: À vérifier**\n" in holding
 
 
 def test_a_closed_company_note_lists_its_bodacc_notices(
@@ -204,7 +204,7 @@ def test_the_index_gives_the_question_the_signals_and_the_entities(
         '  - "lacis/enquête"\n'
         "---\n\n"
         "# Enquête faux-plombiers-31\n\n"
-        "**Question :** Qui se cache derrière les plombiers du 12 rue des Lilas ?\n\n"
+        "**Question\u00a0:** Qui se cache derrière les plombiers du 12 rue des Lilas ?\n\n"
         f"Exporté le {written_moment(EXPORTED_AT)} par Lacis {__version__}, "
         "à partir de toute l'enquête.\n\n"
         "## Signaux\n\n"

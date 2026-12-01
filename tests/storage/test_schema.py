@@ -97,7 +97,7 @@ def test_an_investigation_of_a_newer_version_is_refused_with_a_clear_message(
     with pytest.raises(NewerInvestigationError) as refusal:
         older_library.open("future")
     assert str(refusal.value) == (
-        "L'enquête « future » a été enregistrée par une version plus récente de Lacis "
+        "L'enquête «\u00a0future\u00a0» a été enregistrée par une version plus récente de Lacis "
         "(format 2, alors que cette version lit jusqu'au format 1). "
         "Mettez Lacis à jour pour l'ouvrir."
     )

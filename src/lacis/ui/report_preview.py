@@ -37,7 +37,7 @@ SECTION_TEXTS = {
     ReportSection.FINDINGS: "&Constats",
     ReportSection.SIGNALS: "Si&gnaux",
     ReportSection.NOTES: "&Notes",
-    ReportSection.EVIDENCE: "&Annexe : preuves",
+    ReportSection.EVIDENCE: "&Annexe\u00a0: preuves",
 }
 OPENED_SCHEMES = ("http", "https")
 DEFAULT_SIZE = QSize(1100, 760)

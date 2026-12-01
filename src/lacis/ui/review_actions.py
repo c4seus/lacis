@@ -53,12 +53,12 @@ def failure_message(failure: Exception) -> str:
 
 
 def decision_message(first_label: str, second_label: str, decision: HomonymDecision) -> str:
-    return f"{first_label} et {second_label} : {DECISION_TEXTS[decision]}. {UNDO_HINT}"
+    return f"{first_label} et {second_label}\u00a0: {DECISION_TEXTS[decision]}. {UNDO_HINT}"
 
 
 def withdrawal_message(first_label: str, second_label: str) -> str:
     return (
-        f"Décision retirée : {first_label} et {second_label} reviennent parmi les homonymes "
+        f"Décision retirée\u00a0: {first_label} et {second_label} reviennent parmi les homonymes "
         f"à vérifier. {UNDO_HINT}"
     )
 

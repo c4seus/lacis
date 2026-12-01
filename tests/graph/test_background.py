@@ -181,7 +181,7 @@ def test_a_missing_investigation_is_reported(
 ) -> None:
     missing = CollectionSettings(settings.library, "enquete-absente", settings.environment)
     assert failure_of(qtbot, search_job(missing, "acme"), started_jobs) == (
-        "L'enquête « enquete-absente » est introuvable."
+        "L'enquête «\u00a0enquete-absente\u00a0» est introuvable."
     )
 
 

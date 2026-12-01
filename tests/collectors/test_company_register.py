@@ -223,7 +223,7 @@ def test_an_unknown_company_gives_an_empty_page(register: CompanyRegister) -> No
         (lambda register: register.search_director(" "), "Saisissez le nom du dirigeant."),
         (
             lambda register: register.search("acme", page=0),
-            "La page 0 n'existe pas : les pages commencent à 1.",
+            "La page 0 n'existe pas\u00a0: les pages commencent à 1.",
         ),
     ],
 )
@@ -308,7 +308,10 @@ def test_a_company_is_only_fetched_by_a_siren(
 ) -> None:
     with pytest.raises(InvalidQueryError) as refusal:
         register.company(siren)
-    assert str(refusal.value) == f"« {siren.strip()} » n'est pas un SIREN : il faut 9 chiffres."
+    assert (
+        str(refusal.value)
+        == f"«\u00a0{siren.strip()}\u00a0» n'est pas un SIREN\u00a0: il faut 9 chiffres."
+    )
     assert fake_api.requests == []
 
 

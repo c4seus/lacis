@@ -562,7 +562,7 @@ def test_a_cancelled_collection_sends_no_request(
     finally:
         client.close()
     assert str(cancellation.value) == (
-        "Collecte annulée : les données déjà collectées sont conservées."
+        "Collecte annulée\u00a0: les données déjà collectées sont conservées."
     )
     assert sent == []
     assert collection_log.entries() == []

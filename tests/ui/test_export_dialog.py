@@ -57,10 +57,10 @@ def test_the_dialog_offers_the_whole_investigation_in_the_folder_given(
     dialog = open_dialog(qtbot, tmp_path)
     assert dialog.windowTitle() == "Exporter l'enquête"
     assert dialog.format_box.currentData() == "json"
-    assert dialog.format_box.currentText().startswith("JSON : Export complet")
+    assert dialog.format_box.currentText().startswith("JSON\u00a0: Export complet")
     assert dialog.whole_button.isChecked()
     assert dialog.whole_button.text() == "&Toute l'enquête, 9 entités"
-    assert dialog.whole_button.accessibleName() == "Contenu : Toute l'enquête, 9 entités"
+    assert dialog.whole_button.accessibleName() == "Contenu\u00a0: Toute l'enquête, 9 entités"
     assert dialog.path_field.text() == str(tmp_path / f"{NAME}.json")
     assert dialog.export_button.isEnabled()
     assert dialog.problem_label.isHidden()

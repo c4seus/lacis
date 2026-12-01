@@ -81,7 +81,9 @@ def test_an_invalid_name_creates_nothing(library: InvestigationLibrary) -> None:
 
 def test_two_investigations_cannot_share_a_name(library: InvestigationLibrary) -> None:
     library.create("faux-plombiers-31", QUESTION)
-    with pytest.raises(InvestigationAlreadyExistsError, match="« faux-plombiers-31 » existe déjà"):
+    with pytest.raises(
+        InvestigationAlreadyExistsError, match="«\u00a0faux-plombiers-31\u00a0» existe déjà"
+    ):
         library.create("faux-plombiers-31", "Une autre question")
 
 
@@ -148,7 +150,7 @@ def test_opening_an_unreadable_investigation_closes_its_database(
 
 
 def test_opening_a_missing_investigation_is_refused(library: InvestigationLibrary) -> None:
-    with pytest.raises(InvestigationNotFoundError, match="« absente » est introuvable"):
+    with pytest.raises(InvestigationNotFoundError, match="«\u00a0absente\u00a0» est introuvable"):
         library.open("absente")
 
 
@@ -272,7 +274,7 @@ def test_an_investigation_of_a_newer_version_is_summarised_with_its_problem(
     connection.execute("PRAGMA user_version = 999")
     connection.close()
     summary = library.summary("future")
-    assert summary.problem.startswith("L'enquête « future » a été enregistrée")
+    assert summary.problem.startswith("L'enquête «\u00a0future\u00a0» a été enregistrée")
     assert (summary.question, summary.entity_count, summary.link_count) == ("", 0, 0)
 
 
@@ -297,7 +299,7 @@ def test_a_name_problem_explains_what_is_wrong(library: InvestigationLibrary) ->
         "Le nom de l'enquête ne peut contenir que"
     )
     assert library.name_problem("faux-plombiers-31") == (
-        "Une enquête nommée « faux-plombiers-31 » existe déjà."
+        "Une enquête nommée «\u00a0faux-plombiers-31\u00a0» existe déjà."
     )
 
 

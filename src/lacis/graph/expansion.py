@@ -515,7 +515,7 @@ class GraphExpander:
                 except (ExpansionError, CollectionError) as failure:
                     if level == 0:
                         raise
-                    failures.append(f"{self.label_of(current)} : {failure}")
+                    failures.append(f"{self.label_of(current)}\u00a0: {failure}")
                     continue
                 for reached in (current, *self.namesakes.pop(current, ())):
                     next_frontier.extend(self.unexpanded_neighbours(reached, visited))

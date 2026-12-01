@@ -184,5 +184,5 @@ def html_page(data: Plain, title: str) -> str:
 def write_html_graph(
     graph: HtmlGraph, investigation: Investigation, destination: Path, exported_at: datetime
 ) -> None:
-    page = html_page(graph.data(investigation, exported_at), f"Lacis : {investigation.name}")
+    page = html_page(graph.data(investigation, exported_at), f"Lacis\u00a0: {investigation.name}")
     destination.write_text(page, encoding="utf-8", newline="\n")

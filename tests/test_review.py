@@ -167,16 +167,16 @@ def test_an_entity_without_score_has_no_written_score() -> None:
 def test_an_expansion_message_tells_what_was_found() -> None:
     found = ExpansionReport(GraphChanges(new_entities=("company:1", "person:1")))
     assert expansion_message("HOLDING DUPONT", found) == (
-        "Extension de HOLDING DUPONT terminée : 2 entités ajoutées"
+        "Extension de HOLDING DUPONT terminée\u00a0: 2 entités ajoutées"
     )
     assert expansion_message("HOLDING DUPONT", ExpansionReport(GraphChanges())) == (
-        "Extension de HOLDING DUPONT terminée : rien de nouveau"
+        "Extension de HOLDING DUPONT terminée\u00a0: rien de nouveau"
     )
     troubled = ExpansionReport(
         GraphChanges(new_entities=("company:1",)), failures=("BODACC",), cap=500
     )
     message = expansion_message("HOLDING DUPONT", troubled)
-    assert message.startswith("Extension de HOLDING DUPONT terminée : 1 entité ajoutée. ")
+    assert message.startswith("Extension de HOLDING DUPONT terminée\u00a0: 1 entité ajoutée. ")
     assert troubled.cap_message in message
     assert message.endswith("(1 source en échec)")
 
@@ -187,7 +187,7 @@ def test_an_expansion_message_tells_when_only_the_first_results_were_read() -> N
         truncated_searches=(TruncatedSearch("Jean DUPONT", 100, 312),),
     )
     assert expansion_message("Jean DUPONT", truncated) == (
-        "Extension de Jean DUPONT terminée : 1 entité ajoutée. Seuls les 100 premiers "
+        "Extension de Jean DUPONT terminée\u00a0: 1 entité ajoutée. Seuls les 100 premiers "
         "résultats sur 312 ont été lus pour Jean DUPONT, qui reste parmi les pistes."
     )
     assert ExpansionReport(GraphChanges()).truncation_message == ""
@@ -202,7 +202,7 @@ def test_an_expansion_message_counts_the_entities_whose_results_were_cut() -> No
         ),
     )
     assert expansion_message("ACME PLOMBERIE", truncated) == (
-        "Extension de ACME PLOMBERIE terminée : rien de nouveau. Seuls les 100 premiers "
+        "Extension de ACME PLOMBERIE terminée\u00a0: rien de nouveau. Seuls les 100 premiers "
         "résultats ont été lus pour 2 entités, qui restent parmi les pistes."
     )
 
@@ -210,23 +210,23 @@ def test_an_expansion_message_counts_the_entities_whose_results_were_cut() -> No
 def test_a_notices_message_tells_what_changed() -> None:
     changed = ExpansionReport(GraphChanges(new_notices=("A1", "A2"), withdrawn_notices=("A3",)))
     assert notices_message("ACME", changed) == (
-        "Annonces de ACME rafraîchies : 2 nouvelles annonces, 1 annonce retirée"
+        "Annonces de ACME rafraîchies\u00a0: 2 nouvelles annonces, 1 annonce retirée"
     )
     assert notices_message("ACME", ExpansionReport(GraphChanges(new_notices=("A1",)))) == (
-        "Annonces de ACME rafraîchies : 1 nouvelle annonce"
+        "Annonces de ACME rafraîchies\u00a0: 1 nouvelle annonce"
     )
     assert notices_message("ACME", ExpansionReport(GraphChanges())) == (
-        "Annonces de ACME rafraîchies : rien de nouveau"
+        "Annonces de ACME rafraîchies\u00a0: rien de nouveau"
     )
 
 
 def test_a_cancelled_collection_tells_what_was_kept() -> None:
     partial = ExpansionReport(GraphChanges(new_entities=("company:1", "person:1")), cancelled=True)
     assert expansion_cancelled_message("ACME", partial) == (
-        "Extension de ACME annulée : 2 entités ajoutées avant l'arrêt"
+        "Extension de ACME annulée\u00a0: 2 entités ajoutées avant l'arrêt"
     )
     assert expansion_cancelled_message("ACME", None) == (
-        "Extension de ACME annulée : rien n'a été ajouté"
+        "Extension de ACME annulée\u00a0: rien n'a été ajouté"
     )
     assert notices_cancelled_message("ACME", None) == (
         "Rafraîchissement des annonces de ACME annulé"
@@ -236,7 +236,7 @@ def test_a_cancelled_collection_tells_what_was_kept() -> None:
 def test_a_running_collection_tells_where_it_stands() -> None:
     collection = RunningCollection("company:1", "Extension de ACME")
     assert collection.status_text == "Démarrage…"
-    assert collection.cancel_name == "Annuler : Extension de ACME"
+    assert collection.cancel_name == "Annuler\u00a0: Extension de ACME"
     progressed = replace(collection, progress=ExpansionProgress(3, 1))
     assert progressed.status_text == "3 requêtes, 1 nouvelle entité"
     assert replace(progressed, cancelling=True).status_text == "Annulation en cours…"
@@ -246,17 +246,19 @@ def test_news_name_the_new_signals_and_homonyms() -> None:
     signals = frozenset({("phoenix_scheme", "company:1"), ("creation_burst", "person:1")})
     homonyms = frozenset({("person:1", "person:2")})
     assert ReviewNews().message == ""
-    assert ReviewNews(signals).message == "À examiner : 2 nouveaux signaux d'alerte."
-    assert ReviewNews(homonyms=homonyms).message == ("À examiner : 1 nouvel homonyme à vérifier.")
+    assert ReviewNews(signals).message == "À examiner\u00a0: 2 nouveaux signaux d'alerte."
+    assert ReviewNews(homonyms=homonyms).message == (
+        "À examiner\u00a0: 1 nouvel homonyme à vérifier."
+    )
     assert ReviewNews(signals, homonyms).message == (
-        "À examiner : 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier."
+        "À examiner\u00a0: 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier."
     )
 
 
 def test_news_gather_what_two_recomputations_found() -> None:
     first = ReviewNews(frozenset({("phoenix_scheme", "company:1")}))
     second = ReviewNews(frozenset({("phoenix_scheme", "company:1"), ("creation_burst", "a")}))
-    assert (first | second).message == "À examiner : 2 nouveaux signaux d'alerte."
+    assert (first | second).message == "À examiner\u00a0: 2 nouveaux signaux d'alerte."
 
 
 def test_the_news_of_a_recomputation_are_what_it_added(

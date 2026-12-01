@@ -97,7 +97,7 @@ class RegisterSearchResults:
         if self.page.total_results <= len(self.results):
             return ""
         return (
-            f"Les {len(self.results)} premiers sont affichés : "
+            f"Les {len(self.results)} premiers sont affichés\u00a0: "
             "précisez la recherche pour trouver les autres."
         )
 

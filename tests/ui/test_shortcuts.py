@@ -149,7 +149,7 @@ def test_the_search_shows_its_shortcut_until_it_has_the_focus(window: MainWindow
     hint = window.header_bar.shortcut_hint
     field = window.header_bar.search_field
     assert hint.text() == "/"
-    assert field.accessibleDescription() == "Raccourcis : / ou Ctrl+F"
+    assert field.accessibleDescription() == "Raccourcis\u00a0: / ou Ctrl+F"
     focus_graph(window)
     assert hint.isVisible()
     field.setFocus()

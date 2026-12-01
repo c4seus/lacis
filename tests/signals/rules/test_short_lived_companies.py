@@ -82,8 +82,8 @@ def test_a_director_of_many_short_lived_companies_is_flagged(
     assert finding.strength == pytest.approx(0.5 * (0.6 + 0.4 * 0.6))
     assert finding.explanation == (
         "Paul MARTIN dirige ou a dirigé 5 entreprises de l'enquête, dont 3 fermées moins de "
-        "18 mois après leur création : SOCIETE A (4 mois), SOCIETE B (7 mois), "
-        "SOCIETE C (12 mois) ; cette personne n'a pas encore été étendue."
+        "18 mois après leur création\u00a0: SOCIETE A (4 mois), SOCIETE B (7 mois), "
+        "SOCIETE C (12 mois)\u00a0; cette personne n'a pas encore été étendue."
     )
 
 
@@ -149,7 +149,7 @@ def test_a_liquidation_makes_it_severe_and_is_explained(
     assert finding.severity is Severity.HIGH
     assert finding.strength == pytest.approx(0.5 * (0.6 + 0.4 * 0.6) + 0.2)
     assert finding.explanation.endswith(
-        "SOCIETE C (12 mois) ; 1 a fermé après une liquidation judiciaire."
+        "SOCIETE C (12 mois)\u00a0; 1 a fermé après une liquidation judiciaire."
     )
 
 
@@ -188,7 +188,7 @@ def test_records_confirmed_as_the_same_person_are_counted_together(
     [finding] = findings(builder, settings)
     assert finding.subject == min(first, second)
     assert max(first, second) in finding.justifying_entities
-    assert finding.explanation.endswith(" ; le décompte réunit 2 fiches de la même personne.")
+    assert finding.explanation.endswith("\u00a0; le décompte réunit 2 fiches de la même personne.")
 
 
 def test_probable_homonyms_can_be_counted_together(
@@ -225,7 +225,7 @@ def test_thresholds_can_be_tuned(builder: InvestigationBuilder, settings: RuleSe
     [finding] = findings(builder, tuned)
     assert finding.explanation == (
         "Paul MARTIN dirige ou a dirigé 2 entreprises de l'enquête, dont 1 fermée moins de "
-        "18 mois après leur création : SOCIETE A (4 mois)."
+        "18 mois après leur création\u00a0: SOCIETE A (4 mois)."
     )
 
 

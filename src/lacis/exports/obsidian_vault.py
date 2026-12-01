@@ -176,7 +176,7 @@ class ObsidianVault:
         if verdict:
             reason = escaped(verdict.reason.strip())
             lines += [
-                f"**Verdict : {verdict.verdict.label}**" + (f", {reason}" if reason else ""),
+                f"**Verdict\u00a0: {verdict.verdict.label}**" + (f", {reason}" if reason else ""),
                 "",
             ]
         lines += self.links_section(details.links)
@@ -196,7 +196,9 @@ class ObsidianVault:
         for line in kept:
             target = self.link_to(line.reference.identifier, line.reference.label)
             text = (
-                f"{line.role} {target}" if line.role.endswith(" de") else f"{line.role} : {target}"
+                f"{line.role} {target}"
+                if line.role.endswith(" de")
+                else f"{line.role}\u00a0: {target}"
             )
             if line.closed:
                 text += f" ({CLOSED_WORDS[line.reference.kind]})"
@@ -222,7 +224,7 @@ class ObsidianVault:
                 if self.scope.keeps(reference.identifier)
             ]
             if others:
-                parts.append(f"Entités en cause : {', '.join(others)}.")
+                parts.append(f"Entités en cause\u00a0: {', '.join(others)}.")
             lines.append(f"- {' '.join(parts)}")
         return [*lines, ""]
 
@@ -233,7 +235,7 @@ class ObsidianVault:
         for notice in details.notices:
             heading = f"{notice.written_date}, {notice.family_label}"
             if notice.summary:
-                heading += f" : {escaped(notice.summary)}"
+                heading += f"\u00a0: {escaped(notice.summary)}"
             lines.append(f"- {heading} ([annonce]({notice.url}))")
         return [*lines, ""]
 
@@ -271,7 +273,7 @@ class ObsidianVault:
             "",
             f"# {escaped(f'{INDEX_PREFIX}{investigation.name}')}",
             "",
-            f"**Question :** {escaped(investigation.question)}",
+            f"**Question\u00a0:** {escaped(investigation.question)}",
             "",
             f"{exported}, à partir de {coverage}.",
             "",

@@ -26,7 +26,7 @@ from lacis.ui.investigation_form import (
 from sample_investigation import QUESTION
 
 EMPTY_NAME = "Le nom de l'enquête est obligatoire."
-TAKEN_NAME = "Une enquête nommée « fournisseur-acme » existe déjà."
+TAKEN_NAME = "Une enquête nommée «\u00a0fournisseur-acme\u00a0» existe déjà."
 TOO_LONG_QUESTION = (
     f"La question de départ ne doit pas dépasser {MAXIMUM_QUESTION_LENGTH} caractères."
 )
@@ -221,7 +221,7 @@ def test_a_name_taken_meanwhile_is_shown_next_to_the_name(
 
     monkeypatch.setattr(library, "create", taken_meanwhile)
     panel.create_button.click()
-    expected = "Une enquête nommée « faux-plombiers-31 » existe déjà."
+    expected = "Une enquête nommée «\u00a0faux-plombiers-31\u00a0» existe déjà."
     assert fields.name_field.problem == expected
     assert announcements == [(fields.name_field.input, expected)]
     assert panel.isVisible()
@@ -396,7 +396,7 @@ def test_a_name_taken_by_another_investigation_is_shown_and_nothing_changes(
     dialog = open_edit_dialog(qtbot, library)
     dialog.fields.fill("faux-plombiers-31", "Une autre question ?")
     dialog.save_button.click()
-    expected = "Une enquête nommée « faux-plombiers-31 » existe déjà."
+    expected = "Une enquête nommée «\u00a0faux-plombiers-31\u00a0» existe déjà."
     assert dialog.fields.name_field.problem == expected
     assert announcements == [(dialog.fields.name_field.input, expected)]
     assert dialog.isVisible()
@@ -411,7 +411,10 @@ def test_an_investigation_removed_meanwhile_is_reported_next_to_the_name(
     library.rename("fournisseur-acme", "ailleurs")
     dialog.fields.question_field.input.setText(QUESTION)
     dialog.save_button.click()
-    assert dialog.fields.name_field.problem == "L'enquête « fournisseur-acme » est introuvable."
+    assert (
+        dialog.fields.name_field.problem
+        == "L'enquête «\u00a0fournisseur-acme\u00a0» est introuvable."
+    )
 
 
 def test_an_unreadable_database_is_reported_while_editing(

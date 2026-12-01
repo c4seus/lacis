@@ -31,7 +31,7 @@ from sample_investigation import INVESTIGATION_NAME
 
 WAIT_MILLISECONDS = 10_000
 WITHDRAWAL_TEXT = (
-    "Décision retirée : Jean DUPONT et Jean Pierre DUPONT reviennent parmi les "
+    "Décision retirée\u00a0: Jean DUPONT et Jean Pierre DUPONT reviennent parmi les "
     "homonymes à vérifier. Ctrl+Z pour annuler."
 )
 
@@ -102,7 +102,7 @@ def test_a_decision_is_recorded_and_can_be_undone(
     menu_bar = actions.menu_bar
     assert notified == [
         (
-            "Jean DUPONT et Jean Pierre DUPONT : même personne. Ctrl+Z pour annuler.",
+            "Jean DUPONT et Jean Pierre DUPONT\u00a0: même personne. Ctrl+Z pour annuler.",
             NotificationKind.SUCCESS,
         )
     ]
@@ -125,7 +125,7 @@ def test_a_failed_decision_is_reported_and_not_recorded(
     library.rename(INVESTIGATION_NAME, "ailleurs")
     actions.decide(people, ("Jean", "Jean Pierre"), HomonymDecision.DIFFERENT_PERSON)
     assert notified == [
-        (f"L'enquête « {INVESTIGATION_NAME} » est introuvable.", NotificationKind.ERROR)
+        (f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable.", NotificationKind.ERROR)
     ]
     assert not menu_bar.undo_action.isEnabled()
 
@@ -141,7 +141,7 @@ def test_an_undo_that_fails_is_reported(
     library.rename(INVESTIGATION_NAME, "ailleurs")
     menu_bar.undo_action.trigger()
     assert notified[-1] == (
-        f"L'enquête « {INVESTIGATION_NAME} » est introuvable.",
+        f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable.",
         NotificationKind.ERROR,
     )
 
@@ -233,7 +233,7 @@ def test_an_expansion_runs_in_the_background_and_reports_what_it_found(
     assert notified[0] == ("Extension de ACME PLOMBERIE en cours…", NotificationKind.INFORMATION)
     message, kind = notified[1]
     assert kind is NotificationKind.SUCCESS
-    assert message.startswith("Extension de ACME PLOMBERIE terminée : ")
+    assert message.startswith("Extension de ACME PLOMBERIE terminée\u00a0: ")
     with library.open(INVESTIGATION_NAME) as opened:
         assert len(GraphStore(opened.connection).entities()) > 1
 
@@ -267,7 +267,7 @@ def test_leaving_cancels_the_running_expansions(
 
 def test_messages_name_the_decision_and_the_failure() -> None:
     assert decision_message("Marie", "Marie Claire", HomonymDecision.DIFFERENT_PERSON) == (
-        "Marie et Marie Claire : personnes différentes. Ctrl+Z pour annuler."
+        "Marie et Marie Claire\u00a0: personnes différentes. Ctrl+Z pour annuler."
     )
     assert failure_message(ValueError("Problème")) == "Problème"
     assert failure_message(sqlite3.DatabaseError()) == (
@@ -290,7 +290,7 @@ def test_the_notices_of_a_company_are_refreshed_in_the_background(
     )
     message, kind = notified[1]
     assert kind is NotificationKind.SUCCESS
-    assert message.startswith("Annonces de ACME PLOMBERIE rafraîchies : ")
+    assert message.startswith("Annonces de ACME PLOMBERIE rafraîchies\u00a0: ")
 
 
 def test_nothing_is_refreshed_once_stopped(menu_bar: MainMenuBar) -> None:
@@ -342,7 +342,7 @@ def test_a_cancelled_expansion_is_reported_as_such(
     assert actions.expansions == {}
     assert published[-1] == ()
     assert notified[-1] == (
-        "Extension de ACME PLOMBERIE annulée : rien n'a été ajouté",
+        "Extension de ACME PLOMBERIE annulée\u00a0: rien n'a été ajouté",
         NotificationKind.INFORMATION,
     )
 

@@ -22,11 +22,11 @@ MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>|#~])")
 SOURCE_DESCRIPTIONS = {
     ResponseSource.COMPANY_REGISTER: (
         "l'API Recherche d'entreprises de l'État, qui publie le registre national des "
-        "entreprises : identité, établissements, dirigeants"
+        "entreprises\u00a0: identité, établissements, dirigeants"
     ),
     ResponseSource.BODACC: (
-        "le Bulletin officiel des annonces civiles et commerciales : créations, modifications, "
-        "procédures collectives et radiations"
+        "le Bulletin officiel des annonces civiles et commerciales\u00a0: créations, "
+        "modifications, procédures collectives et radiations"
     ),
 }
 EVIDENCE_ANCHOR = "preuve-"
@@ -38,21 +38,21 @@ APPENDIX_INTRODUCTION = (
 )
 SIGNALS_INTRODUCTION = (
     "Les signaux sont calculés par des règles explicables. Un signal est une piste qui "
-    "mérite un examen, pas une accusation : il ne prouve aucune fraude."
+    "mérite un examen, pas une accusation\u00a0: il ne prouve aucune fraude."
 )
 FINDINGS_INTRODUCTION = (
     "Les constats sont les verdicts posés par l'enquêteur sur les entités, avec leurs raisons."
 )
 NO_RECORDED_EXPANSION = (
-    "Aucune extension n'est enregistrée pour cette enquête : Lacis ne les enregistrait pas "
+    "Aucune extension n'est enregistrée pour cette enquête\u00a0: Lacis ne les enregistrait pas "
     "encore quand elle a été construite."
 )
 PUBLIC_DATA_RESERVE = (
-    "Les données viennent de registres publics et décrivent leur état aux dates de collecte : "
-    "elles ont pu changer depuis."
+    "Les données viennent de registres publics et décrivent leur état aux dates de "
+    "collecte\u00a0: elles ont pu changer depuis."
 )
 SIGNAL_RESERVE = (
-    "Les signaux sont des pistes calculées par des règles : chacun demande un retour aux "
+    "Les signaux sont des pistes calculées par des règles\u00a0: chacun demande un retour aux "
     "sources avant toute conclusion."
 )
 GROWTH_SENTENCE = (
@@ -61,11 +61,11 @@ GROWTH_SENTENCE = (
 )
 NO_VERDICT_SINGULAR = "entité n'a"
 NO_VERDICT_PLURAL = "entités n'ont"
-UNEXPANDED_SINGULAR = "entité n'a pas été étendue : ses autres liens restent inconnus"
-UNEXPANDED_PLURAL = "entités n'ont pas été étendues : leurs autres liens restent inconnus"
+UNEXPANDED_SINGULAR = "entité n'a pas été étendue\u00a0: ses autres liens restent inconnus"
+UNEXPANDED_PLURAL = "entités n'ont pas été étendues\u00a0: leurs autres liens restent inconnus"
 FILTERED_RESERVE = (
-    "Ce rapport ne couvre que la vue filtrée du graphe : les entités masquées par les filtres "
-    "n'y figurent pas."
+    "Ce rapport ne couvre que la vue filtrée du graphe\u00a0: les entités masquées par les "
+    "filtres n'y figurent pas."
 )
 
 
@@ -132,9 +132,9 @@ class MarkdownReport:
             f"{written_moment(investigation.created_at)}."
         )
         return [
-            f"# Rapport d'enquête : {escaped(investigation.name)}",
+            f"# Rapport d'enquête\u00a0: {escaped(investigation.name)}",
             "",
-            f"**Question :** {escaped(investigation.question)}",
+            f"**Question\u00a0:** {escaped(investigation.question)}",
             "",
             f"{produced} {self.coverage()}",
             "",
@@ -146,21 +146,23 @@ class MarkdownReport:
         links = counted(size.links, "lien", "liens")
         if self.content.filtered:
             return (
-                f"Il couvre la vue filtrée du graphe : {entities} sur {size.total_entities}, "
+                f"Il couvre la vue filtrée du graphe\u00a0: {entities} sur {size.total_entities}, "
                 f"et {links} entre elles."
             )
-        return f"Il couvre toute l'enquête : {entities} et {links}."
+        return f"Il couvre toute l'enquête\u00a0: {entities} et {links}."
 
     def summary(self) -> list[str]:
         content = self.content
         verdicts = [
-            f"{verdict.label} : {len(found)}"
+            f"{verdict.label}\u00a0: {len(found)}"
             for verdict in VERDICT_ORDER
             if (found := content.findings_with(verdict))
         ]
         items = []
         if content.shows(ReportSection.FINDINGS):
-            items.append(f"Constats : {', '.join(verdicts)}" if verdicts else "Aucun constat.")
+            items.append(
+                f"Constats\u00a0: {', '.join(verdicts)}" if verdicts else "Aucun constat."
+            )
         if content.shows(ReportSection.SIGNALS):
             items.append(counted(len(content.signals), "signal", "signaux"))
         if content.shows(ReportSection.NOTES):
@@ -240,8 +242,10 @@ class MarkdownReport:
         if not leads:
             return "Toutes les pistes ont été explorées."
         if leads == 1:
-            return "La dernière reste une piste : ses liens n'ont pas été recherchés."
-        return f"Les {leads} autres restent des pistes : leurs liens n'ont pas été recherchés."
+            return "La dernière reste une piste\u00a0: ses liens n'ont pas été recherchés."
+        return (
+            f"Les {leads} autres restent des pistes\u00a0: leurs liens n'ont pas été recherchés."
+        )
 
     def expansion_row(self, expansion: RecordedExpansion) -> str:
         remarks = []
@@ -261,7 +265,7 @@ class MarkdownReport:
         computed_at = self.content.signals_computed_at
         if computed_at is None:
             text = (
-                "Les signaux n'ont pas pu être calculés : le fichier de configuration des "
+                "Les signaux n'ont pas pu être calculés\u00a0: le fichier de configuration des "
                 "signaux n'est pas valide."
             )
         else:
@@ -290,12 +294,12 @@ class MarkdownReport:
         verdict = finding.verdict
         lines = [f"- {entity_heading(finding.entity)}"]
         reason = escaped(verdict.reason.strip()) or "aucune raison donnée"
-        lines.append(f"{SUB_ITEM}Raison : {reason}")
+        lines.append(f"{SUB_ITEM}Raison\u00a0: {reason}")
         if finding.entity.tags:
-            lines.append(f"{SUB_ITEM}Tags : {written_tags(finding.entity.tags)}")
+            lines.append(f"{SUB_ITEM}Tags\u00a0: {written_tags(finding.entity.tags)}")
         lines.append(f"{SUB_ITEM}Verdict posé le {written_moment(verdict.decided_at)}")
         if self.content.shows(ReportSection.EVIDENCE):
-            lines.append(f"{SUB_ITEM}Preuves : {self.references(finding.entity.sources)}")
+            lines.append(f"{SUB_ITEM}Preuves\u00a0: {self.references(finding.entity.sources)}")
         return lines
 
     def signals(self) -> list[str]:
@@ -310,7 +314,7 @@ class MarkdownReport:
         signal = reported.signal
         score = f"{signal.score:.2f}".replace(".", ",")
         lines = [
-            f"### {escaped(signal.title)} : {escaped(reported.subject)}",
+            f"### {escaped(signal.title)}\u00a0: {escaped(reported.subject)}",
             "",
             f"Gravité {signal.severity.label.lower()}, score {score}.",
             "",
@@ -319,9 +323,9 @@ class MarkdownReport:
             lines += [escaped(signal.explanation), ""]
         if reported.entities:
             names = ", ".join(escaped(name) for name in reported.entities)
-            lines += [f"Entités en cause : {names}.", ""]
+            lines += [f"Entités en cause\u00a0: {names}.", ""]
         if self.content.shows(ReportSection.EVIDENCE):
-            lines += [f"Preuves : {self.references(reported.sources)}.", ""]
+            lines += [f"Preuves\u00a0: {self.references(reported.sources)}.", ""]
         return lines
 
     def notes(self) -> list[str]:
@@ -348,14 +352,15 @@ class MarkdownReport:
         items = [PUBLIC_DATA_RESERVE, SIGNAL_RESERVE]
         decisions = content.same_person_decisions
         items.append(
-            "Deux personnes homonymes ne sont jamais fusionnées sans décision de l'enquêteur : "
+            "Deux personnes homonymes ne sont jamais fusionnées sans décision de "
+            f"l'enquêteur\u00a0: "
             f"{counted(decisions, 'rapprochement a été décidé', 'rapprochements ont été décidés')}"
             "."
         )
         if content.failed_requests:
             items.append(
                 f"{counted(content.failed_requests, 'requête a échoué', 'requêtes ont échoué')}"
-                " pendant la collecte : des informations peuvent manquer."
+                " pendant la collecte\u00a0: des informations peuvent manquer."
             )
         if content.size.leads:
             items.append(f"{counted(content.size.leads, UNEXPANDED_SINGULAR, UNEXPANDED_PLURAL)}.")
@@ -364,7 +369,7 @@ class MarkdownReport:
         return ["## Réserves", "", *(f"- {item}" for item in items), ""]
 
     def appendix(self) -> list[str]:
-        lines = ["## Annexe : preuves", "", APPENDIX_INTRODUCTION, ""]
+        lines = ["## Annexe\u00a0: preuves", "", APPENDIX_INTRODUCTION, ""]
         if not self.content.evidence:
             return [*lines, "Aucun fait de ce rapport ne repose sur une réponse des sources.", ""]
         for response in self.content.evidence:

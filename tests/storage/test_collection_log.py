@@ -79,11 +79,11 @@ def test_a_request_refused_by_the_server_is_recorded_with_its_status_and_error(
             SEARCH_ENDPOINT,
             429,
             timedelta(milliseconds=95),
-            error="Trop de requêtes : nouvel essai dans 2 secondes.",
+            error="Trop de requêtes\u00a0: nouvel essai dans 2 secondes.",
         )
     )
     assert entry.request.http_status == 429
-    assert entry.request.error == "Trop de requêtes : nouvel essai dans 2 secondes."
+    assert entry.request.error == "Trop de requêtes\u00a0: nouvel essai dans 2 secondes."
     assert entry.request.response_identifier is None
 
 
