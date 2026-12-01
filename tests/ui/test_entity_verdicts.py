@@ -41,10 +41,13 @@ def stored_verdict(library: InvestigationLibrary) -> EntityVerdict | None:
 def test_a_verdict_is_chosen_in_the_sheet(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     editor = verdict_editor(window)
     editor.choice.setCurrentIndex(editor.choice.findData(Verdict.SUSPECT.value))
+    # WHEN
     editor.reason.setText("Même gérant que DUPONT SERVICES.")
     editor.reason.editingFinished.emit()
+    # THEN
     stored = stored_verdict(library)
     assert stored is not None
     assert (stored.verdict, stored.reason) == (Verdict.SUSPECT, "Même gérant que DUPONT SERVICES.")
@@ -58,8 +61,11 @@ def test_a_verdict_is_chosen_in_the_sheet(
 def test_a_verdict_is_withdrawn_in_the_sheet(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     window.save_verdict(ACME, Verdict.CONFIRMED, "")
+    # WHEN
     verdict_editor(window).choice.setCurrentIndex(0)
+    # THEN
     assert stored_verdict(library) is None
     sheet = window.investigation_page.details_panel.entity_sheet
     assert sheet.verdict_title is not None
@@ -69,14 +75,20 @@ def test_a_verdict_is_withdrawn_in_the_sheet(
 def test_a_verdict_that_cannot_be_saved_is_reported(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
+    # WHEN
     window.save_verdict(ACME, Verdict.SUSPECT, "")
+    # THEN
     assert window.notification_area.notifications[-1].message
 
 
 def test_no_verdict_is_saved_outside_an_investigation(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     window.show_home()
+    # WHEN
     window.save_verdict(ACME, Verdict.SUSPECT, "")
+    # THEN
     assert stored_verdict(library) is None

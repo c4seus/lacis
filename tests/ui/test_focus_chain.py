@@ -42,7 +42,18 @@ def follows(order: list[QWidget], anchor: QWidget, widgets: list[QWidget]) -> bo
     return order[start : start + len(widgets)] == widgets
 
 
-def test_widgets_added_to_a_container_follow_its_anchor(qtbot: QtBot) -> None:
+def test_widgets_added_to_a_container_come_last_in_the_focus_chain(qtbot: QtBot) -> None:
+    # GIVEN
+    _root, first, _container, last, added = container_between_buttons(qtbot)
+    # WHEN
+    order = tab_order(first)
+    # THEN
+    assert order == [first, last, *added]
+
+
+def container_between_buttons(
+    qtbot: QtBot,
+) -> tuple[QWidget, QPushButton, QWidget, QPushButton, list[QPushButton]]:
     root = QWidget()
     qtbot.addWidget(root)
     layout = QVBoxLayout(root)
@@ -57,8 +68,15 @@ def test_widgets_added_to_a_container_follow_its_anchor(qtbot: QtBot) -> None:
     for button in added:
         inner.addWidget(button)
     root.show()
-    assert tab_order(first) == [first, last, *added]
+    return root, first, container, last, added
+
+
+def test_widgets_added_to_a_container_follow_its_anchor(qtbot: QtBot) -> None:
+    # GIVEN
+    _root, first, container, last, added = container_between_buttons(qtbot)
+    # WHEN
     place_after(container, container)
+    # THEN
     assert tab_order(first) == [first, *added, last]
     assert container.focusPolicy() == Qt.FocusPolicy.NoFocus
     assert focusable_descendants(container) == added
@@ -99,9 +117,12 @@ def sheet_widgets(window: MainWindow) -> list[QWidget]:
 
 
 def test_the_rows_of_the_review_column_come_in_their_region(window: MainWindow) -> None:
+    # GIVEN
     page = window.investigation_page
     review_list = page.queue_column.review_list
+    # WHEN
     order = tab_order(window.header_bar.search_field)
+    # THEN
     rows = queue_widgets(window)
     assert review_list.rows[0] in rows
     assert follows(order, review_list, rows)
@@ -109,8 +130,11 @@ def test_the_rows_of_the_review_column_come_in_their_region(window: MainWindow) 
 
 
 def test_the_widgets_of_the_sheet_come_in_the_details_panel(window: MainWindow) -> None:
+    # GIVEN
     sheet = window.investigation_page.details_panel.entity_sheet
+    # WHEN
     order = tab_order(window.header_bar.search_field)
+    # THEN
     widgets = sheet_widgets(window)
     assert sheet.expand_button in widgets
     assert follows(order, sheet, widgets)
@@ -118,18 +142,24 @@ def test_the_widgets_of_the_sheet_come_in_the_details_panel(window: MainWindow) 
 
 
 def test_the_breadcrumb_comes_before_the_search_field(window: MainWindow) -> None:
+    # GIVEN
     links = window.header_bar.breadcrumb.links
+    # WHEN
     order = tab_order(window.header_bar.search_field)
+    # THEN
     assert order[-len(links) :] == links
 
 
 def test_the_order_holds_after_the_investigation_is_read_again(
     qtbot: QtBot, window: MainWindow
 ) -> None:
+    # GIVEN
     page = window.investigation_page
+    # WHEN
     window.refresh_overview()
     window.header_bar.breadcrumb.set_trail(("Enquêtes", INVESTIGATION_NAME))
     qtbot.waitUntil(window.header_bar.breadcrumb.links[-1].isVisible)
+    # THEN
     assert page.queue_column.review_list.rows[0].isVisible()
     assert page.details_panel.entity_sheet.expand_button.isVisible()
     order = tab_order(window.header_bar.search_field)

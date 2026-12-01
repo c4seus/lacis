@@ -60,14 +60,19 @@ def shown_labels(tab: EntitiesTab) -> list[str]:
 
 
 def test_the_entities_are_sorted_by_score_by_default(tab: EntitiesTab) -> None:
-    assert shown_labels(tab)[:3] == ["DUPONT SERVICES", "Jean DUPONT", "ACME PLOMBERIE"]
-    assert set(shown_labels(tab)[3:]) == {"12 RUE DES LILAS", "DUPONT INVEST LTD"}
+    # WHEN
+    labels = shown_labels(tab)
+    # THEN
+    assert labels[:3] == ["DUPONT SERVICES", "Jean DUPONT", "ACME PLOMBERIE"]
+    assert set(labels[3:]) == {"12 RUE DES LILAS", "DUPONT INVEST LTD"}
     assert tab.sort_box.currentText() == "Score"
     assert tab.summary_label.text() == "5 entités · 3 signalées"
 
 
-def test_the_entities_are_sorted_by_name_kind_and_status(tab: EntitiesTab) -> None:
+def test_the_entities_are_sorted_by_name(tab: EntitiesTab) -> None:
+    # WHEN
     tab.sort_box.setCurrentText("Nom")
+    # THEN
     assert shown_labels(tab) == [
         "12 RUE DES LILAS",
         "ACME PLOMBERIE",
@@ -75,78 +80,180 @@ def test_the_entities_are_sorted_by_name_kind_and_status(tab: EntitiesTab) -> No
         "DUPONT SERVICES",
         "Jean DUPONT",
     ]
+
+
+def shown_column(tab: EntitiesTab, column: EntityColumn) -> list[str]:
+    return [tab.proxy.index(row, column).data() for row in range(tab.proxy.rowCount())]
+
+
+def test_the_entities_are_sorted_by_kind(tab: EntitiesTab) -> None:
+    # WHEN
     tab.sort_box.setCurrentText("Type")
-    kinds = [tab.proxy.index(row, EntityColumn.KIND).data() for row in range(tab.proxy.rowCount())]
+    # THEN
+    kinds = shown_column(tab, EntityColumn.KIND)
     assert kinds == sorted(kinds, key=str.casefold)
+
+
+def test_the_entities_are_sorted_by_status(tab: EntitiesTab) -> None:
+    # WHEN
     tab.sort_box.setCurrentText("État")
-    statuses = [
-        tab.proxy.index(row, EntityColumn.STATUS).data() for row in range(tab.proxy.rowCount())
-    ]
-    assert statuses == ["Active", "Étranger", "Fermée", "", ""]
+    # THEN
+    assert shown_column(tab, EntityColumn.STATUS) == ["Active", "Étranger", "Fermée", "", ""]
 
 
 def test_sorting_from_the_header_follows_in_the_sort_choice(tab: EntitiesTab) -> None:
+    # WHEN
     tab.table.sortByColumn(EntityColumn.NAME, Qt.SortOrder.DescendingOrder)
+    # THEN
     assert tab.sort_box.currentText() == "Nom"
     assert shown_labels(tab)[0] == "Jean DUPONT"
+
+
+def test_sorting_by_a_column_without_sort_choice_keeps_the_last_choice(
+    tab: EntitiesTab,
+) -> None:
+    # GIVEN
+    tab.table.sortByColumn(EntityColumn.NAME, Qt.SortOrder.DescendingOrder)
+    # WHEN
     tab.table.sortByColumn(EntityColumn.LINKS, Qt.SortOrder.DescendingOrder)
+    # THEN
     assert tab.sort_box.currentText() == "Nom"
     assert shown_labels(tab)[0] == "ACME PLOMBERIE"
 
 
-def test_the_entities_are_filtered_to_the_flagged_ones_and_by_name(tab: EntitiesTab) -> None:
-    tab.flagged_box.setChecked(True)
-    assert sorted(shown_labels(tab)) == ["ACME PLOMBERIE", "DUPONT SERVICES", "Jean DUPONT"]
-    tab.filter_field.setText(" dupont ")
-    assert sorted(shown_labels(tab)) == ["DUPONT SERVICES", "Jean DUPONT"]
-    tab.flagged_box.setChecked(False)
-    assert sorted(shown_labels(tab)) == ["DUPONT INVEST LTD", "DUPONT SERVICES", "Jean DUPONT"]
-    tab.filter_field.clear()
-    assert len(shown_labels(tab)) == 5
+@pytest.mark.parametrize(
+    ("flagged", "text", "expected"),
+    [
+        (True, "", ["ACME PLOMBERIE", "DUPONT SERVICES", "Jean DUPONT"]),
+        (True, " dupont ", ["DUPONT SERVICES", "Jean DUPONT"]),
+        (False, " dupont ", ["DUPONT INVEST LTD", "DUPONT SERVICES", "Jean DUPONT"]),
+        (
+            False,
+            "",
+            [
+                "12 RUE DES LILAS",
+                "ACME PLOMBERIE",
+                "DUPONT INVEST LTD",
+                "DUPONT SERVICES",
+                "Jean DUPONT",
+            ],
+        ),
+    ],
+    ids=["flagged", "flagged by name", "by name", "all"],
+)
+def test_the_entities_are_filtered_to_the_flagged_ones_and_by_name(
+    tab: EntitiesTab, flagged: bool, text: str, expected: list[str]
+) -> None:
+    # WHEN
+    tab.flagged_box.setChecked(flagged)
+    tab.filter_field.setText(text)
+    # THEN
+    assert sorted(shown_labels(tab)) == expected
 
 
 def test_choosing_a_row_chooses_its_entity(qtbot: QtBot, tab: EntitiesTab) -> None:
+    # WHEN
     with qtbot.waitSignal(tab.entity_chosen) as chosen:
         tab.table.selectRow(2)
+    # THEN
     assert chosen.args == ["company:2"]
+
+
+def test_moving_down_the_rows_chooses_the_next_entity(qtbot: QtBot, tab: EntitiesTab) -> None:
+    # GIVEN
+    tab.table.selectRow(2)
     tab.table.setFocus()
+    # WHEN
     with qtbot.waitSignal(tab.entity_chosen) as chosen:
         QTest.keyClick(tab.table, Qt.Key.Key_Down)
+    # THEN
     assert chosen.args[0] in {"address:1", "foreign_company:1"}
 
 
 def test_a_selection_made_elsewhere_is_marked_without_being_chosen_again(
     qtbot: QtBot, tab: EntitiesTab
 ) -> None:
+    # WHEN
     with qtbot.assertNotEmitted(tab.entity_chosen):
         tab.mark_selected("person:1")
+    # THEN
     assert tab.selected_identifier() == "person:1"
     assert tab.table.selectionModel().selectedRows()[0].data() == "Jean DUPONT"
+
+
+def test_new_rows_keep_the_selection_without_choosing_it_again(
+    qtbot: QtBot, tab: EntitiesTab
+) -> None:
+    # GIVEN
+    tab.mark_selected("person:1")
+    # WHEN
     with qtbot.assertNotEmitted(tab.entity_chosen):
         tab.show_rows(ROWS)
+    # THEN
     assert tab.selected_identifier() == "person:1"
+
+
+def test_marking_an_entity_missing_from_the_table_clears_the_selection(tab: EntitiesTab) -> None:
+    # GIVEN
+    tab.mark_selected("person:1")
+    # WHEN
     tab.mark_selected("person:404")
+    # THEN
     assert tab.table.selectionModel().selectedRows() == []
+
+
+def test_marking_no_entity_clears_the_selection(tab: EntitiesTab) -> None:
+    # GIVEN
+    tab.mark_selected("person:1")
+    # WHEN
     tab.mark_selected(None)
+    # THEN
     assert tab.selected_identifier() is None
-    tab.choose_current(QModelIndex(), QModelIndex())
 
 
-def test_the_table_speaks_its_cells_and_is_reached_with_the_keyboard(tab: EntitiesTab) -> None:
-    assert tab.table.accessibleName() == "Entités de l'enquête"
-    assert tab.filter_field.accessibleName() == "Filtrer les entités par nom"
-    assert tab.flagged_box.accessibleName() == "N'afficher que les entités signalées"
-    assert tab.sort_box.accessibleName() == "Trier les entités par"
+def test_an_invalid_current_row_chooses_nothing(qtbot: QtBot, tab: EntitiesTab) -> None:
+    # WHEN
+    with qtbot.assertNotEmitted(tab.entity_chosen):
+        tab.choose_current(QModelIndex(), QModelIndex())
+    # THEN
+    assert tab.selected_identifier() is None
+
+
+def test_the_controls_of_the_table_are_named(tab: EntitiesTab) -> None:
+    # WHEN
+    names = [
+        widget.accessibleName()
+        for widget in (tab.table, tab.filter_field, tab.flagged_box, tab.sort_box)
+    ]
+    # THEN
+    assert names == [
+        "Entités de l'enquête",
+        "Filtrer les entités par nom",
+        "N'afficher que les entités signalées",
+        "Trier les entités par",
+    ]
+
+
+def test_the_table_is_reached_with_the_keyboard(tab: EntitiesTab) -> None:
+    # WHEN
+    following = tab.filter_field.nextInFocusChain()
+    # THEN
+    assert following is tab.sort_box
     assert not tab.table.tabKeyNavigation()
-    assert tab.table.isColumnHidden(EntityColumn.KIND)
-    assert tab.filter_field.nextInFocusChain() is tab.sort_box
+
+
+def test_the_cells_speak_their_content(tab: EntitiesTab) -> None:
+    # GIVEN
     model = tab.model
-    dupont = model.index(0, EntityColumn.NAME)
     spoken = Qt.ItemDataRole.AccessibleTextRole
+    # WHEN
+    dupont = model.index(0, EntityColumn.NAME)
+    # THEN
     assert dupont.data(spoken) == "DUPONT SERVICES, Entreprise"
     assert isinstance(dupont.data(Qt.ItemDataRole.DecorationRole), QIcon)
     assert dupont.data(IDENTIFIER_ROLE) == "company:1"
     assert dupont.data(TONE_ROLE) is None
+    assert dupont.data(Qt.ItemDataRole.EditRole) is None
     assert model.index(0, EntityColumn.STATUS).data(TONE_ROLE) == "closed"
     assert model.index(0, EntityColumn.SCORE).data() == "0,85 · forte"
     assert model.index(0, EntityColumn.SCORE).data(TONE_ROLE) == "high"
@@ -159,29 +266,54 @@ def test_the_table_speaks_its_cells_and_is_reached_with_the_keyboard(tab: Entiti
     assert model.index(2, EntityColumn.STATUS).data(spoken) == "sans état"
     assert model.index(2, EntityColumn.KIND).data(spoken) == "Personne"
     assert model.index(3, EntityColumn.LINKS).data(SORT_ROLE) == 4.0
-    assert model.index(0, EntityColumn.NAME).data(Qt.ItemDataRole.EditRole) is None
+
+
+def test_the_table_is_flat_and_names_its_columns(tab: EntitiesTab) -> None:
+    # GIVEN
+    model = tab.model
+    # WHEN
+    headers = [model.headerData(column, Qt.Orientation.Horizontal) for column in EntityColumn]
+    # THEN
+    assert headers == ["Entité", "Type", "État", "Score", "Liens", "Note", "Verdict"]
+    assert tab.table.isColumnHidden(EntityColumn.KIND)
+    assert model.headerData(0, Qt.Orientation.Vertical) is None
     assert model.data(QModelIndex()) is None
+    dupont = model.index(0, EntityColumn.NAME)
     assert model.rowCount(dupont) == 0
     assert model.columnCount(dupont) == 0
-    assert [model.headerData(column, Qt.Orientation.Horizontal) for column in EntityColumn] == [
-        "Entité",
-        "Type",
-        "État",
-        "Score",
-        "Liens",
-        "Note",
-        "Verdict",
-    ]
-    assert model.headerData(0, Qt.Orientation.Vertical) is None
 
 
-def test_the_badges_are_painted_in_both_themes(
-    tab: EntitiesTab, icon_factory: IconFactory
-) -> None:
-    tab.table.grab()
+def test_the_badges_are_painted(tab: EntitiesTab) -> None:
+    # WHEN
+    image = tab.table.grab()
+    # THEN
+    assert not image.isNull()
+
+
+def test_an_unknown_tone_gets_a_neutral_badge(icon_factory: IconFactory) -> None:
+    # GIVEN
     colours = icon_factory.colours_provider()
-    assert badge_colours(colours, "unknown") == (None, colours.strong_border, colours.muted_text)
-    assert badge_colours(colours, "information")[2] == colours.information
-    assert tab.model.kind_icons.icon(EntityKind.PERSON) is tab.model.kind_icons.icon(
-        EntityKind.PERSON
-    )
+    # WHEN
+    found = badge_colours(colours, "unknown")
+    # THEN
+    assert found == (None, colours.strong_border, colours.muted_text)
+
+
+def test_an_information_badge_is_written_in_the_information_colour(
+    icon_factory: IconFactory,
+) -> None:
+    # GIVEN
+    colours = icon_factory.colours_provider()
+    # WHEN
+    _, _, text = badge_colours(colours, "information")
+    # THEN
+    assert text == colours.information
+
+
+def test_the_icon_of_a_kind_is_made_once(tab: EntitiesTab) -> None:
+    # GIVEN
+    kind_icons = tab.model.kind_icons
+    # WHEN
+    first, second = (kind_icons.icon(EntityKind.PERSON) for _ in range(2))
+    # THEN
+    assert first is second

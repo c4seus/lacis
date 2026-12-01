@@ -48,10 +48,13 @@ def stored_tags(library: InvestigationLibrary, identifier: str) -> tuple[Tag, ..
 def test_a_tag_is_added_without_rebuilding_the_sheet(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     editor = tag_editor(window)
     editor.field.setFocus()
     editor.field.setText("  Client ")
+    # WHEN
     editor.field.returnPressed.emit()
+    # THEN
     assert stored_tags(library, ACME) == (Tag("client", "Client"),)
     assert tag_editor(window) is editor
     assert editor.field.hasFocus()
@@ -62,21 +65,35 @@ def test_a_tag_is_added_without_rebuilding_the_sheet(
     assert sheet.known_tags == (Tag("client", "Client"),)
 
 
-def test_a_tag_used_elsewhere_is_proposed_and_keeps_its_spelling(
+def test_a_tag_used_elsewhere_is_proposed(window: MainWindow) -> None:
+    # GIVEN
+    window.add_tag(ACME, "réseau Dupont")
+    # WHEN
+    window.investigation_page.show_entity(DUPONT, "")
+    # THEN
+    assert tag_editor(window).completions.stringList() == ["réseau Dupont"]
+
+
+def test_a_tag_used_elsewhere_keeps_its_spelling(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     window.add_tag(ACME, "réseau Dupont")
     window.investigation_page.show_entity(DUPONT, "")
     editor = tag_editor(window)
-    assert editor.completions.stringList() == ["réseau Dupont"]
+    # WHEN
     window.add_tag(DUPONT, "RÉSEAU  DUPONT")
+    # THEN
     assert stored_tags(library, DUPONT) == (Tag("réseau dupont", "réseau Dupont"),)
     assert editor.completions.stringList() == []
 
 
 def test_a_tag_is_removed_from_its_chip(window: MainWindow, library: InvestigationLibrary) -> None:
+    # GIVEN
     window.add_tag(ACME, "client")
+    # WHEN
     tag_editor(window).buttons[0].click()
+    # THEN
     assert stored_tags(library, ACME) == ()
     assert tag_editor(window).buttons == []
     assert window.investigation_page.details_panel.entity_sheet.known_tags == ()
@@ -85,14 +102,20 @@ def test_a_tag_is_removed_from_its_chip(window: MainWindow, library: Investigati
 def test_a_tag_that_cannot_be_saved_is_reported(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
+    # WHEN
     window.add_tag(ACME, "client")
+    # THEN
     assert window.notification_area.notifications[-1].message
 
 
 def test_no_tag_is_saved_outside_an_investigation(
     window: MainWindow, library: InvestigationLibrary
 ) -> None:
+    # GIVEN
     window.show_home()
+    # WHEN
     window.add_tag(ACME, "client")
+    # THEN
     assert stored_tags(library, ACME) == ()
