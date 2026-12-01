@@ -1,6 +1,5 @@
 import sqlite3
 from datetime import date
-from pathlib import Path
 
 import pytest
 
@@ -10,6 +9,7 @@ from lacis.signals.configuration import SignalConfigurationError
 from lacis.signals.engine import SignalEngine
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.investigations import InvestigationLibrary
+from sample_investigation import INVESTIGATION_NAME
 
 BURST_DATES = (date(2025, 1, 10), date(2025, 2, 1), date(2025, 3, 15))
 
@@ -71,15 +71,15 @@ def test_an_overview_without_engine_has_no_signal_count(
     assert overview.signal_problem == "Réglages invalides."
 
 
-def test_an_overview_is_read_from_an_investigation_of_the_library(tmp_path: Path) -> None:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create("faux-plombiers-31", "Qui se cache derrière les plombiers ?")
-    assert read_overview(library, "faux-plombiers-31").signals == 0
+def test_an_overview_is_read_from_an_investigation_of_the_library(
+    library: InvestigationLibrary,
+) -> None:
+    assert read_overview(library, INVESTIGATION_NAME).signals == 0
 
     def refused() -> SignalEngine:
         raise SignalConfigurationError("Le fichier signals.toml n'est pas valide.")
 
-    overview = read_overview(library, "faux-plombiers-31", refused)
+    overview = read_overview(library, INVESTIGATION_NAME, refused)
     assert overview.signals is None
     assert overview.signal_problem == "Le fichier signals.toml n'est pas valide."
 

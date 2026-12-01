@@ -38,16 +38,9 @@ from lacis.storage.graph_store import GraphStore
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.positions import Position, PositionStore
 from large_investigation import large_investigation
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 SIGNAL_TIMEOUT_MILLISECONDS = 10_000
-
-
-@pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "Qui se cache derrière les plombiers ?")
-    return library
 
 
 @pytest.fixture

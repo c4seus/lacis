@@ -18,6 +18,7 @@ from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.locations import CONFIGURATION_DIRECTORY_VARIABLE, DATA_DIRECTORY_VARIABLE
 from lacis.storage.responses import ResponseStore
 from lacis.ui.accessibility import AccessibleInterfaces
+from sample_investigation import INVESTIGATION_NAME, QUESTION
 from theme_cleanup import stop_following_the_system
 
 OFFSCREEN_SCREEN_CONFIGURATION = Path(__file__).with_name("offscreen-screen.json")
@@ -127,10 +128,17 @@ def icon_factory(theme_controller: ThemeController) -> IconFactory:
 
 
 @pytest.fixture
+def library(tmp_path: Path) -> InvestigationLibrary:
+    library = InvestigationLibrary(tmp_path / "investigations")
+    library.create(INVESTIGATION_NAME, QUESTION)
+    return library
+
+
+@pytest.fixture
 def investigation_connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     library = InvestigationLibrary(tmp_path)
-    library.create("faux-plombiers-31", "")
-    with library.open("faux-plombiers-31") as opened:
+    library.create(INVESTIGATION_NAME, "")
+    with library.open(INVESTIGATION_NAME) as opened:
         yield opened.connection
 
 

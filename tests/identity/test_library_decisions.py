@@ -1,6 +1,5 @@
 import sqlite3
 import threading
-from pathlib import Path
 
 import pytest
 
@@ -10,15 +9,7 @@ from lacis.storage.entities import LinkKind
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionNotFoundError
 from lacis.storage.investigations import DATABASE_FILE_NAME, InvestigationLibrary
-
-INVESTIGATION_NAME = "faux-plombiers-31"
-
-
-@pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
-    return library
+from sample_investigation import INVESTIGATION_NAME
 
 
 @pytest.fixture

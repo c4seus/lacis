@@ -2,7 +2,6 @@ import math
 import sqlite3
 from datetime import UTC, date, datetime
 from itertools import pairwise
-from pathlib import Path
 
 import pytest
 
@@ -25,6 +24,7 @@ from lacis.signals.store import SignalReport
 from lacis.storage.entities import EntityKind
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.positions import Position, PositionStore
+from sample_investigation import INVESTIGATION_NAME
 
 
 @pytest.fixture
@@ -325,14 +325,14 @@ def test_entities_do_not_jump_after_an_expansion(
     assert math.dist(after[newcomer], jean) < 3 * IDEAL_DISTANCE
 
 
-def test_laying_out_lets_other_connections_write_meanwhile(tmp_path: Path) -> None:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create("faux-plombiers-31", "")
-    with library.open("faux-plombiers-31") as layout_side:
+def test_laying_out_lets_other_connections_write_meanwhile(
+    library: InvestigationLibrary,
+) -> None:
+    with library.open(INVESTIGATION_NAME) as layout_side:
         plumbers_scenario(InvestigationBuilder(layout_side.connection))
 
         def write_elsewhere() -> None:
-            with library.open("faux-plombiers-31") as other_side:
+            with library.open(INVESTIGATION_NAME) as other_side:
                 InvestigationBuilder(other_side.connection).address(
                     "3 RUE DU PORT 31000 TOULOUSE", postcode="31000"
                 )

@@ -24,8 +24,7 @@ from lacis.storage.investigations import (
     question_problem,
 )
 from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
-
-QUESTION = "Qui se cache derrière les plombiers du 12 rue des Lilas ?"
+from sample_investigation import QUESTION
 
 
 @pytest.fixture
