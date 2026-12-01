@@ -71,7 +71,9 @@ def test_without_decision_each_spelling_is_its_own_person(
     graph_store: GraphStore,
     decision_store: HomonymDecisionStore,
 ) -> None:
+    # WHEN
     identities = PersonIdentities(graph_store, decision_store)
+    # THEN
     assert not identities.same_person(JEAN, JEAN_PIERRE)
     assert identities.group_of(JEAN) == {JEAN}
     assert identities.directed_companies(JEAN) == {DUPONT_SERVICES}
@@ -82,23 +84,35 @@ def test_confirming_the_homonyms_of_the_scenario_gives_both_companies_one_direct
     graph_store: GraphStore,
     decision_store: HomonymDecisionStore,
 ) -> None:
+    # GIVEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
+    # WHEN
     identities = PersonIdentities(graph_store, decision_store)
+    # THEN
     assert identities.same_person(JEAN_PIERRE, JEAN)
     assert identities.group_of(JEAN_PIERRE) == {JEAN, JEAN_PIERRE}
     assert identities.directed_companies(JEAN) == {DUPONT_SERVICES, ACME}
 
 
-def test_probable_matches_count_only_when_a_rule_asks_for_them(
-    plumbers_expanded: GraphExpander,
-    graph_store: GraphStore,
-    decision_store: HomonymDecisionStore,
+@pytest.mark.usefixtures("plumbers_expanded")
+def test_probable_matches_do_not_count_by_default(
+    graph_store: GraphStore, decision_store: HomonymDecisionStore
 ) -> None:
-    without_probable = PersonIdentities(graph_store, decision_store)
-    assert without_probable.directed_companies(JEAN) == {DUPONT_SERVICES}
-    with_probable = PersonIdentities(graph_store, decision_store, include_probable=True)
-    assert with_probable.same_person(JEAN, JEAN_PIERRE)
-    assert with_probable.directed_companies(JEAN) == {DUPONT_SERVICES, ACME}
+    # WHEN
+    identities = PersonIdentities(graph_store, decision_store)
+    # THEN
+    assert identities.directed_companies(JEAN) == {DUPONT_SERVICES}
+
+
+@pytest.mark.usefixtures("plumbers_expanded")
+def test_probable_matches_count_when_a_rule_asks_for_them(
+    graph_store: GraphStore, decision_store: HomonymDecisionStore
+) -> None:
+    # WHEN
+    identities = PersonIdentities(graph_store, decision_store, include_probable=True)
+    # THEN
+    assert identities.same_person(JEAN, JEAN_PIERRE)
+    assert identities.directed_companies(JEAN) == {DUPONT_SERVICES, ACME}
 
 
 def test_a_rejected_match_is_never_one_person_even_when_probable_ones_are_asked_for(
@@ -106,8 +120,11 @@ def test_a_rejected_match_is_never_one_person_even_when_probable_ones_are_asked_
     graph_store: GraphStore,
     decision_store: HomonymDecisionStore,
 ) -> None:
+    # GIVEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.DIFFERENT_PERSON)
+    # WHEN
     identities = PersonIdentities(graph_store, decision_store, include_probable=True)
+    # THEN
     assert not identities.same_person(JEAN, JEAN_PIERRE)
     assert identities.directed_companies(JEAN) == {DUPONT_SERVICES}
 
@@ -118,6 +135,7 @@ def test_weak_matches_are_never_taken_as_one_person(
     decision_store: HomonymDecisionStore,
     response_store: ResponseStore,
 ) -> None:
+    # GIVEN
     plumbers_expanded.expand_person(JEAN)
     unknown_birth = person_identifier("DUPONT", "Jean", None, "222222222")
     attributes: Attributes = {"last_name": "DUPONT", "first_names": "Jean"}
@@ -125,7 +143,9 @@ def test_weak_matches_are_never_taken_as_one_person(
         CollectedEntity(unknown_birth, "Jean DUPONT", attributes),
         response_store.summaries()[0],
     )
+    # WHEN
     identities = PersonIdentities(graph_store, decision_store, include_probable=True)
+    # THEN
     assert identities.same_person(JEAN, JEAN_MARC)
     assert not identities.same_person(JEAN, unknown_birth)
 
@@ -135,11 +155,14 @@ def test_confirmed_people_form_one_group_across_several_decisions(
     graph_store: GraphStore,
     decision_store: HomonymDecisionStore,
 ) -> None:
+    # GIVEN
     plumbers_expanded.expand_person(JEAN)
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
     decision_store.record(JEAN_MARC, JEAN, HomonymDecision.SAME_PERSON)
     decision_store.record(JEAN_MARC, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
+    # WHEN
     identities = PersonIdentities(graph_store, decision_store)
+    # THEN
     assert identities.group_of(JEAN_MARC) == {JEAN, JEAN_PIERRE, JEAN_MARC}
     assert identities.same_person(JEAN_PIERRE, JEAN_MARC)
     assert identities.directed_companies(JEAN_PIERRE) == {
