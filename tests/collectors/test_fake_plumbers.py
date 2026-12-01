@@ -55,35 +55,62 @@ def identifiers_in(value: object) -> Iterator[str]:
             yield from identifiers_in(json.loads(value))
 
 
-def test_the_luhn_check_recognises_valid_and_invalid_numbers() -> None:
-    assert passes_luhn_check("123456782")
-    assert passes_luhn_check("12345678200002")
-    assert not passes_luhn_check("123456789")
-    assert not passes_luhn_check("12345678200007")
+@pytest.mark.parametrize(
+    ("number", "valid"),
+    [
+        ("123456782", True),
+        ("12345678200002", True),
+        ("123456789", False),
+        ("12345678200007", False),
+    ],
+)
+def test_the_luhn_check_recognises_valid_and_invalid_numbers(number: str, valid: bool) -> None:
+    # WHEN
+    passes = passes_luhn_check(number)
+    # THEN
+    assert passes is valid
 
 
 def test_every_siren_and_siret_of_the_scenario_fails_the_luhn_check(
     client: httpx.Client,
 ) -> None:
+    # GIVEN
     records: list[object] = []
+    # WHEN
     for siren in ALL_SIRENS:
         records.extend(search(client, q=siren))
         records.extend(notices_of(client, siren))
+    # THEN
     identifiers = set(identifiers_in(records))
     assert set(ALL_SIRENS) <= identifiers
     assert "11111111100015" in identifiers
     assert [identifier for identifier in identifiers if passes_luhn_check(identifier)] == []
 
 
-def test_every_company_answers_with_the_structure_of_the_real_api(client: httpx.Client) -> None:
-    for siren in ALL_SIRENS:
-        [result] = search(client, q=siren)
-        assert set(result) == COMPANY_KEYS
-        assert all(set(record) == NOTICE_KEYS for record in notices_of(client, siren))
+@pytest.mark.parametrize("siren", ALL_SIRENS)
+def test_every_company_answers_with_the_structure_of_the_real_api(
+    client: httpx.Client, siren: str
+) -> None:
+    # WHEN
+    [result] = search(client, q=siren)
+    # THEN
+    assert set(result) == COMPANY_KEYS
+
+
+@pytest.mark.parametrize("siren", ALL_SIRENS)
+def test_every_notice_answers_with_the_structure_of_the_real_api(
+    client: httpx.Client, siren: str
+) -> None:
+    # WHEN
+    records = notices_of(client, siren)
+    # THEN
+    assert all(set(record) == NOTICE_KEYS for record in records)
 
 
 def test_the_shared_address_gathers_both_plumbers(client: httpx.Client) -> None:
+    # WHEN
     results = search(client, q="12 rue des lilas toulouse")
+    # THEN
     assert names(results) == ["ACME PLOMBERIE", "DUPONT SERVICES"]
     assert [result["etat_administratif"] for result in results] == ["A", "C"]
 
@@ -91,44 +118,64 @@ def test_the_shared_address_gathers_both_plumbers(client: httpx.Client) -> None:
 def test_the_hidden_company_at_the_shared_address_shows_its_city_only(
     client: httpx.Client,
 ) -> None:
+    # WHEN
     [hidden] = search(client, q="999999999")
+    # THEN
     assert hidden["siege"]["adresse"] == "31000 TOULOUSE"
-    assert names(search(client, q="toulouse")) == [
-        "ACME PLOMBERIE",
-        "DUPONT SERVICES",
-        "[NON-DIFFUSIBLE]",
-    ]
 
 
-def test_the_same_street_in_another_city_is_another_address(client: httpx.Client) -> None:
-    assert names(search(client, q="rue des lilas")) == [
-        "ACME PLOMBERIE",
-        "DUPONT SERVICES",
-        "LILAS BOULANGERIE",
-    ]
-    assert names(search(client, q="rue des lilas lyon")) == ["LILAS BOULANGERIE"]
+def test_a_search_by_city_also_finds_the_hidden_company(client: httpx.Client) -> None:
+    # WHEN
+    found = names(search(client, q="toulouse"))
+    # THEN
+    assert found == ["ACME PLOMBERIE", "DUPONT SERVICES", "[NON-DIFFUSIBLE]"]
+
+
+@pytest.mark.parametrize(
+    ("query", "expected"),
+    [
+        ("rue des lilas", ["ACME PLOMBERIE", "DUPONT SERVICES", "LILAS BOULANGERIE"]),
+        ("rue des lilas lyon", ["LILAS BOULANGERIE"]),
+    ],
+)
+def test_the_same_street_in_another_city_is_another_address(
+    client: httpx.Client, query: str, expected: list[str]
+) -> None:
+    # WHEN
+    found = names(search(client, q=query))
+    # THEN
+    assert found == expected
 
 
 def test_a_search_for_plumbers_in_toulouse_finds_acme(client: httpx.Client) -> None:
-    assert names(search(client, q="plomberie toulouse")) == ["ACME PLOMBERIE"]
+    # WHEN
+    found = names(search(client, q="plomberie toulouse"))
+    # THEN
+    assert found == ["ACME PLOMBERIE"]
 
 
-def test_jean_dupont_and_his_namesakes_direct_several_companies(client: httpx.Client) -> None:
-    assert names(search(client, nom_personne="dupont", prenoms_personne="jean")) == [
-        "ACME PLOMBERIE",
-        "DUPONT SERVICES",
-        "HOLDING DUPONT",
-        "DUPONT RENOVATION",
-    ]
-    assert names(search(client, nom_personne="dupont", prenoms_personne="marie")) == [
-        "AUTRE SOCIETE"
-    ]
+@pytest.mark.parametrize(
+    ("first_names", "expected"),
+    [
+        ("jean", ["ACME PLOMBERIE", "DUPONT SERVICES", "HOLDING DUPONT", "DUPONT RENOVATION"]),
+        ("marie", ["AUTRE SOCIETE"]),
+    ],
+)
+def test_jean_dupont_and_his_namesakes_direct_several_companies(
+    client: httpx.Client, first_names: str, expected: list[str]
+) -> None:
+    # WHEN
+    found = names(search(client, nom_personne="dupont", prenoms_personne=first_names))
+    # THEN
+    assert found == expected
 
 
 def test_acme_is_directed_by_a_person_a_holding_a_foreign_company_and_a_hidden_person(
     client: httpx.Client,
 ) -> None:
+    # WHEN
     [acme] = search(client, q="111111111")
+    # THEN
     assert [
         (director.get("nom") or director.get("denomination"), director["qualite"])
         for director in acme["dirigeants"]
@@ -140,32 +187,49 @@ def test_acme_is_directed_by_a_person_a_holding_a_foreign_company_and_a_hidden_p
     ]
     assert acme["dirigeants"][1]["siren"] == "333333333"
     assert acme["dirigeants"][2]["siren"] is None
-    assert names(search(client, nom_personne="leroux")) == []
 
 
-def test_the_notices_tell_the_history_of_each_company(client: httpx.Client) -> None:
-    assert [record["familleavis"] for record in notices_of(client, "111111111")] == [
-        "modification",
-        "dpc",
-        "immatriculation",
-    ]
-    assert [record["familleavis"] for record in notices_of(client, "222222222")] == [
-        "radiation",
-        "collective",
-        "collective",
-    ]
-    assert [record["tribunal"] for record in notices_of(client, "333333333")] == [
+def test_the_hidden_director_of_acme_is_not_found_by_name(client: httpx.Client) -> None:
+    # WHEN
+    found = names(search(client, nom_personne="leroux"))
+    # THEN
+    assert found == []
+
+
+@pytest.mark.parametrize(
+    ("siren", "families"),
+    [
+        ("111111111", ["modification", "dpc", "immatriculation"]),
+        ("222222222", ["radiation", "collective", "collective"]),
+        ("444444444", []),
+    ],
+)
+def test_the_notices_tell_the_history_of_each_company(
+    client: httpx.Client, siren: str, families: list[str]
+) -> None:
+    # WHEN
+    records = notices_of(client, siren)
+    # THEN
+    assert [record["familleavis"] for record in records] == families
+
+
+def test_a_notice_names_the_court_registry_that_published_it(client: httpx.Client) -> None:
+    # WHEN
+    records = notices_of(client, "333333333")
+    # THEN
+    assert [record["tribunal"] for record in records] == [
         "GREFFE DU TRIBUNAL DE COMMERCE DE MARSEILLE"
     ]
-    assert notices_of(client, "444444444") == []
 
 
 def test_the_liquidation_of_dupont_services_is_described_by_its_judgments(
     client: httpx.Client,
 ) -> None:
+    # WHEN
     judgments = [
         json.loads(record["jugement"])["nature"] for record in notices_of(client, "222222222")[1:]
     ]
+    # THEN
     assert judgments == [
         "Jugement de clôture pour insuffisance d'actif",
         "Jugement d'ouverture de liquidation judiciaire",

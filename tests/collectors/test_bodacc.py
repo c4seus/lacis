@@ -161,7 +161,9 @@ def notice_page(records: list[dict[str, Any]], total_count: int | None = None) -
 def test_the_notices_of_a_company_are_fetched_by_its_siren_newest_first(
     bodacc: Bodacc, fake_api: FakeApi
 ) -> None:
+    # WHEN
     company_notices = bodacc.notices_of("111 111 111")
+    # THEN
     assert company_notices.siren == "111111111"
     assert [record["dateparution"] for record in company_notices.records] == [
         "2025-02-03",
@@ -183,8 +185,11 @@ def test_the_notices_of_a_company_are_fetched_by_its_siren_newest_first(
 def test_the_notices_are_fetched_page_by_page(
     bodacc_factory: BodaccFactory, fake_api: FakeApi, response_store: ResponseStore
 ) -> None:
+    # GIVEN
     bodacc = bodacc_factory(notices_per_page=4)
+    # WHEN
     company_notices = bodacc.notices_of("777777777")
+    # THEN
     assert len(company_notices.pages) == 3
     assert len(company_notices.records) == len(EVERY_FAMILY)
     assert company_notices.is_complete
@@ -193,28 +198,36 @@ def test_the_notices_are_fetched_page_by_page(
 
 
 def test_the_number_of_pages_is_capped(bodacc_factory: BodaccFactory) -> None:
+    # GIVEN
     bodacc = bodacc_factory(notices_per_page=4, maximum_pages=2)
+    # WHEN
     company_notices = bodacc.notices_of("777777777")
+    # THEN
     assert len(company_notices.records) == 8
     assert company_notices.total_count == len(EVERY_FAMILY)
     assert not company_notices.is_complete
 
 
 def test_a_company_without_notices_has_an_empty_complete_list(bodacc: Bodacc) -> None:
+    # WHEN
     company_notices = bodacc.notices_of("444444444")
+    # THEN
     assert company_notices.records == ()
     assert company_notices.total_count == 0
     assert company_notices.is_complete
 
 
 def test_an_empty_page_stops_the_fetching(bodacc_factory: BodaccFactory) -> None:
+    # GIVEN
     requests: list[httpx.Request] = []
 
     def answer_with_an_empty_page(request: httpx.Request) -> httpx.Response:
         requests.append(request)
         return httpx.Response(200, content=notice_page([], total_count=5))
 
+    # WHEN
     company_notices = bodacc_factory(answer_with_an_empty_page).notices_of("111111111")
+    # THEN
     assert len(requests) == 1
     assert not company_notices.is_complete
 
@@ -223,18 +236,29 @@ def test_an_empty_page_stops_the_fetching(bodacc_factory: BodaccFactory) -> None
 def test_notices_are_only_fetched_for_a_siren(
     bodacc: Bodacc, fake_api: FakeApi, siren: str
 ) -> None:
+    # WHEN
     with pytest.raises(InvalidQueryError):
         bodacc.notices_of(siren)
+    # THEN
     assert fake_api.requests == []
 
 
-def test_repeated_notices_are_served_from_the_cache_unless_refreshed(
-    bodacc: Bodacc, fake_api: FakeApi
-) -> None:
+def test_repeated_notices_are_served_from_the_cache(bodacc: Bodacc, fake_api: FakeApi) -> None:
+    # GIVEN
     bodacc.notices_of("222222222")
+    # WHEN
     bodacc.notices_of("222222222")
+    # THEN
     assert len(fake_api.requests) == 1
+
+
+def test_refreshed_notices_are_fetched_again(bodacc: Bodacc, fake_api: FakeApi) -> None:
+    # GIVEN
+    bodacc.notices_of("222222222")
+    bodacc.notices_of("222222222")
+    # WHEN
     bodacc.notices_of("222222222", refresh=True)
+    # THEN
     assert len(fake_api.requests) == 2
 
 
@@ -251,9 +275,12 @@ def test_repeated_notices_are_served_from_the_cache_unless_refreshed(
 def test_an_unreadable_page_reaches_the_caller_with_a_french_message(
     bodacc_factory: BodaccFactory, body: bytes
 ) -> None:
+    # GIVEN
     bodacc = bodacc_factory(lambda request: httpx.Response(200, content=body))
+    # WHEN
     with pytest.raises(CollectionError) as failure:
         bodacc.notices_of("111111111")
+    # THEN
     assert str(failure.value) == (
         "La réponse du service BODACC est illisible. Réessayez plus tard."
     )
@@ -264,7 +291,9 @@ def notices_by_identifier(bodacc: Bodacc, siren: str) -> dict[str, BodaccNotice]
 
 
 def test_every_notice_of_the_fake_api_is_placed_in_its_family(bodacc: Bodacc) -> None:
+    # WHEN
     notices = bodacc.notices_of("777777777").notices
+    # THEN
     assert sorted(notice.family for notice in notices) == sorted(
         family for _, family in EVERY_FAMILY.values()
     )
@@ -281,10 +310,12 @@ def family_code_of(notice: BodaccNotice) -> str:
 
 
 def test_every_notice_of_the_fake_plumbers_is_placed_in_its_family(bodacc: Bodacc) -> None:
+    # WHEN
     families = {
         siren: [notice.family for notice in bodacc.notices_of(siren).notices]
         for siren in ("111111111", "222222222", "333333333")
     }
+    # THEN
     assert families == {
         "111111111": [NoticeFamily.AMENDMENT, NoticeFamily.ACCOUNTS, NoticeFamily.REGISTRATION],
         "222222222": [NoticeFamily.REMOVAL, NoticeFamily.INSOLVENCY, NoticeFamily.INSOLVENCY],
@@ -311,11 +342,16 @@ def test_every_notice_of_the_fake_plumbers_is_placed_in_its_family(bodacc: Bodac
 def test_an_unknown_code_is_classified_by_its_label(
     code: str, label: str, family: NoticeFamily
 ) -> None:
-    assert family_of(code, label) is family
+    # WHEN
+    classified = family_of(code, label)
+    # THEN
+    assert classified is family
 
 
 def test_a_notice_gives_its_court_publication_date_and_link(bodacc: Bodacc) -> None:
+    # WHEN
     notice = notices_by_identifier(bodacc, "111111111")["C202400020002"]
+    # THEN
     assert notice.court == COURT
     assert notice.published_on == date(2024, 7, 12)
     assert notice.url.endswith("q.id=id:C202400020002")
@@ -323,7 +359,9 @@ def test_a_notice_gives_its_court_publication_date_and_link(bodacc: Bodacc) -> N
 
 
 def test_an_insolvency_notice_gives_its_judgment_and_its_date(bodacc: Bodacc) -> None:
+    # WHEN
     notices = notices_by_identifier(bodacc, "222222222")
+    # THEN
     closing = notices["A202200030002"]
     assert closing.judgment == "Jugement de clôture pour insuffisance d'actif"
     assert closing.judgment_date == date(2022, 11, 28)
@@ -337,7 +375,9 @@ def test_an_insolvency_notice_gives_its_judgment_and_its_date(bodacc: Bodacc) ->
 
 
 def test_a_notice_outside_proceedings_has_no_judgment(bodacc: Bodacc) -> None:
+    # WHEN
     removal = notices_by_identifier(bodacc, "222222222")["B202300030001"]
+    # THEN
     assert removal.judgment == ""
     assert removal.judgment_date is None
 
@@ -353,11 +393,16 @@ def test_a_notice_outside_proceedings_has_no_judgment(bodacc: Bodacc) -> None:
 def test_a_notice_is_summarised_from_its_family_details(
     bodacc: Bodacc, identifier: str, summary: str
 ) -> None:
-    assert notices_by_identifier(bodacc, "111111111")[identifier].summary.startswith(summary)
+    # WHEN
+    notice = notices_by_identifier(bodacc, "111111111")[identifier]
+    # THEN
+    assert notice.summary.startswith(summary)
 
 
 def test_a_removal_is_summarised_from_its_details(bodacc: Bodacc) -> None:
+    # WHEN
     removal = notices_by_identifier(bodacc, "222222222")["B202300030001"]
+    # THEN
     assert removal.summary == "Radiation du registre du commerce et des sociétés"
 
 
@@ -408,24 +453,34 @@ def raw_notice(family: str, **details: object) -> dict[str, Any]:
 def test_a_notice_without_its_usual_details_is_still_summarised(
     record: dict[str, Any], summary: str
 ) -> None:
-    assert notice_from(record, RESPONSE).summary == summary
+    # WHEN
+    notice = notice_from(record, RESPONSE)
+    # THEN
+    assert notice.summary == summary
 
 
 def test_a_long_summary_is_shortened_on_one_line() -> None:
+    # GIVEN
     record = raw_notice("modification", modificationsgenerales={"descriptif": "mot\n " * 200})
+    # WHEN
     summary = notice_from(record, RESPONSE).summary
+    # THEN
     assert len(summary) == 400
     assert summary.endswith("…")
     assert "\n" not in summary
 
 
 def test_a_notice_without_link_gets_the_link_of_its_bodacc_page() -> None:
-    assert notice_from(raw_notice("divers"), RESPONSE).url == (
+    # WHEN
+    notice = notice_from(raw_notice("divers"), RESPONSE)
+    # THEN
+    assert notice.url == (
         "https://www.bodacc.fr/pages/annonces-commerciales-detail/?q.id=id:A202500990001"
     )
 
 
 def test_the_companies_of_a_notice_are_given_their_role() -> None:
+    # GIVEN
     record = raw_notice(
         "immatriculation",
         registre=["999999999", "999 999 999", "555555555", "555 555 555", "888888888"],
@@ -439,7 +494,10 @@ def test_the_companies_of_a_notice_are_given_their_role() -> None:
             "personne": [{"numeroImmatriculation": {"numeroIdentification": "RCS 666666666"}}]
         },
     )
-    assert notice_from(record, RESPONSE).company_roles == {
+    # WHEN
+    notice = notice_from(record, RESPONSE)
+    # THEN
+    assert notice.company_roles == {
         "999999999": NoticeRole.SUBJECT,
         "555555555": NoticeRole.PREVIOUS_OPERATOR,
         "666666666": NoticeRole.PREVIOUS_OWNER,
@@ -448,20 +506,27 @@ def test_the_companies_of_a_notice_are_given_their_role() -> None:
 
 
 def test_a_notice_without_persons_concerns_its_registered_companies() -> None:
+    # GIVEN
     record = raw_notice("divers", registre="111 111 111")
-    assert notice_from(record, RESPONSE).company_roles == {"111111111": NoticeRole.SUBJECT}
+    # WHEN
+    notice = notice_from(record, RESPONSE)
+    # THEN
+    assert notice.company_roles == {"111111111": NoticeRole.SUBJECT}
 
 
 def test_a_notice_is_saved_in_the_investigation_with_its_companies(
     bodacc: Bodacc, investigation_connection: sqlite3.Connection
 ) -> None:
+    # GIVEN
     notice_store = NoticeStore(investigation_connection)
     company_notices = bodacc.notices_of("111111111")
     GraphStore(investigation_connection).save_entity(
         CollectedEntity("company:111111111", "ACME PLOMBERIE"), company_notices.pages[0].response
     )
+    # WHEN
     for notice in company_notices.notices:
         notice_store.save_notice(notice.collected_notice(), notice.response)
+    # THEN
     notices = notice_store.notices_of_company("company:111111111")
     assert {family: len(items) for family, items in notices.items()} == {
         NoticeFamily.AMENDMENT: 1,
@@ -482,10 +547,13 @@ def test_a_notice_is_saved_in_the_investigation_with_its_companies(
 def test_an_unreadable_notice_reaches_the_caller_with_a_french_message(
     bodacc_factory: BodaccFactory, record: dict[str, Any]
 ) -> None:
+    # GIVEN
     bodacc = bodacc_factory(lambda request: httpx.Response(200, content=notice_page([record])))
     company_notices = bodacc.notices_of("111111111")
+    # WHEN
     with pytest.raises(CollectionError) as failure:
         _ = company_notices.notices
+    # THEN
     assert str(failure.value) == (
         "La réponse du service BODACC est illisible. Réessayez plus tard."
     )
@@ -494,26 +562,35 @@ def test_an_unreadable_notice_reaches_the_caller_with_a_french_message(
 def test_a_transfer_of_the_registered_office_abroad_gives_its_country_and_date(
     bodacc: Bodacc,
 ) -> None:
+    # WHEN
     [notice] = bodacc.notices_of("333333333").notices
+    # THEN
     assert notice.office_transfer == OfficeTransfer(
         "Belgique", date(2025, 9, 1), effective_date_stated=True
     )
 
 
 def test_a_collected_notice_keeps_its_transfer_abroad(bodacc: Bodacc) -> None:
+    # WHEN
     [notice] = bodacc.notices_of("333333333").notices
+    # THEN
     assert notice.collected_notice().office_transfer == OfficeTransfer(
         "Belgique", date(2025, 9, 1), effective_date_stated=True
     )
 
 
-def test_notices_without_transfer_abroad_have_none(bodacc: Bodacc) -> None:
-    for siren in ("111111111", "222222222", "777777777"):
-        assert all(notice.office_transfer is None for notice in bodacc.notices_of(siren).notices)
+@pytest.mark.parametrize("siren", ["111111111", "222222222", "777777777"])
+def test_notices_without_transfer_abroad_have_none(bodacc: Bodacc, siren: str) -> None:
+    # WHEN
+    notices = bodacc.notices_of(siren).notices
+    # THEN
+    assert all(notice.office_transfer is None for notice in notices)
 
 
 def test_only_the_move_to_another_country_is_a_transfer_abroad(bodacc: Bodacc) -> None:
+    # WHEN
     notices = bodacc.notices_of("989898989").notices
+    # THEN
     assert {notice.identifier: notice.office_transfer for notice in notices} == {
         "B202500500001": None,
         "B202500500002": None,
@@ -580,15 +657,20 @@ def transfer_of(field_name: str = "modificationsgenerales", **detail: object) ->
 def test_a_transfer_abroad_is_recognised_in_its_forms(
     detail: dict[str, str], transfer: OfficeTransfer
 ) -> None:
-    assert transfer_of(**detail) == transfer
+    # WHEN
+    recognised = transfer_of(**detail)
+    # THEN
+    assert recognised == transfer
 
 
 def test_a_removal_after_a_transfer_abroad_is_recognised() -> None:
+    # WHEN
     transfer = transfer_of(
         "radiationaurcs",
         radiationPM="Radiation suite au transfert du siège en Allemagne.",
         dateCessationActivitePM="2025-06-30",
     )
+    # THEN
     assert transfer == OfficeTransfer("Allemagne", date(2025, 6, 30), effective_date_stated=True)
 
 
@@ -617,7 +699,10 @@ def test_a_removal_after_a_transfer_abroad_is_recognised() -> None:
 def test_a_domestic_transfer_or_another_change_is_not_a_transfer_abroad(
     detail: dict[str, str],
 ) -> None:
-    assert transfer_of(**detail) is None
+    # WHEN
+    recognised = transfer_of(**detail)
+    # THEN
+    assert recognised is None
 
 
 def transfer_with_persons(descriptif: str, persons: object) -> object:
@@ -639,7 +724,9 @@ def transfer_with_persons(descriptif: str, persons: object) -> object:
 def test_the_country_of_the_registered_office_of_the_persons_counts_for_a_transfer(
     persons: object,
 ) -> None:
+    # WHEN
     transfer = transfer_with_persons("Transfert du siège social.", persons)
+    # THEN
     assert transfer == OfficeTransfer("Belgique", date(2025, 3, 4), effective_date_stated=False)
 
 
@@ -656,33 +743,47 @@ def test_the_country_of_the_registered_office_of_the_persons_counts_for_a_transf
 def test_a_registered_office_stated_in_france_is_not_a_transfer_abroad(
     persons: dict[str, object],
 ) -> None:
+    # WHEN
     transfer = transfer_with_persons(
         "Transfert du siège social au 12 rue d'Italie, 13100 Aix-en-Provence.", persons
     )
+    # THEN
     assert transfer is None
 
 
 def test_the_country_of_another_address_of_the_persons_does_not_count() -> None:
+    # WHEN
     transfer = transfer_with_persons(
         "Transfert du siège social.", {"adresseEtablissementPrincipal": {"pays": "Belgique"}}
     )
+    # THEN
     assert transfer is None
 
 
 def test_a_detail_that_is_not_valid_json_is_read_as_plain_text() -> None:
+    # GIVEN
     record = raw_notice("divers", divers="{texte tronqué")
-    assert notice_from(record, RESPONSE).summary == "Avis initial"
+    # WHEN
+    notice = notice_from(record, RESPONSE)
+    # THEN
+    assert notice.summary == "Avis initial"
 
 
 def test_a_transfer_described_in_a_list_of_texts_is_recognised() -> None:
+    # WHEN
     transfer = transfer_of(descriptif=["", "Transfert du siège social en Italie."])
+    # THEN
     assert transfer == OfficeTransfer("Italie", date(2025, 3, 4), effective_date_stated=False)
 
 
 def test_a_stored_page_gives_back_the_record_of_a_notice() -> None:
+    # GIVEN
     record = raw_notice("modification")
     body = notice_page([{"id": "A202500990002"}, record]).decode()
-    assert notice_record_in(body, "A202500990001") == record
+    # WHEN
+    found = notice_record_in(body, "A202500990001")
+    # THEN
+    assert found == record
 
 
 @pytest.mark.parametrize(
@@ -695,10 +796,14 @@ def test_a_stored_page_gives_back_the_record_of_a_notice() -> None:
     ],
 )
 def test_a_page_without_the_record_of_a_notice_gives_none(body: bytes) -> None:
-    assert notice_record_in(body, "A202500990001") is None
+    # WHEN
+    found = notice_record_in(body, "A202500990001")
+    # THEN
+    assert found is None
 
 
 def test_numbers_that_are_not_sirens_give_no_company() -> None:
+    # GIVEN
     record = raw_notice(
         "immatriculation",
         registre=["111111111", "inconnu"],
@@ -709,7 +814,10 @@ def test_numbers_that_are_not_sirens_give_no_company() -> None:
             ]
         },
     )
-    assert notice_from(record, RESPONSE).company_roles == {"111111111": NoticeRole.SUBJECT}
+    # WHEN
+    notice = notice_from(record, RESPONSE)
+    # THEN
+    assert notice.company_roles == {"111111111": NoticeRole.SUBJECT}
 
 
 @pytest.mark.parametrize(
@@ -722,5 +830,9 @@ def test_numbers_that_are_not_sirens_give_no_company() -> None:
     ],
 )
 def test_the_judgment_date_is_read_in_its_forms(judgment_date: str, expected: date | None) -> None:
+    # GIVEN
     record = raw_notice("collective", jugement={"nature": "Jugement", "date": judgment_date})
-    assert notice_from(record, RESPONSE).judgment_date == expected
+    # WHEN
+    notice = notice_from(record, RESPONSE)
+    # THEN
+    assert notice.judgment_date == expected
