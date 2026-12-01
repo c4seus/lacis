@@ -152,8 +152,31 @@ jobs:
     name: Arch Linux package
     uses: ./.github/workflows/arch-package.yml
 
+  windows-installer-inputs:
+    name: Windows installer inputs
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.pull-request.outputs.changed || 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Find whether the pull request changes what the installer is built from
+        id: pull-request
+        if: github.event_name == 'pull_request'
+        run: >
+          python scripts/windows_installer_inputs.py
+          ${{ github.event.pull_request.base.sha }}
+          ${{ github.event.pull_request.head.sha }}
+          >> "$GITHUB_OUTPUT"
+
   windows-installer:
     name: Windows installer
+    needs: windows-installer-inputs
+    if: needs.windows-installer-inputs.outputs.changed == 'true'
     uses: ./.github/workflows/windows-installer.yml
 
   commits:
@@ -185,6 +208,7 @@ jobs:
       - debian-package
       - fedora-package
       - arch-package
+      - windows-installer-inputs
       - windows-installer
       - commits
     runs-on: ubuntu-latest
