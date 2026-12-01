@@ -18,10 +18,12 @@ from lacis.storage.graph_store import GraphStore
 from lacis.storage.investigations import (
     DATABASE_FILE_NAME,
     MAXIMUM_QUESTION_LENGTH,
+    UNREADABLE_DATABASE_MESSAGE,
     InvestigationLibrary,
     InvestigationSummary,
     connect,
     question_problem,
+    storage_problem_message,
 )
 from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
 from sample_investigation import QUESTION
@@ -335,3 +337,11 @@ def test_changing_the_question_of_a_missing_investigation_is_refused(
 ) -> None:
     with pytest.raises(InvestigationNotFoundError):
         library.change_question("absente", QUESTION)
+
+
+def test_a_storage_problem_is_told_with_its_own_message_or_as_an_unreadable_base() -> None:
+    missing = InvestigationNotFoundError("faux-plombiers-31")
+    assert storage_problem_message(missing) == str(missing)
+    assert storage_problem_message(sqlite3.DatabaseError("file is not a database")) == (
+        UNREADABLE_DATABASE_MESSAGE
+    )
