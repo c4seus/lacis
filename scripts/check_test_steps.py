@@ -72,8 +72,10 @@ def findings_in(source: str) -> Iterator[tuple[int, str, str]]:
 
 
 def checked_files(root: Path) -> Iterator[Path]:
+    tests = root / TESTS_DIRECTORY
+    yield from sorted(tests.glob("test_*.py"))
     for folder in CHECKED_FOLDERS:
-        yield from sorted((root / TESTS_DIRECTORY / folder).rglob("test_*.py"))
+        yield from sorted((tests / folder).rglob("test_*.py"))
 
 
 def main(root: Path) -> int:

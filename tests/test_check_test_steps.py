@@ -131,6 +131,22 @@ def test_main_checks_the_listed_folders_and_fails_on_a_problem(
     assert printed[-1].startswith("2 problem(s) in the steps of the tests.")
 
 
+def test_main_checks_the_tests_at_the_top_of_the_tests_folder(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # GIVEN
+    folder = tmp_path / "tests"
+    folder.mkdir()
+    (folder / "test_module.py").write_text(written_test("    assert True\n"), encoding="utf-8")
+    # WHEN
+    status = main(tmp_path)
+    # THEN
+    printed = capsys.readouterr().out.splitlines()
+    assert status == 1
+    path = Path("tests", "test_module.py")
+    assert printed[0] == f"{path}:1: test_something: # WHEN is missing"
+
+
 def test_main_passes_on_well_written_tests(tmp_path: Path) -> None:
     # GIVEN
     folder = tmp_path / "tests" / CHECKED_FOLDERS[0]
