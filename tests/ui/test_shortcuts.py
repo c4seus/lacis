@@ -1,52 +1,29 @@
 from datetime import date
-from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from pytestqt.qtbot import QtBot
 
 from investigation_builder import InvestigationBuilder
-from lacis.collectors.environment import demo_collection_environment
-from lacis.design.theme_controller import ThemeController
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.ui.data_table import IDENTIFIER_ROLE
 from lacis.ui.header_bar import SEARCH_HINT_RIGHT_MARGIN
 from lacis.ui.main_window import MainWindow
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
-QUESTION = "Qui se cache derrière les plombiers du 12 rue des Lilas ?"
 CONTROL = Qt.KeyboardModifier.ControlModifier
 ALT = Qt.KeyboardModifier.AltModifier
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, QUESTION)
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         jean = builder.person("Jean", "DUPONT")
         builder.mandate(jean, builder.company("SOCIETE ANNONCEE", date(2024, 5, 2)))
     return library
-
-
-@pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.show()
-    window.activateWindow()
-    qtbot.waitUntil(window.isActiveWindow)
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
-    return window
 
 
 def press(key: Qt.Key, modifier: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier) -> None:

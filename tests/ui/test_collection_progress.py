@@ -1,17 +1,13 @@
 from dataclasses import replace
 from datetime import date
-from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings
 from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
 from investigation_builder import InvestigationBuilder
-from lacis.collectors.environment import demo_collection_environment
 from lacis.design.icons import IconFactory
-from lacis.design.theme_controller import ThemeController
 from lacis.graph.background import investigation_lock
 from lacis.graph.progress import ExpansionProgress
 from lacis.review import ReviewNews, RunningCollection
@@ -22,8 +18,8 @@ from lacis.ui.collection_progress import CollectionProgressPanel
 from lacis.ui.investigation_columns import OVERLAY_MARGIN, GraphArea
 from lacis.ui.main_window import MainWindow
 from lacis.ui.news_announcer import GROUPING_MILLISECONDS
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 WAIT_MILLISECONDS = 10_000
 ACME = RunningCollection("company:111111111", "Extension de ACME PLOMBERIE")
 NOTICES = RunningCollection("company:222222222", "Rafraîchissement des annonces de DUPONT")
@@ -102,9 +98,7 @@ def test_the_panel_sits_at_the_top_right_of_the_graph(
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         builder.mandate(
@@ -127,22 +121,6 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> Heard:
 
     monkeypatch.setattr(announcements, "announce", record)
     return messages
-
-
-@pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.resize(1440, 900)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
-    return window
 
 
 def select_company(window: MainWindow) -> str:

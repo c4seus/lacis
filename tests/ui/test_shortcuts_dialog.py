@@ -5,7 +5,6 @@ from pytestqt.qtbot import QtBot
 
 from lacis.design.theme_controller import ThemeController
 from lacis.ui.help_menu import HelpMenu
-from lacis.ui.main_window import MainWindow
 from lacis.ui.menu_bar import MainMenuBar
 from lacis.ui.shortcuts_dialog import (
     ShortcutGroup,
@@ -15,23 +14,13 @@ from lacis.ui.shortcuts_dialog import (
     shortcut_groups,
 )
 from lacis.ui.theme_menu import ThemeMenu
+from main_windows import open_main_window
 
 
 def create_menu_bar(qtbot: QtBot, theme_controller: ThemeController) -> MainMenuBar:
     menu_bar = MainMenuBar(ThemeMenu(theme_controller), HelpMenu())
     qtbot.addWidget(menu_bar)
     return menu_bar
-
-
-def open_window(
-    qtbot: QtBot, settings: QSettings, theme_controller: ThemeController
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller)
-    qtbot.addWidget(window)
-    window.show()
-    window.activateWindow()
-    qtbot.waitUntil(window.isActiveWindow)
-    return window
 
 
 def test_an_action_is_described_by_its_text_and_all_its_shortcuts(qtbot: QtBot) -> None:
@@ -93,7 +82,7 @@ def test_the_dialog_lists_the_shortcuts_by_group(qtbot: QtBot) -> None:
 def test_the_help_button_opens_the_shortcuts_dialog_once(
     qtbot: QtBot, settings: QSettings, theme_controller: ThemeController
 ) -> None:
-    window = open_window(qtbot, settings, theme_controller)
+    window = open_main_window(qtbot, settings, theme_controller)
     window.header_bar.help_menu.shortcuts_action.trigger()
     dialog = window.shortcuts_dialog
     assert dialog is not None

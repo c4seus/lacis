@@ -1,6 +1,5 @@
 from collections.abc import Iterator
 from datetime import date
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QRect, QSettings, QSize, Qt
@@ -20,18 +19,16 @@ from lacis.design.theme_controller import ThemeController
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.notices import NoticeFamily
 from lacis.ui.main_window import MainWindow
+from main_windows import open_main_window
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
-QUESTION = "Qui se cache derrière les plombiers du 12 rue des Lilas ?"
 SMALL_SCREEN = QSize(1280, 800)
 TOLERANCE = 1
 SETTLING_ROUNDS = 5
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, QUESTION)
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         scenario = plumbers_scenario(builder)
@@ -62,11 +59,8 @@ def main_window(
     library: InvestigationLibrary,
     text_size: int,
 ) -> MainWindow:
-    main_window = MainWindow(settings, theme_controller, library=library)
-    qtbot.addWidget(main_window)
+    main_window = open_main_window(qtbot, settings, theme_controller, library)
     main_window.resize(SMALL_SCREEN)
-    main_window.show()
-    qtbot.waitExposed(main_window)
     return main_window
 
 

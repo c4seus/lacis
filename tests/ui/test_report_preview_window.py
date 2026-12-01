@@ -2,55 +2,30 @@ import shutil
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QSettings
 from pytestqt.qtbot import QtBot
 
+from export_answers import ExportAnswers
 from graph_scenario import PlumbersScenario, plumbers_scenario
 from investigation_builder import InvestigationBuilder
-from lacis.collectors.environment import demo_collection_environment
-from lacis.design.theme_controller import ThemeController
 from lacis.exports.formats import MARKDOWN_REPORT_FORMAT
 from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.graph.filters import GraphFilter
 from lacis.storage.entities import EntityKind
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.verdicts import Verdict
-from lacis.ui.export_dialog import ExportOffer, ExportRequest
+from lacis.ui.export_dialog import ExportRequest
 from lacis.ui.main_window import MainWindow
 from lacis.ui.notifications import NotificationKind
 from lacis.ui.report_preview import ReportPreview
+from sample_investigation import INVESTIGATION_NAME, QUESTION
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 HIDDEN_KINDS = frozenset({EntityKind.PERSON, EntityKind.ADDRESS, EntityKind.ESTABLISHMENT})
 
 
-@pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "Qui se cache derrière les plombiers ?")
-    return library
-
-
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def scenario(library: InvestigationLibrary) -> PlumbersScenario:
     with library.open(INVESTIGATION_NAME) as opened:
         return plumbers_scenario(InvestigationBuilder(opened.connection))
-
-
-@pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-    scenario: PlumbersScenario,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
-    return window
 
 
 def open_preview(window: MainWindow) -> ReportPreview:
@@ -64,16 +39,6 @@ def shown_text(preview: ReportPreview) -> str:
     return preview.browser.toPlainText()
 
 
-class ExportAnswers:
-    def __init__(self, request: ExportRequest | None) -> None:
-        self.request = request
-        self.offers: list[ExportOffer] = []
-
-    def __call__(self, offer: ExportOffer) -> ExportRequest | None:
-        self.offers.append(offer)
-        return self.request
-
-
 def test_the_file_menu_previews_the_report_of_the_open_investigation(
     window: MainWindow,
 ) -> None:
@@ -81,7 +46,7 @@ def test_the_file_menu_previews_the_report_of_the_open_investigation(
     assert preview.isVisible()
     assert preview.parent() is window
     assert shown_text(preview).startswith(f"Rapport d'enquête : {INVESTIGATION_NAME}")
-    assert "Qui se cache derrière les plombiers ?" in shown_text(preview)
+    assert QUESTION in shown_text(preview)
     assert preview.whole_button.text() == "&Toute l'enquête, 9 entités"
 
 

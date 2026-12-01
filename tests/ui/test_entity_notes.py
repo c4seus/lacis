@@ -1,6 +1,5 @@
 import shutil
 from datetime import date
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QSettings
@@ -12,15 +11,14 @@ from lacis.design.theme_controller import ThemeController
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.notes import NoteStore
 from lacis.ui.main_window import MainWindow
+from main_windows import open_main_window
+from sample_investigation import INVESTIGATION_NAME
 
-INVESTIGATION_NAME = "faux-plombiers-31"
 ACME = "company:111111111"
 
 
 @pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "")
+def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         builder.mandate(
@@ -31,17 +29,7 @@ def library(tmp_path: Path) -> InvestigationLibrary:
 
 
 @pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
+def window(window: MainWindow) -> MainWindow:
     window.investigation_page.show_entity(ACME, "")
     return window
 
@@ -78,9 +66,9 @@ def test_a_note_survives_a_restart(
 ) -> None:
     write(window, "Gérant de paille ?")
     window.close()
-    reopened = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(reopened)
-    reopened.show()
+    reopened = open_main_window(
+        qtbot, settings, theme_controller, library, demo_collection_environment()
+    )
     reopened.open_investigation(INVESTIGATION_NAME)
     reopened.investigation_page.show_entity(ACME, "")
     editor = reopened.investigation_page.details_panel.entity_sheet.note_editor

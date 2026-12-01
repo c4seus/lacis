@@ -21,6 +21,7 @@ from lacis.ui.home_screen import (
     deletion_question,
 )
 from lacis.ui.main_window import MainWindow
+from main_windows import open_main_window
 
 INVESTIGATIONS = (
     ("fournisseur-acme", "Ce fournisseur est-il fiable avant de signer ?", 28, 10),
@@ -123,9 +124,7 @@ def test_the_main_window_opens_on_the_home_screen(
     theme_controller: ThemeController,
     library: InvestigationLibrary,
 ) -> None:
-    main_window = MainWindow(settings, theme_controller, library=library)
-    qtbot.addWidget(main_window)
-    main_window.show()
+    main_window = open_main_window(qtbot, settings, theme_controller, library)
     assert main_window.home_screen.isVisible()
     assert main_window.home_screen.title_label.text() == "Enquêtes"
     assert len(main_window.home_screen.cards) == 3
@@ -192,20 +191,6 @@ def test_cancelling_a_creation_gives_the_focus_back_to_the_new_investigation_but
     home_screen.new_investigation_panel.cancel_button.click()
     assert home_screen.new_investigation_button.hasFocus()
     assert not home_screen.empty_state.isVisible()
-
-
-def open_main_window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-) -> MainWindow:
-    main_window = MainWindow(settings, theme_controller, library=library)
-    qtbot.addWidget(main_window)
-    main_window.show()
-    main_window.activateWindow()
-    qtbot.waitUntil(main_window.isActiveWindow)
-    return main_window
 
 
 def card_named(main_window: MainWindow, name: str) -> InvestigationCard:

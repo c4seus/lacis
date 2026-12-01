@@ -7,7 +7,9 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QSettings, Qt
 from PySide6.QtWidgets import QApplication
+from pytestqt.qtbot import QtBot
 
+from lacis.collectors.environment import demo_collection_environment
 from lacis.design.fonts import load_bundled_fonts
 from lacis.design.icons import IconFactory
 from lacis.design.theme_controller import ThemeController
@@ -18,6 +20,8 @@ from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.locations import CONFIGURATION_DIRECTORY_VARIABLE, DATA_DIRECTORY_VARIABLE
 from lacis.storage.responses import ResponseStore
 from lacis.ui.accessibility import AccessibleInterfaces
+from lacis.ui.main_window import MainWindow
+from main_windows import WINDOW_SIZE, open_main_window
 from sample_investigation import INVESTIGATION_NAME, QUESTION
 from theme_cleanup import stop_following_the_system
 
@@ -150,3 +154,19 @@ def response_store(investigation_connection: sqlite3.Connection) -> ResponseStor
 @pytest.fixture
 def collection_log(investigation_connection: sqlite3.Connection) -> CollectionLog:
     return CollectionLog(investigation_connection)
+
+
+@pytest.fixture
+def window(
+    qtbot: QtBot,
+    settings: QSettings,
+    theme_controller: ThemeController,
+    library: InvestigationLibrary,
+) -> MainWindow:
+    window = open_main_window(
+        qtbot, settings, theme_controller, library, demo_collection_environment()
+    )
+    window.resize(*WINDOW_SIZE)
+    window.open_investigation(INVESTIGATION_NAME)
+    qtbot.waitUntil(lambda: window.layout_job is None)
+    return window

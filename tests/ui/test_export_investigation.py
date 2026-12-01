@@ -5,14 +5,11 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from PySide6.QtCore import QSettings
 from PySide6.QtWidgets import QDialog
-from pytestqt.qtbot import QtBot
 
+from export_answers import ExportAnswers
 from graph_scenario import PlumbersScenario, plumbers_scenario
 from investigation_builder import InvestigationBuilder
-from lacis.collectors.environment import demo_collection_environment
-from lacis.design.theme_controller import ThemeController
 from lacis.exports import pdf_report
 from lacis.exports.formats import (
     GEXF_FORMAT,
@@ -32,47 +29,13 @@ from lacis.storage.locations import documents_directory
 from lacis.ui.export_dialog import ExportDialog, ExportOffer, ExportRequest
 from lacis.ui.main_window import MainWindow
 from lacis.ui.notifications import NotificationKind
-
-INVESTIGATION_NAME = "faux-plombiers-31"
-
-
-@pytest.fixture
-def library(tmp_path: Path) -> InvestigationLibrary:
-    library = InvestigationLibrary(tmp_path / "investigations")
-    library.create(INVESTIGATION_NAME, "Qui se cache derrière les plombiers ?")
-    return library
+from sample_investigation import INVESTIGATION_NAME, QUESTION
 
 
-@pytest.fixture
+@pytest.fixture(autouse=True)
 def scenario(library: InvestigationLibrary) -> PlumbersScenario:
     with library.open(INVESTIGATION_NAME) as opened:
         return plumbers_scenario(InvestigationBuilder(opened.connection))
-
-
-@pytest.fixture
-def window(
-    qtbot: QtBot,
-    settings: QSettings,
-    theme_controller: ThemeController,
-    library: InvestigationLibrary,
-    scenario: PlumbersScenario,
-) -> MainWindow:
-    window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
-    qtbot.addWidget(window)
-    window.show()
-    window.open_investigation(INVESTIGATION_NAME)
-    qtbot.waitUntil(lambda: window.layout_job is None)
-    return window
-
-
-class ExportAnswers:
-    def __init__(self, request: ExportRequest | None) -> None:
-        self.request = request
-        self.offers: list[ExportOffer] = []
-
-    def __call__(self, offer: ExportOffer) -> ExportRequest | None:
-        self.offers.append(offer)
-        return self.request
 
 
 def answer_with(
@@ -104,7 +67,7 @@ def test_the_whole_investigation_is_exported_from_the_file_menu(
     document = read_export(destination)
     assert document["scope"] == WHOLE_INVESTIGATION
     assert len(document["entities"]) == 9
-    assert document["investigation"]["question"] == "Qui se cache derrière les plombiers ?"
+    assert document["investigation"]["question"] == QUESTION
     assert last_notification(window) == (
         "Enquête exportée dans export.json.",
         NotificationKind.SUCCESS,
@@ -225,7 +188,7 @@ def test_the_report_is_exported_from_the_file_menu(
     assert answers.offers[0].chosen_format is MARKDOWN_REPORT_FORMAT
     text = destination.read_text(encoding="utf-8")
     assert text.startswith(f"# Rapport d'enquête : {INVESTIGATION_NAME}\n")
-    assert "Qui se cache derrière les plombiers ?" in text
+    assert QUESTION in text
     assert last_notification(window) == (
         "Enquête exportée dans rapport.md.",
         NotificationKind.SUCCESS,
