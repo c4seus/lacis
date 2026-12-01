@@ -46,7 +46,7 @@ def test_news_found_close_together_are_announced_once_and_politely(
     qtbot.waitUntil(lambda: heard != [])
     assert heard == [
         (
-            "À examiner : 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier.",
+            "À examiner\u00a0: 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier.",
             announcements.POLITE,
         )
     ]

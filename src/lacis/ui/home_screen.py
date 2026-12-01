@@ -32,8 +32,8 @@ HOME_SUBTITLE = (
 )
 NEW_INVESTIGATION_TEXT = "Nouvelle enquête"
 DATA_NOTICE = (
-    "Données : API Recherche d'entreprises (DINUM) et BODACC (DILA), Licence Ouverte 2.0. "
-    "Les noms et mois de naissance des dirigeants sont des données personnelles : gardez vos "
+    "Données\u00a0: API Recherche d'entreprises (DINUM) et BODACC (DILA), Licence Ouverte 2.0. "
+    "Les noms et mois de naissance des dirigeants sont des données personnelles\u00a0: gardez vos "
     "enquêtes locales et proportionnées. Un lien dans le graphe est une piste, pas une preuve."
 )
 EMPTY_STATE_TITLE = "Aucune enquête pour l'instant"
@@ -56,7 +56,7 @@ DELETE_ACTION_TEXT = "&Supprimer…"
 DELETION_TITLE = "Supprimer l'enquête"
 DELETION_DETAILS = (
     "Elle sera placée dans la corbeille du système avec ses preuves et son journal de "
-    "collecte : vous pourrez l'en sortir tant que la corbeille n'est pas vidée."
+    "collecte\u00a0: vous pourrez l'en sortir tant que la corbeille n'est pas vidée."
 )
 DELETE_BUTTON_TEXT = "Placer dans la corbeille"
 DELETION_FAILED_TITLE = "Impossible de supprimer l'enquête"
@@ -71,7 +71,7 @@ def modification_text(summary: InvestigationSummary) -> str:
 
 
 def deletion_question(name: str) -> str:
-    return f"Supprimer l'enquête « {name} » ?"
+    return f"Supprimer l'enquête «\u00a0{name}\u00a0»\u00a0?"
 
 
 def actions_name(name: str) -> str:

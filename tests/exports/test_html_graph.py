@@ -103,7 +103,7 @@ def test_the_page_inlines_its_style_script_and_themes(
     assert '@media (prefers-color-scheme: dark){:root:not([data-theme="light"])' in page
     assert ':root[data-theme="dark"]{' in page
     assert '--font:Inter, "Segoe UI",' in page
-    assert "<title>Lacis : faux-plombiers-31</title>" in page
+    assert "<title>Lacis\u00a0: faux-plombiers-31</title>" in page
     assert b"\r" not in (tmp_path / "graphe.html").read_bytes()
 
 

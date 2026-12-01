@@ -31,7 +31,7 @@ COLLECTORS_LOGGER_NAME = f"{LOGGER_NAME}.collectors"
 REQUEST_TIMEOUT = timedelta(seconds=10)
 CACHE_LIFETIME = timedelta(hours=24)
 SUCCESSFUL_HTTP_STATUSES = range(200, 300)
-CANCELLED_MESSAGE = "Collecte annulée : les données déjà collectées sont conservées."
+CANCELLED_MESSAGE = "Collecte annulée\u00a0: les données déjà collectées sont conservées."
 SOURCE_NAMES = {
     ResponseSource.COMPANY_REGISTER: "Recherche d'entreprises",
     ResponseSource.BODACC: "BODACC",

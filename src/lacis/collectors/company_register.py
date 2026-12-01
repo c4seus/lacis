@@ -56,7 +56,9 @@ def identifier_in(text: str) -> Identifier | None:
 def siren_of(text: str) -> str:
     identifier = identifier_in(text)
     if identifier is None or identifier.kind is not IdentifierKind.SIREN:
-        raise InvalidQueryError(f"« {text.strip()} » n'est pas un SIREN : il faut 9 chiffres.")
+        raise InvalidQueryError(
+            f"«\u00a0{text.strip()}\u00a0» n'est pas un SIREN\u00a0: il faut 9 chiffres."
+        )
     return identifier.digits
 
 
@@ -296,7 +298,9 @@ class CompanyRegister:
         self, parameters: dict[str, str], page: int, refresh: bool
     ) -> CompanySearchPage:
         if page < 1:
-            raise InvalidQueryError(f"La page {page} n'existe pas : les pages commencent à 1.")
+            raise InvalidQueryError(
+                f"La page {page} n'existe pas\u00a0: les pages commencent à 1."
+            )
         stored_response = self.http_client.get(
             SOURCE,
             COMPANY_SEARCH_URL,

@@ -102,7 +102,7 @@ def test_an_investigation_removed_meanwhile_is_notified(
     library.rename(INVESTIGATION_NAME, "ailleurs")
     window.refresh_overview()
     [notification] = window.notification_area.notifications
-    assert notification.message == f"L'enquête « {INVESTIGATION_NAME} » est introuvable."
+    assert notification.message == f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable."
 
 
 def test_an_unreadable_investigation_is_notified(
@@ -383,7 +383,7 @@ def test_a_move_in_an_investigation_removed_meanwhile_is_notified(
     page.graph_view.entities_moved.emit({identifier: (0.0, 0.0)})
     qtbot.waitUntil(lambda: not window.move_jobs)
     [notification] = window.notification_area.notifications
-    assert notification.message == f"L'enquête « {INVESTIGATION_NAME} » est introuvable."
+    assert notification.message == f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable."
 
 
 def test_leaving_the_investigation_stops_its_layout(
@@ -585,7 +585,7 @@ def test_details_of_an_investigation_removed_meanwhile_are_not_shown(
     window.show_details("company:100000000")
     window.show_raw_response(1)
     messages = [notification.message for notification in window.notification_area.notifications]
-    assert messages == [f"L'enquête « {INVESTIGATION_NAME} » est introuvable."] * 2
+    assert messages == [f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable."] * 2
     window.show_home()
     window.show_raw_response(1)
     window.show_details("company:100000000")

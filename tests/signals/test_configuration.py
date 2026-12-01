@@ -19,6 +19,8 @@ from signal_rules import (
 RULES_UNDER_TEST = (WellConnectedRule(), FixedRule(()))
 DEFAULTS = WELL_CONNECTED_DEFAULTS + FIXED_DEFAULTS
 
+SEVERITIES = "«\u00a0low\u00a0», «\u00a0medium\u00a0» ou «\u00a0high\u00a0»"
+
 
 @pytest.fixture
 def user_file(tmp_path: Path) -> Path:
@@ -79,8 +81,8 @@ def test_an_invalid_value_is_refused_with_its_key_and_the_expected_value(
     user_file: Path,
 ) -> None:
     assert problem_of(user_file, '[rules.well_connected]\nminimum_links = "deux"\n') == (
-        f"Le fichier {user_file} : « rules.well_connected.minimum_links » doit être "
-        "un nombre entier d'au moins 1, pas « deux »."
+        f"Le fichier {user_file}\u00a0: «\u00a0rules.well_connected.minimum_links\u00a0» "
+        "doit être un nombre entier d'au moins 1, pas «\u00a0deux\u00a0»."
     )
 
 
@@ -89,55 +91,61 @@ def test_an_invalid_value_is_refused_with_its_key_and_the_expected_value(
     [
         ("share = 1.5", "share", "un nombre entre 0 et 1, pas 1.5"),
         ("include_probable = 1", "include_probable", "true ou false, pas 1"),
-        ('severity = "forte"', "severity", "« low », « medium » ou « high », pas « forte »"),
+        (
+            'severity = "forte"',
+            "severity",
+            f"{SEVERITIES}, pas «\u00a0forte\u00a0»",
+        ),
         ("weight = -1", "weight", "un nombre entre 0 et 1, pas -1"),
-        ('enabled = "non"', "enabled", "true ou false, pas « non »"),
+        ('enabled = "non"', "enabled", "true ou false, pas «\u00a0non\u00a0»"),
     ],
 )
 def test_each_kind_of_invalid_value_names_what_is_expected(
     user_file: Path, text: str, key: str, expected: str
 ) -> None:
     assert problem_of(user_file, f"[rules.well_connected]\n{text}\n") == (
-        f"Le fichier {user_file} : « rules.well_connected.{key} » doit être {expected}."
+        f"Le fichier {user_file}\u00a0: «\u00a0rules.well_connected.{key}\u00a0» "
+        f"doit être {expected}."
     )
 
 
 def test_an_unknown_setting_is_refused_with_the_possible_ones(user_file: Path) -> None:
     assert problem_of(user_file, "[rules.fixed]\nminimum_links = 3\n") == (
-        f"Le fichier {user_file} : « rules.fixed.minimum_links » n'est pas un réglage "
-        "de cette règle. Réglages possibles : enabled, severity, weight."
+        f"Le fichier {user_file}\u00a0: «\u00a0rules.fixed.minimum_links\u00a0» "
+        "n'est pas un réglage de cette règle. Réglages possibles\u00a0: enabled, severity, weight."
     )
 
 
 def test_an_unknown_rule_is_refused_with_the_known_ones(user_file: Path) -> None:
     assert problem_of(user_file, "[rules.phenix]\nenabled = false\n") == (
-        f"Le fichier {user_file} : la règle « phenix » n'existe pas. "
-        "Règles connues : fixed, well_connected."
+        f"Le fichier {user_file}\u00a0: la règle «\u00a0phenix\u00a0» n'existe pas. "
+        "Règles connues\u00a0: fixed, well_connected."
     )
 
 
 def test_settings_outside_the_rules_tables_are_refused(user_file: Path) -> None:
     assert problem_of(user_file, "minimum_links = 3\n") == (
-        f"Le fichier {user_file} : « minimum_links » n'est pas reconnu. "
+        f"Le fichier {user_file}\u00a0: «\u00a0minimum_links\u00a0» n'est pas reconnu. "
         "Les réglages se placent dans des tables [rules.<règle>]."
     )
 
 
 def test_rules_must_be_a_table(user_file: Path) -> None:
     assert problem_of(user_file, "rules = 3\n") == (
-        f"Le fichier {user_file} : « rules » doit être une table de règles."
+        f"Le fichier {user_file}\u00a0: «\u00a0rules\u00a0» doit être une table de règles."
     )
 
 
 def test_a_rule_must_be_a_table(user_file: Path) -> None:
     assert problem_of(user_file, "[rules]\nfixed = false\n") == (
-        f"Le fichier {user_file} : « rules.fixed » doit être une table [rules.fixed]."
+        f"Le fichier {user_file}\u00a0: «\u00a0rules.fixed\u00a0» "
+        "doit être une table [rules.fixed]."
     )
 
 
 def test_a_file_that_is_not_toml_is_refused(user_file: Path) -> None:
     problem = problem_of(user_file, "[rules.fixed\nenabled = false\n")
-    assert problem.startswith(f"Le fichier {user_file} n'est pas un fichier TOML valide : ")
+    assert problem.startswith(f"Le fichier {user_file} n'est pas un fichier TOML valide\u00a0: ")
     assert "line 1" in problem
 
 
@@ -145,20 +153,20 @@ def test_an_unreadable_user_file_is_refused(user_file: Path) -> None:
     user_file.write_bytes(b"\xff\xfe enabled = false")
     with pytest.raises(SignalConfigurationError) as refused:
         load_configuration(RULES_UNDER_TEST, user_file, DEFAULTS)
-    assert str(refused.value).startswith(f"Le fichier {user_file} est illisible : ")
+    assert str(refused.value).startswith(f"Le fichier {user_file} est illisible\u00a0: ")
 
 
 def test_a_user_path_that_is_a_folder_is_refused(tmp_path: Path) -> None:
     with pytest.raises(SignalConfigurationError) as refused:
         load_configuration(RULES_UNDER_TEST, tmp_path, DEFAULTS)
-    assert str(refused.value).startswith(f"Le fichier {tmp_path} est illisible : ")
+    assert str(refused.value).startswith(f"Le fichier {tmp_path} est illisible\u00a0: ")
 
 
 def test_defaults_missing_a_setting_are_refused() -> None:
     with pytest.raises(SignalConfigurationError) as refused:
         load_configuration(RULES_UNDER_TEST, None, WELL_CONNECTED_DEFAULTS)
     assert str(refused.value) == (
-        "Le fichier des réglages par défaut ne donne pas « rules.fixed.enabled »."
+        "Le fichier des réglages par défaut ne donne pas «\u00a0rules.fixed.enabled\u00a0»."
     )
 
 
@@ -166,7 +174,7 @@ def test_invalid_defaults_are_refused_too() -> None:
     with pytest.raises(SignalConfigurationError) as refused:
         load_configuration(RULES_UNDER_TEST, None, DEFAULTS.replace("weight = 0.5", "weight = 2"))
     assert str(refused.value) == (
-        "Le fichier des réglages par défaut : « rules.fixed.weight » doit être "
+        "Le fichier des réglages par défaut\u00a0: «\u00a0rules.fixed.weight\u00a0» doit être "
         "un nombre entre 0 et 1, pas 2."
     )
 

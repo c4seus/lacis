@@ -86,7 +86,7 @@ def test_a_director_creating_companies_in_a_burst_is_flagged(
     assert finding.severity is None
     assert finding.explanation == (
         "3 entreprises créées en 65 jours, du 10/01/2025 au 15/03/2025, sous la direction de "
-        "Paul MARTIN : SOCIETE A, SOCIETE B, SOCIETE C."
+        "Paul MARTIN\u00a0: SOCIETE A, SOCIETE B, SOCIETE C."
     )
 
 
@@ -176,7 +176,7 @@ def test_companies_created_together_at_one_address_are_flagged(
         builder.registered_office(company, address)
     [finding] = findings(builder, without_activity)
     assert finding.subject == address
-    assert finding.explanation.endswith("à cette adresse : SOCIETE A, SOCIETE B, SOCIETE C.")
+    assert finding.explanation.endswith("à cette adresse\u00a0: SOCIETE A, SOCIETE B, SOCIETE C.")
 
 
 def activity_burst(builder: InvestigationBuilder, count: int, postcode: str = "31000") -> None:
@@ -194,7 +194,7 @@ def test_creations_in_one_activity_and_department_are_flagged(
     assert finding.severity is None
     assert finding.explanation.startswith(
         "5 entreprises créées en 21 jours, du 01/03/2025 au 21/03/2025, dans l'activité "
-        "43.22A du département 31 : "
+        "43.22A du département 31\u00a0: "
     )
     assert len(finding.justifying_entities) == 4
 

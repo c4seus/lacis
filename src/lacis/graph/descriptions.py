@@ -3,6 +3,8 @@ from lacis.graph.filters import GraphFilter
 from lacis.signals.facts import counted
 from lacis.storage.entities import EntityKind
 
+LINK_SEPARATOR = "\u00a0; "
+
 CLOSED_WORDS = {EntityKind.COMPANY: "fermée", EntityKind.ESTABLISHMENT: "fermé"}
 PARTIAL_WORDS = "connue comme dirigeante seulement"
 NOTED_WORDS = "avec une note"
@@ -30,7 +32,7 @@ def entity_summary(drawing: GraphDrawing, node: GraphNode) -> str:
     if node.severity is not None:
         parts.append(f"signal de sévérité {node.severity.label.lower()}")
     if node.verdict is not None:
-        parts.append(f"verdict : {node.verdict.label.lower()}")
+        parts.append(f"verdict\u00a0: {node.verdict.label.lower()}")
     if node.noted:
         parts.append(NOTED_WORDS)
     return ", ".join(parts)
@@ -44,7 +46,7 @@ def link_description(drawing: GraphDrawing, edge: GraphEdge, identifier: str) ->
     if edge.kind is EdgeKind.DIRECTS:
         if edge.source == identifier:
             return f"{edge.label} de {other_label}"
-        return f"{edge.label} : {other_label}"
+        return f"{edge.label}\u00a0: {other_label}"
     return f"{other.kind_label} {other_label}"
 
 
@@ -54,7 +56,7 @@ def entity_description(drawing: GraphDrawing, identifier: str) -> str:
         return ""
     links = [link_description(drawing, edge, identifier) for edge in edges_of(drawing, identifier)]
     summary = entity_summary(drawing, node)
-    return f"{summary}. Liens : {' ; '.join(links)}." if links else f"{summary}."
+    return f"{summary}. Liens\u00a0: {LINK_SEPARATOR.join(links)}." if links else f"{summary}."
 
 
 def graph_summary(drawing: GraphDrawing) -> str:

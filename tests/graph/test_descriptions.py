@@ -58,12 +58,13 @@ def test_a_description_lists_the_links_of_the_entity(
 ) -> None:
     assert entity_description(drawing, scenario.jean) == (
         "Jean DUPONT (1980-05), personne, 2 liens, signal de sévérité forte. "
-        "Liens : même personne que Jean Pierre DUPONT (1980-05) ; "
+        "Liens\u00a0: même personne que Jean Pierre DUPONT (1980-05)\u00a0; "
         "Président de DUPONT SERVICES."
     )
     assert entity_description(drawing, scenario.dupont_services) == (
         "DUPONT SERVICES, entreprise, fermée, 2 liens, signal de sévérité forte. "
-        "Liens : établissement Siège — TOULOUSE ; Président : Jean DUPONT (1980-05)."
+        "Liens\u00a0: établissement Siège — TOULOUSE\u00a0; "
+        "Président\u00a0: Jean DUPONT (1980-05)."
     )
 
 

@@ -127,7 +127,7 @@ def test_an_export_that_cannot_be_written_is_reported(
     answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
     window.exports.export_investigation("json")
     message, kind = last_notification(window)
-    assert message.startswith("Impossible d'écrire l'export : ")
+    assert message.startswith("Impossible d'écrire l'export\u00a0: ")
     assert kind is NotificationKind.ERROR
 
 
@@ -187,7 +187,7 @@ def test_the_report_is_exported_from_the_file_menu(
     window.main_menu_bar.export_actions["markdown_report"].trigger()
     assert answers.offers[0].chosen_format is MARKDOWN_REPORT_FORMAT
     text = destination.read_text(encoding="utf-8")
-    assert text.startswith(f"# Rapport d'enquête : {INVESTIGATION_NAME}\n")
+    assert text.startswith(f"# Rapport d'enquête\u00a0: {INVESTIGATION_NAME}\n")
     assert QUESTION in text
     assert last_notification(window) == (
         "Enquête exportée dans rapport.md.",
@@ -261,7 +261,7 @@ def test_a_pdf_report_without_weasyprint_is_reported(
     answer_with(monkeypatch, window, ExportRequest(PDF_REPORT_FORMAT, False, destination))
     window.exports.export_investigation("pdf_report")
     message = (
-        "Impossible d'écrire l'export : l'export PDF a besoin de WeasyPrint et de la "
+        "Impossible d'écrire l'export\u00a0: l'export PDF a besoin de WeasyPrint et de la "
         "bibliothèque Pango, qui ne sont pas disponibles sur cet ordinateur"
     )
     assert last_notification(window) == (message, NotificationKind.ERROR)

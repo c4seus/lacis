@@ -47,7 +47,7 @@ def test_each_running_collection_shows_its_progress_and_a_cancel_button(
     assert row.bar.maximum() == 0
     assert row.bar.accessibleName() == "Extension de ACME PLOMBERIE"
     assert row.cancel_button.text() == "Annuler"
-    assert row.cancel_button.accessibleName() == "Annuler : Extension de ACME PLOMBERIE"
+    assert row.cancel_button.accessibleName() == "Annuler\u00a0: Extension de ACME PLOMBERIE"
     panel.show_collections((replace(ACME, progress=ExpansionProgress(4, 2)), NOTICES))
     assert panel.rows[ACME.identifier] is row
     assert row.status_label.text() == "4 requêtes, 2 nouvelles entités"
@@ -146,7 +146,7 @@ def test_an_expansion_shows_its_progress_and_is_announced_at_start_and_end(
     qtbot.waitUntil(lambda: not window.review_actions.expansions, timeout=WAIT_MILLISECONDS)
     assert not panel.isVisible()
     message, politeness = heard[-1]
-    assert message.startswith("Extension de SOCIETE terminée : ")
+    assert message.startswith("Extension de SOCIETE terminée\u00a0: ")
     assert politeness == announcements.POLITE
 
 
@@ -167,7 +167,7 @@ def test_an_expansion_is_cancelled_from_its_progress(
     assert not panel.isVisible()
     assert window.main_menu_bar.expand_action.isEnabled()
     assert heard[-1] == (
-        "Extension de SOCIETE annulée : rien n'a été ajouté",
+        "Extension de SOCIETE annulée\u00a0: rien n'a été ajouté",
         announcements.POLITE,
     )
     assert window.notification_area.notifications[-1].message == heard[-1][0]
@@ -181,11 +181,11 @@ def test_what_an_expansion_adds_to_examine_is_announced_politely_once(
     window.main_menu_bar.expand_action.trigger()
     qtbot.waitUntil(lambda: not window.review_actions.expansions, timeout=WAIT_MILLISECONDS)
     qtbot.waitUntil(
-        lambda: any(message.startswith("À examiner : ") for message, _ in heard),
+        lambda: any(message.startswith("À examiner\u00a0: ") for message, _ in heard),
         timeout=WAIT_MILLISECONDS,
     )
-    news = [heard_item for heard_item in heard if heard_item[0].startswith("À examiner : ")]
-    assert news == [("À examiner : 1 nouvel homonyme à vérifier.", announcements.POLITE)]
+    news = [heard_item for heard_item in heard if heard_item[0].startswith("À examiner\u00a0: ")]
+    assert news == [("À examiner\u00a0: 1 nouvel homonyme à vérifier.", announcements.POLITE)]
 
 
 def test_closing_the_investigation_forgets_the_news(

@@ -32,13 +32,15 @@ EXPORT_TEXT = "&Exporter"
 CANCEL_TEXT = "Annuler"
 NO_FILTER_TEXT = "Aucun filtre n'est actif dans le graphe."
 MISSING_FOLDER_TEXT = "Ce dossier n'existe pas."
-FOLDER_GIVEN_TEXT = "Ce chemin désigne un dossier : ajoutez un nom de fichier."
+FOLDER_GIVEN_TEXT = "Ce chemin désigne un dossier\u00a0: ajoutez un nom de fichier."
 MISSING_PATH_TEXT = "Choisissez un fichier de destination."
 MISSING_VAULT_TEXT = "Choisissez un dossier de destination."
-FILE_GIVEN_TEXT = "Ce chemin désigne un fichier : choisissez un dossier."
-NOT_EMPTY_TEXT = "Ce dossier n'est pas vide : choisissez un nouveau dossier ou un dossier vide."
+FILE_GIVEN_TEXT = "Ce chemin désigne un fichier\u00a0: choisissez un dossier."
+NOT_EMPTY_TEXT = (
+    "Ce dossier n'est pas vide\u00a0: choisissez un nouveau dossier ou un dossier vide."
+)
 NEW_FOLDER_TEXT = "Ce dossier sera créé."
-REPLACED_TEXT = "Ce fichier existe déjà : il sera remplacé."
+REPLACED_TEXT = "Ce fichier existe déjà\u00a0: il sera remplacé."
 WHOLE_PREFIX = "&Toute l'enquête, "
 FILTERED_PREFIX = "La &vue filtrée, "
 PATH_WIDTH_IN_CHARACTERS = 48
@@ -100,7 +102,9 @@ class ExportDialog(QDialog):
         total, shown, chosen_format = offer.total, offer.shown, offer.chosen_format
         self.format_box = QComboBox(self)
         for candidate in EXPORT_FORMATS:
-            self.format_box.addItem(f"{candidate.label} : {candidate.description}", candidate.key)
+            self.format_box.addItem(
+                f"{candidate.label}\u00a0: {candidate.description}", candidate.key
+            )
         self.format_box.setCurrentIndex(self.format_box.findData(chosen_format.key))
         self.current_format = chosen_format
         self.whole_button = QRadioButton(f"{WHOLE_PREFIX}{entities_text(total)}", self)
@@ -159,7 +163,7 @@ class ExportDialog(QDialog):
         layout.addLayout(form)
         layout.addWidget(self.buttons)
         for button in (self.whole_button, self.filtered_button):
-            button.setAccessibleName(f"{SCOPE_LABEL} : {button.text().replace('&', '')}")
+            button.setAccessibleName(f"{SCOPE_LABEL}\u00a0: {button.text().replace('&', '')}")
 
     def chosen_format(self) -> ExportFormat:
         key = self.format_box.currentData()

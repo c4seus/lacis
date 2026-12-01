@@ -92,7 +92,7 @@ def test_a_homonym_row_offers_both_decisions(
     [entry] = queue.homonyms
     same, different = review_list.decision_buttons
     assert (same.text(), different.text()) == ("Même personne", "Personne différente")
-    assert same.accessibleName() == f"Même personne : {entry.title}"
+    assert same.accessibleName() == f"Même personne\u00a0: {entry.title}"
     people = (entry.first.identifier, entry.second.identifier)
     labels = (entry.first.label, entry.second.label)
     with qtbot.waitSignal(review_list.decision_requested) as decided:

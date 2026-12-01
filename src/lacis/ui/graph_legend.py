@@ -32,9 +32,9 @@ LEGEND_ACCESSIBLE_NAME = "Légende du graphe"
 LEGEND_SWATCH_SIZE = 10
 RING_SWATCH_SIZE = 16
 LINK_SWATCH_WIDTH = 22
-SIGNAL_LEGEND_TEXT = "Signal :"
+SIGNAL_LEGEND_TEXT = "Signal\u00a0:"
 NOTE_LEGEND_TEXT = "Note"
-VERDICT_LEGEND_TEXT = "Verdict :"
+VERDICT_LEGEND_TEXT = "Verdict\u00a0:"
 KIND_ENTRIES = (
     (EntityKind.COMPANY, "Entreprise"),
     (EntityKind.PERSON, "Personne"),

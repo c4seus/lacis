@@ -202,7 +202,7 @@ def test_copying_puts_the_identifier_in_the_clipboard(
     with qtbot.waitSignal(sheet.copied) as copied:
         sheet.copy_button.click()
     assert QGuiApplication.clipboard().text() == details.copy_value
-    assert copied.args == [f"« {details.copy_value} » copié dans le presse-papiers."]
+    assert copied.args == [f"«\u00a0{details.copy_value}\u00a0» copié dans le presse-papiers."]
 
 
 def test_actions_without_an_entity_do_nothing(
@@ -374,7 +374,7 @@ def test_a_person_sheet_lists_its_decisions_and_withdraws_one_with_the_keyboard(
     assert row.text_label.text() == "Même personne que"
     assert row.chip.reference.identifier == scenario.jean_pierre
     assert row.withdraw_button.accessibleName().startswith(
-        "Retirer la décision : même personne que Jean Pierre DUPONT, décision prise le "
+        "Retirer la décision\u00a0: même personne que Jean Pierre DUPONT, décision prise le "
     )
     assert interactive_widgets_without_accessible_name(sheet) == []
     row.withdraw_button.setFocus()
@@ -399,7 +399,7 @@ def test_the_provenance_of_a_link_opens_with_the_keyboard(
     shown(sheet, builder, scenario, scenario.dupont_services)
     row = sheet.link_rows[0]
     assert row.provenance_button.accessibleName() == (
-        "Provenance du lien Président Jean DUPONT : 1 réponse"
+        "Provenance du lien Président Jean DUPONT\u00a0: 1 réponse"
     )
     assert not row.provenance.isVisibleTo(sheet)
     row.provenance_button.setFocus()
@@ -425,7 +425,7 @@ def test_a_same_person_link_comes_from_the_decision_of_the_investigator(
     assert row.decision_label.text().startswith("Décision de l'enquêteur, le ")
     assert row.provenance_button.text() == "Provenance · Décision"
     assert row.provenance_button.accessibleName() == (
-        "Provenance du lien Même personne Jean Pierre DUPONT : Décision de l'enquêteur"
+        "Provenance du lien Même personne Jean Pierre DUPONT\u00a0: Décision de l'enquêteur"
     )
     assert interactive_widgets_without_accessible_name(sheet) == []
 

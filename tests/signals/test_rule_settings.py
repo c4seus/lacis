@@ -57,7 +57,7 @@ def test_a_threshold_accepts_only_its_kind_of_value(
         (AT_MOST, "un nombre entier d'au plus 120"),
         (SWITCH, "true ou false"),
         (TEXTS, 'une liste de textes, par exemple ["Commissaire aux comptes"]'),
-        (SEVERITY, "« low », « medium » ou « high »"),
+        (SEVERITY, "«\u00a0low\u00a0», «\u00a0medium\u00a0» ou «\u00a0high\u00a0»"),
         (Threshold("ratio", ThresholdKind.NUMBER, minimum=0.25), "un nombre d'au moins 0,25"),
     ],
 )
@@ -72,8 +72,8 @@ def test_a_threshold_describes_the_value_it_expects_in_french(
     [
         (True, "true"),
         (False, "false"),
-        ("deux", "« deux »"),
-        ([1, "a"], "[1, « a »]"),
+        ("deux", "«\u00a0deux\u00a0»"),
+        ([1, "a"], "[1, «\u00a0a\u00a0»]"),
         ({"a": 1}, "une table"),
         (2.5, "2.5"),
     ],

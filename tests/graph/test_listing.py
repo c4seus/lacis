@@ -66,10 +66,10 @@ def test_each_entity_lists_its_links_with_the_entity_they_lead_to(
 ) -> None:
     acme = entity_in(graph_listing(drawing, GraphFilter()), scenario.acme)
     assert [(link.description, link.target) for link in acme.links] == [
-        ("Associé : DUPONT INVEST LTD", scenario.invest),
-        ("Directeur général : HOLDING DUPONT", scenario.holding),
+        ("Associé\u00a0: DUPONT INVEST LTD", scenario.invest),
+        ("Directeur général\u00a0: HOLDING DUPONT", scenario.holding),
         ("établissement Siège — TOULOUSE", scenario.acme_office),
-        ("Président : Jean Pierre DUPONT (1980-05)", scenario.jean_pierre),
+        ("Président\u00a0: Jean Pierre DUPONT (1980-05)", scenario.jean_pierre),
     ]
     assert [link.target_kind for link in acme.links] == [
         EntityKind.FOREIGN_COMPANY,

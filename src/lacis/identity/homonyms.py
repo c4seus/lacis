@@ -131,7 +131,7 @@ def identity_reasons(pair: HomonymPair) -> list[str]:
         reasons.append("Mêmes prénoms")
     elif pair.first_name_relation is FirstNameRelation.COMPOUND:
         names = sorted((pair.first.written_first_names, pair.second.written_first_names), key=len)
-        reasons.append(f"Prénom composé : {names[0]} / {names[1]}")
+        reasons.append(f"Prénom composé\u00a0: {names[0]} / {names[1]}")
     else:
         reasons.append("Prénoms inconnus d'un côté")
     if pair.first.birth_month is not None and pair.same_birth_month:
@@ -184,7 +184,7 @@ class Corroboration:
             )
         shared_addresses = self.addresses_of(first_companies) & self.addresses_of(second_companies)
         reasons.extend(
-            f"Entreprises domiciliées à la même adresse : {self.label(address)}"
+            f"Entreprises domiciliées à la même adresse\u00a0: {self.label(address)}"
             for address in sorted(shared_addresses)
         )
         return reasons

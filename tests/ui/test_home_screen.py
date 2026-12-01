@@ -332,7 +332,7 @@ def test_an_investigation_that_cannot_be_opened_is_reported(
             "Impossible d'ouvrir l'enquête",
             "La base de données de cette enquête est illisible.",
         ),
-        ("Impossible d'ouvrir l'enquête", "L'enquête « absente » est introuvable."),
+        ("Impossible d'ouvrir l'enquête", "L'enquête «\u00a0absente\u00a0» est introuvable."),
     ]
     assert main_window.current_investigation is None
 
@@ -472,12 +472,12 @@ def test_deleting_asks_for_a_confirmation_that_names_the_investigation(
     assert questions == [
         (
             "Supprimer l'enquête",
-            "Supprimer l'enquête « serie-montpellier » ?",
+            "Supprimer l'enquête «\u00a0serie-montpellier\u00a0»\u00a0?",
             DELETION_DETAILS,
             "Annuler",
         )
     ]
-    assert deletion_question("x") == "Supprimer l'enquête « x » ?"
+    assert deletion_question("x") == "Supprimer l'enquête «\u00a0x\u00a0»\u00a0?"
     assert DELETION_DETAILS.startswith("Elle sera placée dans la corbeille du système")
 
 
@@ -547,7 +547,7 @@ def test_a_trash_failure_is_reported_and_keeps_the_investigation(
     assert warnings == [
         (
             "Impossible de supprimer l'enquête",
-            "Impossible de placer l'enquête « fournisseur-acme » dans la corbeille.",
+            "Impossible de placer l'enquête «\u00a0fournisseur-acme\u00a0» dans la corbeille.",
         )
     ]
     assert len(home_screen.cards) == 3

@@ -24,8 +24,8 @@ def noun_for(count: int | None, singular: str, plural: str) -> str:
     return singular if count is not None and count < FIRST_PLURAL else plural
 
 
-TAG_FILTER_PREFIX = "Tag : "
-VERDICT_FILTER_PREFIX = "Verdict : "
+TAG_FILTER_PREFIX = "Tag\u00a0: "
+VERDICT_FILTER_PREFIX = "Verdict\u00a0: "
 FILTER_SEPARATOR = " · "
 
 

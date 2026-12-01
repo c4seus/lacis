@@ -19,7 +19,7 @@ from lacis.ui.notifications import NotificationArea, NotificationKind
 from lacis.ui.report_preview import ReportPreview
 
 EXPORTED_PREFIX = "Enquête exportée dans "
-EXPORT_FAILED_PREFIX = "Impossible d'écrire l'export : "
+EXPORT_FAILED_PREFIX = "Impossible d'écrire l'export\u00a0: "
 
 
 class ExportController(QObject):

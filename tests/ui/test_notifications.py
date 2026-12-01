@@ -98,7 +98,7 @@ def test_a_notification_disappears_after_a_delay(qtbot: QtBot, host: Host) -> No
 
 
 def test_an_information_disappears_too(qtbot: QtBot, host: Host) -> None:
-    host.area.notify("Expansion terminée : 12 entités ajoutées.")
+    host.area.notify("Expansion terminée\u00a0: 12 entités ajoutées.")
     qtbot.waitUntil(lambda: host.area.notifications == [], timeout=2000)
 
 

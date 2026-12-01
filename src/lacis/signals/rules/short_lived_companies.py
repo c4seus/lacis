@@ -25,7 +25,7 @@ MAXIMUM_LIFETIME_MONTHS = Threshold(
     "maximum_lifetime_months", ThresholdKind.WHOLE_NUMBER, minimum=1
 )
 LIQUIDATION_BONUS = 0.2
-NOT_EXPANDED_TEXT = " ; cette personne n'a pas encore été étendue"
+NOT_EXPANDED_TEXT = "\u00a0; cette personne n'a pas encore été étendue"
 
 
 @dataclass(frozen=True)
@@ -55,12 +55,12 @@ def explanation_of(
     )
     liquidated = sum(found.liquidated for found in short_lived)
     liquidation = (
-        f" ; {counted(liquidated, 'a fermé', 'ont fermé')} après une liquidation judiciaire"
+        f"\u00a0; {counted(liquidated, 'a fermé', 'ont fermé')} après une liquidation judiciaire"
         if liquidated
         else ""
     )
     merged = (
-        f" ; le décompte réunit {len(directed.members)} fiches de la même personne"
+        f"\u00a0; le décompte réunit {len(directed.members)} fiches de la même personne"
         if len(directed.members) > 1
         else ""
     )
@@ -74,7 +74,8 @@ def explanation_of(
     closed = counted(len(short_lived), "fermée", "fermées")
     return (
         f"{director.label} dirige ou a dirigé {companies} de l'enquête, dont {closed} moins de "
-        f"{maximum_months} mois après leur création : {listed}{liquidation}{merged}{not_expanded}."
+        f"{maximum_months} mois après leur création\u00a0: "
+        f"{listed}{liquidation}{merged}{not_expanded}."
     )
 
 

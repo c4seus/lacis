@@ -38,9 +38,9 @@ PLUMBING = "43.22A"
 CLOSED_ON = date(2023, 1, 15)
 LIQUIDATION = "Jugement d'ouverture de liquidation judiciaire"
 DESIGN_TARGET = (
-    "DUPONT SERVICES a fermé le 15/01/2023 après une liquidation judiciaire ; "
+    "DUPONT SERVICES a fermé le 15/01/2023 après une liquidation judiciaire\u00a0; "
     "ACME PLOMBERIE, même dirigeant (Jean DUPONT) et même activité (43.22A), "
-    "a été créée 2 mois plus tôt. Indices : même adresse."
+    "a été créée 2 mois plus tôt. Indices\u00a0: même adresse."
 )
 
 
@@ -103,7 +103,7 @@ def test_a_successor_created_shortly_before_a_liquidated_company_closed_is_flagg
     assert finding.severity is Severity.MEDIUM
     assert finding.strength == pytest.approx(0.7)
     assert finding.explanation == (
-        "SERVICES MARTIN a fermé le 15/01/2023 après une liquidation judiciaire ; "
+        "SERVICES MARTIN a fermé le 15/01/2023 après une liquidation judiciaire\u00a0; "
         "ACME PLOMBERIE, même dirigeant (Paul MARTIN) et même activité (43.22A), "
         "a été créée 2 mois plus tôt."
     )
@@ -131,7 +131,7 @@ def test_clues_make_the_signal_stronger_and_severe(
     [finding] = findings(builder, settings)
     assert finding.severity is Severity.HIGH
     assert finding.strength == pytest.approx(1.0)
-    assert finding.explanation.endswith(" Indices : même adresse, nom proche.")
+    assert finding.explanation.endswith(" Indices\u00a0: même adresse, nom proche.")
 
 
 def test_another_insolvency_proceeding_is_named_as_such(
@@ -141,7 +141,7 @@ def test_another_insolvency_proceeding_is_named_as_such(
     closed_company(builder, director, judgment="Jugement de redressement judiciaire")
     successor(builder, director)
     [finding] = findings(builder, settings)
-    assert "a fermé le 15/01/2023 après une procédure collective ;" in finding.explanation
+    assert "a fermé le 15/01/2023 après une procédure collective\u00a0;" in finding.explanation
     assert finding.severity is None
     assert finding.strength == pytest.approx(0.5)
 

@@ -278,7 +278,7 @@ class ReviewQueueList(QScrollArea):
         label.setWordWrap(True)
         button = QPushButton(SHOW_EVERYTHING_TEXT, self.content)
         button.setProperty("compact", True)
-        button.setAccessibleName(f"{SHOW_EVERYTHING_TEXT} : {entity_filter.description}")
+        button.setAccessibleName(f"{SHOW_EVERYTHING_TEXT}\u00a0: {entity_filter.description}")
         button.clicked.connect(self.filter_cleared)
         line.addWidget(label, 1)
         line.addWidget(button)
@@ -349,7 +349,7 @@ class ReviewQueueList(QScrollArea):
 
     def add_signals(self, queue: ReviewQueue) -> None:
         if queue.signal_problem:
-            self.add_group_title(UNAVAILABLE_SIGNALS_PREFIX.removesuffix(" : "))
+            self.add_group_title(UNAVAILABLE_SIGNALS_PREFIX.removesuffix("\u00a0: "))
             self.add_empty_text(queue.signal_problem)
             return
         if not queue.signal_groups:
@@ -376,9 +376,9 @@ class ReviewQueueList(QScrollArea):
         row.setAccessibleName(f"{entry.title}, confiance {entry.confidence_label.lower()}")
         people = (entry.first.identifier, entry.second.identifier)
         labels = (entry.first.label, entry.second.label)
-        same = action_button(SAME_PERSON_TEXT, f"{SAME_PERSON_TEXT} : {entry.title}", row)
+        same = action_button(SAME_PERSON_TEXT, f"{SAME_PERSON_TEXT}\u00a0: {entry.title}", row)
         different = action_button(
-            DIFFERENT_PERSON_TEXT, f"{DIFFERENT_PERSON_TEXT} : {entry.title}", row
+            DIFFERENT_PERSON_TEXT, f"{DIFFERENT_PERSON_TEXT}\u00a0: {entry.title}", row
         )
         same.setProperty("variant", "primary")
         same.clicked.connect(

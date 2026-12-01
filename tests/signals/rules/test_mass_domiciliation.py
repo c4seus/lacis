@@ -71,7 +71,7 @@ def test_many_recent_companies_at_one_address_are_flagged(
     assert finding.subject == address
     assert finding.explanation == (
         "10 entreprises de l'enquête ont leur siège à cette adresse, dont 6 créées depuis moins "
-        "de 2 ans ; l'adresse n'a pas encore été étendue et peut en compter d'autres."
+        "de 2 ans\u00a0; l'adresse n'a pas encore été étendue et peut en compter d'autres."
     )
     assert len(finding.justifying_entities) == 10
     assert finding.severity is None

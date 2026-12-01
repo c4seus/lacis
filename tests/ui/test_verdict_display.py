@@ -42,7 +42,7 @@ def test_the_graph_shows_the_verdict_of_each_entity(
     acme = drawing.require_node(ACME)
     assert acme.verdict is Verdict.SUSPECT
     assert drawing.require_node(DUPONT).verdict is None
-    assert "verdict : suspect" in entity_summary(drawing, acme)
+    assert "verdict\u00a0: suspect" in entity_summary(drawing, acme)
     scene = GraphScene(icon_factory.colours_provider)
     scene.show_drawing(drawing)
     item = scene.node_items[ACME]
@@ -140,7 +140,7 @@ def test_a_tag_and_a_verdict_filter_together_and_clear_together(window: MainWind
     page.filter_entities("client", Verdict.SUSPECT)
     review_list = page.queue_column.review_list
     assert review_list.entity_filter is not None
-    assert review_list.entity_filter.description == "Tag : Client · Verdict : Suspect"
+    assert review_list.entity_filter.description == "Tag\u00a0: Client · Verdict\u00a0: Suspect"
     assert shown_everywhere(window) == ([ACME], [ACME], [ACME])
     assert review_list.clear_filter_button is not None
     review_list.clear_filter_button.click()

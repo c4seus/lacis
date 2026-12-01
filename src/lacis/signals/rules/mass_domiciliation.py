@@ -16,7 +16,7 @@ MINIMUM_RECENT_SHARE = Threshold(
 MINIMUM_SAME_ACTIVITY_SHARE = Threshold(
     "minimum_same_activity_share", ThresholdKind.NUMBER, minimum=0, maximum=1
 )
-NOT_EXPANDED_TEXT = " ; l'adresse n'a pas encore été étendue et peut en compter d'autres"
+NOT_EXPANDED_TEXT = "\u00a0; l'adresse n'a pas encore été étendue et peut en compter d'autres"
 
 
 @dataclass(frozen=True)

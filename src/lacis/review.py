@@ -18,7 +18,7 @@ EVIDENCE_PREFIX = "Indice du signal sur "
 NO_SIGNAL_TEXT = "Aucun signal"
 NO_HOMONYM_TEXT = "Aucun rapprochement en attente"
 NO_LEAD_TEXT = "Aucune piste à étendre"
-UNAVAILABLE_SIGNALS_PREFIX = "Signaux indisponibles : "
+UNAVAILABLE_SIGNALS_PREFIX = "Signaux indisponibles\u00a0: "
 STARTING_TEXT = "Démarrage…"
 CANCELLING_TEXT = "Annulation en cours…"
 
@@ -170,7 +170,7 @@ def review_queue(overview: InvestigationOverview) -> ReviewQueue:
 def expansion_message(label: str, report: ExpansionReport) -> str:
     added = len(report.changes.new_entities)
     found = counted(added, "entité ajoutée", "entités ajoutées") if added else "rien de nouveau"
-    message = f"Extension de {label} terminée : {found}"
+    message = f"Extension de {label} terminée\u00a0: {found}"
     if report.cap_reached:
         message = f"{message}. {report.cap_message}"
     if report.truncated_searches:
@@ -190,15 +190,15 @@ def notices_message(label: str, report: ExpansionReport) -> str:
     if withdrawn:
         parts.append(counted(withdrawn, "annonce retirée", "annonces retirées"))
     found = ", ".join(parts) if parts else "rien de nouveau"
-    return f"Annonces de {label} rafraîchies : {found}"
+    return f"Annonces de {label} rafraîchies\u00a0: {found}"
 
 
 def expansion_cancelled_message(label: str, report: ExpansionReport | None) -> str:
     added = 0 if report is None else len(report.changes.new_entities)
     if not added:
-        return f"Extension de {label} annulée : rien n'a été ajouté"
+        return f"Extension de {label} annulée\u00a0: rien n'a été ajouté"
     found = counted(added, "entité ajoutée", "entités ajoutées")
-    return f"Extension de {label} annulée : {found} avant l'arrêt"
+    return f"Extension de {label} annulée\u00a0: {found} avant l'arrêt"
 
 
 def notices_cancelled_message(label: str, report: ExpansionReport | None) -> str:
@@ -222,10 +222,10 @@ class RunningCollection:
 
     @property
     def cancel_name(self) -> str:
-        return f"Annuler : {self.title}"
+        return f"Annuler\u00a0: {self.title}"
 
 
-NEWS_PREFIX = "À examiner : "
+NEWS_PREFIX = "À examiner\u00a0: "
 
 
 @dataclass(frozen=True)

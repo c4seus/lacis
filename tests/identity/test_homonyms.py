@@ -251,9 +251,9 @@ def test_jean_and_jean_pierre_dupont_of_the_scenario_are_proposed_with_their_rea
     assert proposal.confidence is Confidence.PROBABLE
     assert proposal.reasons == (
         "Même nom de famille",
-        "Prénom composé : Jean / Jean Pierre",
+        "Prénom composé\u00a0: Jean / Jean Pierre",
         "Même mois de naissance (05/1980)",
-        "Entreprises domiciliées à la même adresse : 12 RUE DES LILAS 31000 TOULOUSE",
+        "Entreprises domiciliées à la même adresse\u00a0: 12 RUE DES LILAS 31000 TOULOUSE",
     )
 
 
@@ -281,7 +281,7 @@ def test_a_company_linking_the_two_people_is_a_reason_of_the_match(
     assert jean_marc.confidence is Confidence.PROBABLE
     assert jean_marc.reasons == (
         "Même nom de famille",
-        "Prénom composé : Jean / Jean Marc",
+        "Prénom composé\u00a0: Jean / Jean Marc",
         "Même mois de naissance (05/1980)",
     )
 
@@ -340,7 +340,7 @@ def test_a_confirmed_person_lends_the_companies_of_each_namesake_to_the_match(
     assert jean_pierre.confidence is Confidence.CERTAIN
     assert jean_pierre.reasons[3:] == (
         "HOLDING DUPONT dirige ACME PLOMBERIE",
-        "Entreprises domiciliées à la même adresse : 12 RUE DES LILAS 31000 TOULOUSE",
+        "Entreprises domiciliées à la même adresse\u00a0: 12 RUE DES LILAS 31000 TOULOUSE",
     )
 
 
@@ -402,7 +402,7 @@ def test_a_well_corroborated_match_with_an_unknown_birth_month_is_probable(
     assert proposal.confidence is Confidence.PROBABLE
     assert proposal.reasons[3:] == (
         "Dirigeants tous deux de ACME PLOMBERIE",
-        f"Entreprises domiciliées à la même adresse : {lilas}",
+        f"Entreprises domiciliées à la même adresse\u00a0: {lilas}",
     )
 
 

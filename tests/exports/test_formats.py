@@ -93,9 +93,9 @@ def test_the_markdown_report_format_writes_the_report_of_the_investigation(
         plumbers_scenario(InvestigationBuilder(opened.connection))
         MARKDOWN_REPORT_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
     text = destination.read_text(encoding="utf-8")
-    assert text.startswith("# Rapport d'enquête : faux-plombiers-31\n")
-    assert f"**Question :** {QUESTION}" in text
-    assert "Il couvre toute l'enquête : 9 entités" in text
+    assert text.startswith("# Rapport d'enquête\u00a0: faux-plombiers-31\n")
+    assert f"**Question\u00a0:** {QUESTION}" in text
+    assert "Il couvre toute l'enquête\u00a0: 9 entités" in text
 
 
 def test_the_report_sections_shape_the_report_but_not_the_json(
@@ -121,7 +121,7 @@ def test_the_obsidian_format_writes_a_vault_folder(
         plumbers_scenario(InvestigationBuilder(opened.connection))
         OBSIDIAN_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
     index = destination / "Enquête faux-plombiers-31.md"
-    assert f"**Question :** {QUESTION}" in index.read_text("utf-8")
+    assert f"**Question\u00a0:** {QUESTION}" in index.read_text("utf-8")
     assert (destination / "Entreprises" / "ACME PLOMBERIE.md").is_file()
 
 
@@ -130,7 +130,7 @@ def test_the_obsidian_format_writes_a_vault_folder(
     [
         (GEXF_FORMAT, "graphe.gexf", "<title>faux-plombiers-31</title>"),
         (MALTEGO_FORMAT, "maltego.csv", "maltego.Company,,maltego.Company,,maltego.Person"),
-        (HTML_GRAPH_FORMAT, "graphe.html", "<title>Lacis : faux-plombiers-31</title>"),
+        (HTML_GRAPH_FORMAT, "graphe.html", "<title>Lacis\u00a0: faux-plombiers-31</title>"),
     ],
 )
 def test_the_graph_formats_write_the_graph_of_the_investigation(

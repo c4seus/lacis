@@ -97,7 +97,7 @@ def test_every_section_is_chosen_at_first_and_the_reserves_always_stay(
         "&Constats",
         "Si&gnaux",
         "&Notes",
-        "&Annexe : preuves",
+        "&Annexe\u00a0: preuves",
     ]
     assert preview.reserves_label.text() == RESERVES_TEXT
 
@@ -120,7 +120,7 @@ def test_the_preview_shows_only_the_chosen_sections(
     assert "Notes" in headings
     assert "Réserves" in headings
     assert "Méthode" not in headings
-    assert "Annexe : preuves" not in headings
+    assert "Annexe\u00a0: preuves" not in headings
 
 
 def test_the_filtered_view_is_offered_only_while_a_filter_is_active(

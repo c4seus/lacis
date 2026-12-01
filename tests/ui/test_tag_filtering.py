@@ -51,7 +51,10 @@ def test_the_graph_menu_filters_every_view_by_tag(window: MainWindow) -> None:
     assert page.details_panel.entities_tab.tag_box.currentText() == "Client"
     review_list = page.queue_column.review_list
     assert review_list.clear_filter_button is not None
-    assert review_list.clear_filter_button.accessibleName() == "Tout afficher : Tag : Client"
+    assert (
+        review_list.clear_filter_button.accessibleName()
+        == "Tout afficher\u00a0: Tag\u00a0: Client"
+    )
     assert chip.text() == "Filtres · 1 entité masquée"
 
 
@@ -118,5 +121,5 @@ def test_an_investigation_without_tags_disables_the_tag_choices(
     window.open_investigation(INVESTIGATION_NAME)
     page = window.investigation_page
     assert not page.graph_area.filter_chip.tag_menu.isEnabled()
-    assert page.graph_area.filter_chip.tag_menu.title() == "Tag : aucun dans l'enquête"
+    assert page.graph_area.filter_chip.tag_menu.title() == "Tag\u00a0: aucun dans l'enquête"
     assert not page.details_panel.entities_tab.tag_box.isEnabled()

@@ -22,7 +22,7 @@ def shown_number(number: float) -> str:
 
 
 def quoted(text: str) -> str:
-    return f"« {text} »"
+    return f"«\u00a0{text}\u00a0»"
 
 
 def shown_value(value: object) -> str:

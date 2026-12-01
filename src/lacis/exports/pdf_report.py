@@ -33,7 +33,7 @@ UNAVAILABLE_TEXT = (
     "l'export PDF a besoin de WeasyPrint et de la bibliothèque Pango, "
     "qui ne sont pas disponibles sur cet ordinateur"
 )
-TITLE_PREFIX = "Rapport d'enquête : "
+TITLE_PREFIX = "Rapport d'enquête\u00a0: "
 
 
 class PdfUnavailableError(OSError):

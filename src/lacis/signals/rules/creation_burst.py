@@ -109,7 +109,7 @@ def explanation_of(burst: Burst, where: str) -> str:
         period = (
             f"en {burst.days} jours, du {french_date(burst.first)} au {french_date(burst.last)},"
         )
-    return f"{burst.count} entreprises créées {period} {where} : {names}."
+    return f"{burst.count} entreprises créées {period} {where}\u00a0: {names}."
 
 
 def finding_of(
