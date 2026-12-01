@@ -290,6 +290,16 @@ def test_the_windows_build_installs_nuitka_with_lacis() -> None:
     assert '-e ".[windows-installer]"' in WORKFLOW.read_text(encoding="utf-8")
 
 
+def test_nuitka_is_pinned_so_that_its_upgrades_go_through_their_own_pull_request() -> None:
+    # GIVEN
+    project = tomllib.loads((REPOSITORY / "pyproject.toml").read_text(encoding="utf-8"))
+    requirements = project["project"]["optional-dependencies"]["windows-installer"]
+    # WHEN
+    [nuitka] = [requirement for requirement in requirements if requirement.startswith("nuitka")]
+    # THEN
+    assert re.fullmatch(r"nuitka==\d+(\.\d+)+", nuitka)
+
+
 def test_the_windows_checks_follow_the_names_that_lacis_uses() -> None:
     assert workflow_value("INSTALLATION_DIRECTORY") == f"Programs\\{PRODUCT_NAME}"
     assert workflow_value("DATA_DIRECTORY") == f"{ORGANIZATION_NAME}\\{APPLICATION_NAME}"

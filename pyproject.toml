@@ -48,7 +48,7 @@ dev = [
     "types-Markdown>=3.4",
 ]
 windows-installer = [
-    "nuitka>=4.3.5",
+    "nuitka==4.4.1",
 ]
 
 [project.scripts]
