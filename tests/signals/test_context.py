@@ -25,13 +25,18 @@ def context(investigation_connection: sqlite3.Connection) -> InvestigationContex
 
 
 def test_the_context_gives_the_day_of_the_computation(context: InvestigationContext) -> None:
-    assert context.today == TODAY
+    # WHEN
+    today = context.today
+    # THEN
+    assert today == TODAY
 
 
 def test_the_context_gives_entities_by_identifier_and_kind(
     context: InvestigationContext,
 ) -> None:
+    # WHEN
     acme = context.entity(ACME)
+    # THEN
     assert acme is not None
     assert acme.label == "ACME PLOMBERIE"
     assert context.entity("company:999999999") is None
@@ -42,33 +47,62 @@ def test_the_context_gives_entities_by_identifier_and_kind(
     }
 
 
+def test_the_context_gives_every_link_of_the_investigation(
+    context: InvestigationContext,
+) -> None:
+    # WHEN
+    links = context.links
+    # THEN
+    assert len(links) == 4
+
+
 def test_the_context_gives_the_links_of_an_entity(context: InvestigationContext) -> None:
-    assert len(context.links) == 4
-    assert {link.kind for link in context.links_of(ACME)} == {
-        LinkKind.MANDATE,
-        LinkKind.REGISTERED_OFFICE,
-    }
-    assert {link.target for link in context.links_of(JEAN_DUPONT, LinkKind.MANDATE)} == {
-        ACME,
-        DUPONT_SERVICES,
-    }
-    assert context.links_of(LILAS_BOULANGERIE) == []
+    # WHEN
+    links = context.links_of(ACME)
+    # THEN
+    assert {link.kind for link in links} == {LinkKind.MANDATE, LinkKind.REGISTERED_OFFICE}
+
+
+def test_the_context_gives_the_links_of_an_entity_of_one_kind(
+    context: InvestigationContext,
+) -> None:
+    # WHEN
+    links = context.links_of(JEAN_DUPONT, LinkKind.MANDATE)
+    # THEN
+    assert {link.target for link in links} == {ACME, DUPONT_SERVICES}
+
+
+def test_an_entity_without_link_has_none_in_the_context(context: InvestigationContext) -> None:
+    # WHEN
+    links = context.links_of(LILAS_BOULANGERIE)
+    # THEN
+    assert links == []
 
 
 def test_the_context_gives_the_neighbours_of_an_entity(context: InvestigationContext) -> None:
-    assert {entity.identifier for entity in context.neighbours(LILAS_ADDRESS)} == {
-        ACME,
-        DUPONT_SERVICES,
-    }
-    assert [
-        entity.identifier
-        for entity in context.neighbours(ACME, LinkKind.MANDATE, EntityKind.PERSON)
-    ] == [JEAN_DUPONT]
-    assert context.neighbours(ACME, LinkKind.MANDATE, EntityKind.ADDRESS) == []
+    # WHEN
+    neighbours = context.neighbours(LILAS_ADDRESS)
+    # THEN
+    assert {entity.identifier for entity in neighbours} == {ACME, DUPONT_SERVICES}
+
+
+@pytest.mark.parametrize(
+    ("kind", "identifiers"),
+    [(EntityKind.PERSON, [JEAN_DUPONT]), (EntityKind.ADDRESS, [])],
+)
+def test_the_context_gives_the_neighbours_of_one_kind_through_one_link_kind(
+    context: InvestigationContext, kind: EntityKind, identifiers: list[str]
+) -> None:
+    # WHEN
+    neighbours = context.neighbours(ACME, LinkKind.MANDATE, kind)
+    # THEN
+    assert [entity.identifier for entity in neighbours] == identifiers
 
 
 def test_the_context_gives_the_notices_of_a_company(context: InvestigationContext) -> None:
+    # WHEN
     notices = context.notices_of(DUPONT_SERVICES)
+    # THEN
     assert [notice.notice.identifier for notice in notices[NoticeFamily.REMOVAL]] == [
         "B202300150001"
     ]
@@ -78,6 +112,8 @@ def test_the_context_gives_the_notices_of_a_company(context: InvestigationContex
 def test_the_context_computes_each_kind_of_identities_once(
     context: InvestigationContext,
 ) -> None:
+    # WHEN
     confirmed = context.identities(include_probable=False)
+    # THEN
     assert context.identities(include_probable=False) is confirmed
     assert context.identities(include_probable=True) is not confirmed
