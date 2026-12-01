@@ -38,7 +38,7 @@ cd lacis
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-ruff check . ; ruff format --check . ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; mypy ; pytest --numprocesses auto --cov
+ruff check . ; ruff format --check . ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; python scripts/check_test_steps.py ; mypy ; pytest --numprocesses auto --cov
 ```
 
 The PDF report needs Pango, which Windows does not provide. Install [MSYS2](https://www.msys2.org/), then run `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-ntldd` in its shell: WeasyPrint finds Pango in `C:\msys64\ucrt64\bin`. Without it, the PDF tests are skipped and the installer cannot be built.
@@ -184,7 +184,7 @@ PEP 8 recommends 79 characters, and allows up to 99 when a team agrees on it. La
 
 Lacis code carries no comments and no docstrings. If a piece of code needs an explanation, rename it or extract it until it explains itself: a well-named function replaces a comment, and a well-named constant replaces a magic number.
 
-The only accepted comments are tool directives: `# type: ignore[...]`, `# noqa: ...` and `# pragma: no cover`, each with the narrowest scope possible. The `Lint` job of the CI runs `scripts/check_no_comments.py` and fails on any other comment.
+The only accepted comments are tool directives: `# type: ignore[...]`, `# noqa: ...` and `# pragma: no cover`, each with the narrowest scope possible, and the three steps of a test, `# GIVEN`, `# WHEN` and `# THEN` (see [Tests](#tests)). The `Lint` job of the CI runs `scripts/check_no_comments.py` and fails on any other comment.
 
 ### French typography
 
@@ -220,6 +220,20 @@ Established acronyms of the domain stay as they are: `siren`, `siret`, `naf`, `b
 - **Every pull request that changes `src/` also changes `tests/`.** The `Tests required` workflow enforces it, and runs again when a label changes. A maintainer can add the `no-tests-needed` label when a change really cannot be tested, for example a pure resource update, and explains why in the review.
 - **Tests mirror the source tree.** The tests of `src/lacis/graph/layout.py` live in `tests/graph/test_layout.py`.
 - **Test names are sentences.** `test_a_closed_company_keeps_its_directors` says what is checked.
+- **Tests are written in three steps.** `# GIVEN` prepares what the test needs, `# WHEN` runs the one action under test, and `# THEN` checks its result:
+
+  ```python
+  def test_a_filter_removed_brings_the_preview_back_to_the_whole_investigation(...) -> None:
+      # GIVEN
+      preview.show_report(content, 9, 4)
+      preview.filtered_button.setChecked(True)
+      # WHEN
+      preview.show_report(content, 9, None)
+      # THEN
+      assert preview.whole_button.isChecked()
+  ```
+
+  The markers stand alone on their line, at the first level of the test, once each and in this order. `# WHEN` and `# THEN` are required; `# GIVEN` is left out when the test prepares nothing beyond its fixtures and parameters. A test that checks a sequence puts its earlier steps in `# GIVEN`, and a test that checks two behaviours becomes two tests, often one parametrised test. An expected failure is run in `# WHEN` under `pytest.raises(...) as refusal`, and its message is checked in `# THEN`. Fixtures, helpers and fake classes carry no marker. The `Lint` job of the CI runs `scripts/check_test_steps.py`, which checks the folders it lists.
 - **Interface tests use pytest-qt.** They run on the offscreen platform, on Linux and Windows. Interact with widgets through `qtbot`, never with sleeps.
 - **Coverage stays above 85 %** on code outside `src/lacis/ui`. The interface is covered by pytest-qt tests, not by the threshold.
 - **Tests run in parallel** with pytest-xdist, one process per processor, in `make test`, `make coverage` and the CI. A test never depends on another test or on their order, and passes as well alone with `pytest tests/test_module.py::test_name`.
