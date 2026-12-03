@@ -50,6 +50,7 @@ INSOLVENCY = CollectedNotice(
 def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     library = InvestigationLibrary(tmp_path)
     library.create("faux-plombiers-31", "")
+
     with library.open("faux-plombiers-31") as opened:
         yield opened.connection
 
@@ -247,6 +248,7 @@ def test_notices_are_grouped_by_family_from_the_most_recent_to_the_oldest(
     # GIVEN
     subject = {DUPONT_SERVICES: NoticeRole.SUBJECT}
     response = bodacc_response(connection, FIRST_COLLECTION)
+
     for notice in [
         notice_of("creation", NoticeFamily.CREATION, date(2021, 3, 1), subject),
         notice_of("opening", NoticeFamily.INSOLVENCY, date(2022, 6, 10), subject),

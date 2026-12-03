@@ -47,6 +47,7 @@ def create_theme_controller(
         return controller
 
     yield create
+
     for controller in created_controllers:
         stop_following_the_system(controller)
     qapp.styleHints().setColorScheme(Qt.ColorScheme.Unknown)

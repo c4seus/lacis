@@ -149,6 +149,7 @@ def test_every_fact_cites_responses_that_are_exported(
     facts = [*document["entities"], *collected_links]
     notices = [notice for entity in document["entities"] for notice in entity["notices"]]
     assert len(notices) == 2
+
     for fact in [*facts, *notices]:
         assert fact["provenance"]
         assert set(fact["provenance"]) <= known

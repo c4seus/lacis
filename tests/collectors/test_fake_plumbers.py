@@ -17,6 +17,7 @@ ALL_SIRENS = [company.siren for company in FAKE_PLUMBERS_SCENARIO.companies]
 @pytest.fixture
 def client() -> Iterator[httpx.Client]:
     transport = httpx.MockTransport(FakeApi(FAKE_PLUMBERS_SCENARIO))
+
     with httpx.Client(transport=transport) as client:
         yield client
 
@@ -49,6 +50,7 @@ def identifiers_in(value: object) -> Iterator[str]:
             yield from identifiers_in(item)
     elif isinstance(value, str):
         digits = value.replace(" ", "")
+
         if digits.isdigit() and len(digits) in {9, 14}:
             yield digits
         elif value.startswith("{"):

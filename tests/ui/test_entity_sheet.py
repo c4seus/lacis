@@ -567,6 +567,7 @@ def six_labels_layout(qtbot: QtBot) -> tuple[QWidget, FlowLayout, list[QLabel]]:
     qtbot.addWidget(container)
     layout = FlowLayout(container, horizontal_spacing=4, vertical_spacing=2)
     labels = [QLabel(f"Élément {index}", container) for index in range(6)]
+
     for label in labels:
         label.setFixedSize(60, 20)
         layout.addWidget(label)

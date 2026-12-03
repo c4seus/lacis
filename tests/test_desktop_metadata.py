@@ -107,6 +107,7 @@ def test_the_screenshots_are_in_the_repository_at_their_declared_size() -> None:
 
     # THEN
     assert len(images) == 2
+
     for image in images:
         address = image.text or ""
         assert address.startswith(SCREENSHOT_PREFIX)

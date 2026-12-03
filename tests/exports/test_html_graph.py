@@ -130,6 +130,7 @@ def test_the_page_carries_the_investigation_and_its_graph(
     assert len(data["nodes"]) == len(builder.graph_store.entities())
     identifiers = {node["id"] for node in data["nodes"]}
     assert data["edges"]
+
     for edge in data["edges"]:
         assert {edge["source"], edge["target"]} <= identifiers
         assert edge["kind"] in {"directs", "structure", "identity"}

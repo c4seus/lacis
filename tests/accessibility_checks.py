@@ -38,6 +38,7 @@ def is_reachable_with_tab(widget: QWidget, window: QWidget) -> bool:
 def tab_order(window: QWidget) -> list[QWidget]:
     order: list[QWidget] = []
     widget = window.nextInFocusChain()
+
     while widget is not None and widget is not window:
         if is_reachable_with_tab(widget, window):
             order.append(widget)

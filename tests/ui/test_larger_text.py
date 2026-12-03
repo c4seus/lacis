@@ -38,6 +38,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
             date(2022, 12, 5),
             "Jugement de clôture pour insuffisance d'actif",
         )
+
         for position in range(2):
             company = builder.company(f"MARTIN RENOVATION {position}")
             builder.mandate(builder.person("Paul", "MARTIN"), company, "Président")
@@ -66,6 +67,7 @@ def main_window(
 
 def scrolls(widget: QWidget, window: QWidget) -> bool:
     parent = widget.parentWidget()
+
     while parent is not None and parent is not window:
         if isinstance(parent, QAbstractScrollArea) and widget is not parent.viewport():
             return True
@@ -79,6 +81,7 @@ def shown(window: QWidget) -> list[QWidget]:
 
 def cut_text(widget: QWidget) -> str | None:
     size = widget.size()
+
     if isinstance(widget, QLabel) and widget.text():
         if widget.wordWrap():
             needed = QSize(widget.minimumSizeHint().width(), widget.heightForWidth(size.width()))
@@ -88,6 +91,7 @@ def cut_text(widget: QWidget) -> str | None:
         needed = QSize(widget.sizeHint().width(), 0)
     else:
         return None
+
     if size.width() + TOLERANCE < needed.width() or size.height() + TOLERANCE < needed.height():
         return f"{widget.text()!r} is {size.toTuple()} but needs {needed.toTuple()}"
     return None
@@ -95,14 +99,18 @@ def cut_text(widget: QWidget) -> str | None:
 
 def layout_problems(window: QWidget) -> list[str]:
     problems = [problem for widget in shown(window) if (problem := cut_text(widget))]
+
     for area in window.findChildren(QScrollArea):
         content = area.widget()
         width = content.width() if content is not None and area.isVisible() else 0
+
         if width > area.viewport().width() + TOLERANCE:
             problems.append(f"{area.objectName()} is wider than its view")
+
     for widget in shown(window):
         if widget.focusPolicy() & Qt.FocusPolicy.TabFocus and not scrolls(widget, window):
             place = QRect(widget.mapTo(window, widget.rect().topLeft()), widget.size())
+
             if not window.rect().contains(place):
                 problems.append(f"{widget.accessibleName()!r} is out of the window")
     return problems
@@ -125,6 +133,7 @@ def select(main_window: MainWindow, label: str) -> None:
     )
     page.show_entity(identifier, label)
     sheet = page.details_panel.entity_sheet
+
     for row in sheet.link_rows:
         row.provenance_button.setChecked(True)
     settle()

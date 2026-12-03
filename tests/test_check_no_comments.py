@@ -114,6 +114,7 @@ def test_main_accepts_the_steps_in_the_tests_only(
     test_source = (
         "def test_sum() -> None:\n    # WHEN\n    total = 1\n    # THEN\n    assert total\n"
     )
+
     for directory in ("src", "tests"):
         (tmp_path / directory).mkdir()
     (tmp_path / "tests" / "test_module.py").write_text(test_source, encoding="utf-8")

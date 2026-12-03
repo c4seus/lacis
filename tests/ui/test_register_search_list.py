@@ -456,6 +456,7 @@ def test_a_right_click_on_a_row_chooses_nothing(
 
 def add_acme(qtbot: QtBot, main_window: MainWindow) -> None:
     search_for(qtbot, main_window, "lilas")
+
     with qtbot.waitSignal(main_window.register_search.company_added, timeout=WAIT_MILLISECONDS):
         press(main_window, Qt.Key.Key_Return)
 

@@ -35,6 +35,7 @@ def create_motion_controller(
         return controller
 
     yield create
+
     for controller in created:
         controller.stop()
 
@@ -43,9 +44,11 @@ def create_motion_controller(
 def animated_menus() -> Iterator[None]:
     effects = (Qt.UIEffect.UI_General, ANIMATED_MENU)
     enabled = {effect: QApplication.isEffectEnabled(effect) for effect in effects}
+
     for effect in effects:
         QApplication.setEffectEnabled(effect, True)
     yield
+
     for effect, was_enabled in enabled.items():
         QApplication.setEffectEnabled(effect, was_enabled)
 

@@ -54,6 +54,7 @@ def large_investigation(connection: sqlite3.Connection, groups: int) -> LargeInv
     addresses: list[str] = []
     entities: list[tuple[str, ...]] = []
     links: list[CollectedLink] = []
+
     for group in range(groups):
         person = person_identifier(f"NOM{group}", "Jean", "1980-05", PERSON_SIREN)
         address = address_identifier(f"{group} RUE DES LILAS 31000 TOULOUSE")
@@ -61,14 +62,17 @@ def large_investigation(connection: sqlite3.Connection, groups: int) -> LargeInv
         entities.append(entity_row(address, "address", f"{group} RUE DES LILAS 31000 TOULOUSE"))
         people.append(person)
         addresses.append(address)
+
         for position in range(COMPANIES_PER_GROUP):
             company = company_identifier(next(sirens))
             entities.append(entity_row(company, "company", f"SOCIETE {group}-{position}"))
             companies.append(company)
             links.append(mandate_link(person, company, "Gérant"))
             links.append(registered_office_link(company, address))
+
         if group:
             links.append(mandate_link(people[group - 1], companies[-1], "Associé"))
+
     with connection:
         connection.executemany(
             f"INSERT INTO entity ({ENTITY_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)", entities

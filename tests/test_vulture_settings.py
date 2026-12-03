@@ -13,6 +13,7 @@ def ignored_names() -> list[str]:
 
 def assigned_names() -> set[str]:
     names: set[str] = set()
+
     for path in (ROOT / "src").rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Store):

@@ -95,6 +95,7 @@ def client_factory(
         return client
 
     yield create
+
     for client in created_clients:
         client.close()
 
@@ -297,6 +298,7 @@ def test_a_network_failure_is_retried_before_giving_up(
 
     def fail_once(request: httpx.Request) -> httpx.Response:
         attempts.append(1)
+
         if len(attempts) == 1:
             raise httpx.ReadTimeout("timed out", request=request)
         return httpx.Response(200)
@@ -600,6 +602,7 @@ def test_failed_requests_are_never_served_from_the_cache(
 ) -> None:
     # GIVEN
     client = client_factory(answers(httpx.Response(404), httpx.Response(200)))
+
     with pytest.raises(CollectionError):
         client.get(ResponseSource.BODACC, SEARCH_URL, {})
 

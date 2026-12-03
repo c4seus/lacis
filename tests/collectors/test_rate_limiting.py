@@ -90,6 +90,7 @@ def test_the_request_over_the_limit_waits_until_the_oldest_one_is_a_second_old()
     # GIVEN
     fake_time = FakeTime()
     limiter = RateLimiter(5, fake_time.clock, fake_time.sleep)
+
     for _ in range(5):
         limiter.wait()
         fake_time.advance(0.1)
@@ -105,6 +106,7 @@ def test_a_request_after_a_pause_does_not_wait() -> None:
     # GIVEN
     fake_time = FakeTime()
     limiter = RateLimiter(5, fake_time.clock, fake_time.sleep)
+
     for _ in range(5):
         limiter.wait()
     fake_time.advance(1.0)
@@ -119,6 +121,7 @@ def test_a_request_after_a_pause_does_not_wait() -> None:
 def rate_limiters_after_five_bodacc_requests() -> tuple[FakeTime, RateLimiters]:
     fake_time = FakeTime()
     rate_limiters = RateLimiters(clock=fake_time.clock, sleep=fake_time.sleep)
+
     for _ in range(5):
         rate_limiters.wait_for(ResponseSource.BODACC)
     return fake_time, rate_limiters

@@ -382,6 +382,7 @@ def test_namesakes_without_month_of_birth_are_proposed_as_a_weak_match(
     # GIVEN
     attributes: Attributes = {"last_name": "MARTIN", "first_names": "Paul"}
     namesakes = [person_identifier("MARTIN", "Paul", None, siren) for siren in SIRENS]
+
     for namesake in namesakes:
         graph_store.save_entity(CollectedEntity(namesake, "Paul MARTIN", attributes), response)
 

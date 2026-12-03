@@ -35,6 +35,7 @@ def combo_box() -> QComboBox:
 
 def tab_bar() -> QTabBar:
     bar = QTabBar()
+
     for title in ("Fiche", "Entités", "Journal"):
         bar.addTab(title)
     return bar

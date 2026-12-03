@@ -29,8 +29,10 @@ def summarized_targets() -> list[str]:
 def recipes() -> dict[str, list[str]]:
     rules: dict[str, list[str]] = {}
     current: list[str] | None = None
+
     for line in makefile().splitlines():
         rule = RULE.match(line)
+
         if rule is not None:
             current = rules.setdefault(rule.group(1), [])
         elif line.startswith("\t") and current is not None:

@@ -25,6 +25,7 @@ from accessibility_checks import (
 def window_with(qtbot: QtBot, *widgets: QWidget) -> QWidget:
     window = QWidget()
     layout = QVBoxLayout(window)
+
     for widget in widgets:
         layout.addWidget(widget)
     qtbot.addWidget(window)
@@ -217,6 +218,7 @@ def test_the_tab_order_matches_what_the_tab_key_does(qtbot: QtBot) -> None:
 
     # WHEN
     visited = [widgets[0]]
+
     for _ in range(len(widgets) - 1):
         QTest.keyClick(visited[-1], Qt.Key.Key_Tab)
         visited.append(focused_widget())

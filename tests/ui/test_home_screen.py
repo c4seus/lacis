@@ -33,6 +33,7 @@ INVESTIGATIONS = (
 @pytest.fixture
 def library(tmp_path: Path) -> InvestigationLibrary:
     library = InvestigationLibrary(tmp_path / "investigations")
+
     for name, question, day, month in INVESTIGATIONS:
         investigation = library.create(name, question)
         modified_at = datetime(2026, month, day, 12, tzinfo=UTC).timestamp()

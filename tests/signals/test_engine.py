@@ -60,6 +60,7 @@ def test_justifying_entities_are_listed_once_in_their_order(
 
     # THEN
     assert {signal.subject for signal in signals} == {ACME, DUPONT_SERVICES}
+
     for signal in signals:
         assert set(signal.justifying_entities) == {JEAN_DUPONT, LILAS_ADDRESS}
         assert len(signal.justifying_entities) == 2

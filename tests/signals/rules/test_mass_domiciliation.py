@@ -36,6 +36,7 @@ def domiciled(
     expanded: bool = False,
 ) -> str:
     address = builder.address(ADDRESS, expanded=expanded)
+
     for position, (creation_date, activity) in enumerate(companies):
         company = builder.company(f"SOCIETE {position:02d}", creation_date, activity)
         builder.registered_office(company, address)
@@ -238,6 +239,7 @@ def test_only_registered_offices_count(
 ) -> None:
     # GIVEN
     address = builder.address(ADDRESS)
+
     for position in range(10):
         builder.company(f"AILLEURS {position}", RECENT, REAL_ESTATE)
     other = builder.company("SIEGE", RECENT, REAL_ESTATE)

@@ -46,6 +46,7 @@ def test_the_overview_counts_entities_links_homonyms_leads_and_signals(
     marie_claire = builder.person("Marie Claire", "DUPONT")
     builder.person("Paul", "MARTIN")
     builder.person("Paul Louis", "MARTIN")
+
     for position, day in enumerate(BURST_DATES):
         builder.mandate(jean, builder.company(f"SOCIETE {position}", day))
     builder.same_person(jean, jean_pierre)

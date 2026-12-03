@@ -24,6 +24,7 @@ from lacis.diagnostics import (
 def lacis_logger() -> Iterator[logging.Logger]:
     logger = logging.getLogger(LOGGER_NAME)
     yield logger
+
     for handler in list(logger.handlers):
         logger.removeHandler(handler)
         handler.close()

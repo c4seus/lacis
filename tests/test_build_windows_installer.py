@@ -74,8 +74,10 @@ class FakeMsys2:
         self.commands: list[list[str]] = []
         library_directory = prefix / "bin"
         library_directory.mkdir(parents=True)
+
         for name in [*WEASYPRINT_LIBRARIES, "libglib-2.0-0.dll", "zlib1.dll", DEPENDENCY_WALKER]:
             (library_directory / name).write_bytes(name.encode())
+
         for package in ("pango", "glib2"):
             folder = prefix / "share" / "licenses" / package
             folder.mkdir(parents=True)
@@ -85,6 +87,7 @@ class FakeMsys2:
 
     def __call__(self, command: list[str]) -> str:
         self.commands.append(command)
+
         if Path(command[0]).name == DEPENDENCY_WALKER:
             prefix = str(PureWindowsPath(self.prefix)).replace("\\", "\\\\")
             return re.sub(r"C:\\msys64\\ucrt64", prefix, WALKER_OUTPUT, flags=re.IGNORECASE)
@@ -205,6 +208,7 @@ def test_nuitka_compiles_the_package_with_its_data_and_metadata() -> None:
     # THEN
     assert command[:3] == [sys.executable, "-m", "nuitka"]
     assert command[-1] == str(REPOSITORY / "src" / "lacis")
+
     for option in [
         "--mode=standalone",
         "--python-flag=-m",
@@ -549,6 +553,7 @@ def test_the_bundle_copies_the_libraries_and_their_licenses(tmp_path: Path) -> N
     assert libraries == sorted(
         {*WEASYPRINT_LIBRARIES, "libglib-2.0-0.dll", "zlib1.dll"}, key=str.casefold
     )
+
     for name in libraries:
         assert (distribution / name).read_bytes() == name.encode()
     walker, package_manager = msys2.commands

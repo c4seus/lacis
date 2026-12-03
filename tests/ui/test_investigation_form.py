@@ -243,6 +243,7 @@ def test_creating_a_valid_investigation_closes_the_panel(
     # THEN
     assert created.args == ["faux-plombiers-31"]
     assert not panel.isVisible()
+
     with library.open("faux-plombiers-31") as opened:
         assert opened.investigation.question == QUESTION
 
@@ -506,6 +507,7 @@ def test_saving_renames_the_investigation_and_changes_its_question(
     assert saved.args == ["fournisseur-acme-2026"]
     assert dialog.result() == EditInvestigationDialog.DialogCode.Accepted
     assert library.names() == ["fournisseur-acme-2026"]
+
     with library.open("fournisseur-acme-2026") as opened:
         assert opened.investigation.question == QUESTION
 
@@ -523,6 +525,7 @@ def test_saving_only_the_question_keeps_the_name(
 
     # THEN
     assert library.names() == ["fournisseur-acme"]
+
     with library.open("fournisseur-acme") as opened:
         assert opened.investigation.question == QUESTION
 
@@ -559,6 +562,7 @@ def test_a_name_taken_by_another_investigation_is_shown_and_nothing_changes(
     assert dialog.fields.name_field.problem == expected
     assert announcements == [(dialog.fields.name_field.input, expected)]
     assert dialog.isVisible()
+
     with library.open("fournisseur-acme") as opened:
         assert opened.investigation.question == ACME_QUESTION
 

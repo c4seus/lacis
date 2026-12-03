@@ -256,6 +256,7 @@ def test_the_view_paints_entities_in_their_colours_in_both_themes(
         scenario.acme_office: colours.establishment,
         scenario.invest: colours.foreign_company,
     }
+
     for identifier, colour in expected.items():
         assert same_colour(pixel_at_node(view, identifier), QColor(colour))
 
@@ -287,6 +288,7 @@ def test_the_view_fits_the_whole_graph_without_enlarging_it(
 
     # THEN
     assert 0 < view.transform().m11() <= 1.0
+
     for item in view.graph_scene.node_items.values():
         shown = view.mapFromScene(item.sceneBoundingRect()).boundingRect()
         assert view.viewport().rect().contains(shown)
@@ -1008,6 +1010,7 @@ def test_the_graph_stays_readable_in_high_contrast(theme: Theme) -> None:
     written = [label_colour(colours, kind) for kind in EntityKind] + [
         edge_label_colour(colours, kind) for kind in EdgeKind
     ]
+
     for colour in written:
         assert contrast_ratio(hexadecimal(colour), background) >= HIGH_CONTRAST_TEXT_MINIMUM_RATIO
 

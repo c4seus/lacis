@@ -65,6 +65,7 @@ def expander(
         ),
     )
     expander = GraphExpander(investigation_connection, CompanyRegister(client), Bodacc(client))
+
     for company in NAMESAKE_COMPANIES:
         expander.expand_company(company.siren)
     yield expander

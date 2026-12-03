@@ -252,6 +252,7 @@ def test_a_withdrawn_decision_can_be_restored(
 ) -> None:
     # GIVEN
     record_the_same_person(library, people)
+
     with qtbot.waitSignal(actions.changed):
         actions.withdraw(people, LABELS)
 
@@ -268,6 +269,7 @@ def test_a_restored_decision_can_be_withdrawn_again(
 ) -> None:
     # GIVEN
     record_the_same_person(library, people)
+
     with qtbot.waitSignal(actions.changed):
         actions.withdraw(people, LABELS)
     actions.menu_bar.undo_action.trigger()
@@ -311,12 +313,14 @@ def test_nothing_is_withdrawn_once_stopped(
 
 def add_acme(qtbot: QtBot, collection_settings: CollectionSettings) -> None:
     search = search_job(collection_settings, "111111111")
+
     with qtbot.waitSignal(search.succeeded, timeout=WAIT_MILLISECONDS) as found:
         search.start()
     search.wait()
     [page] = found.args
     assert isinstance(page, CompanySearchPage)
     adding = add_company_job(collection_settings, page.companies[0], page.response)
+
     with qtbot.waitSignal(adding.succeeded, timeout=WAIT_MILLISECONDS):
         adding.start()
     adding.wait()
@@ -345,6 +349,7 @@ def test_an_expansion_runs_in_the_background_and_reports_what_it_found(
     message, kind = notified[1]
     assert kind is NotificationKind.SUCCESS
     assert message.startswith("Extension de ACME PLOMBERIE terminée\u00a0: ")
+
     with library.open(INVESTIGATION_NAME) as opened:
         assert len(GraphStore(opened.connection).entities()) > 1
 
@@ -512,6 +517,7 @@ def test_a_cancelled_expansion_is_reported_as_such(
     # WHEN
     try:
         actions.expand("company:111111111", "ACME PLOMBERIE")
+
         with qtbot.waitSignal(actions.changed, timeout=WAIT_MILLISECONDS):
             actions.cancel("company:111111111")
             cancelling = published[-1][0]
@@ -543,6 +549,7 @@ def test_a_cancelled_refresh_is_reported_as_such(
     # WHEN
     try:
         actions.refresh_notices("company:111111111", "ACME PLOMBERIE")
+
         with qtbot.waitSignal(actions.changed, timeout=WAIT_MILLISECONDS):
             actions.cancel("company:111111111")
     finally:

@@ -110,6 +110,7 @@ def test_every_wikilink_leads_to_a_note_of_the_vault(
 
     # THEN
     names = {Path(path).stem for path in notes}
+
     for text in notes.values():
         assert linked_names(text) <= names
 
@@ -122,10 +123,13 @@ def test_the_links_between_notes_match_the_links_of_the_investigation(
 
     # THEN
     by_identifier = {}
+
     for path, text in notes.items():
         found = re.search(r'^lacis_identifier: "(.+)"$', text, re.MULTILINE)
+
         if found:
             by_identifier[found[1]] = (Path(path).stem, text)
+
     for link in builder.graph_store.links():
         source_name, source_text = by_identifier[link.source]
         target_name, target_text = by_identifier[link.target]
@@ -295,6 +299,7 @@ def test_an_empty_folder_receives_the_vault_with_unix_line_endings(
     # THEN
     written = [path for path in destination.rglob("*") if path.is_file()]
     assert len(written) == 11
+
     for path in written:
         assert b"\r" not in path.read_bytes()
 

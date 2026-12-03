@@ -68,9 +68,11 @@ UNRELEASED_CHANGELOG = """# Changelog
 
 def expected_screenshots() -> list[str]:
     expected = []
+
     for scene in SCENES:
         for theme in THEMES:
             expected.append(site_screenshot(scene.name, theme).as_posix())
+
             if scene.readme_name is not None:
                 expected.append(readme_screenshot(scene.readme_name, theme).as_posix())
     return expected
@@ -115,6 +117,7 @@ def test_the_readme_and_the_appstream_metadata_show_the_screenshots_of_the_demo(
     # THEN
     for name in shown:
         assert readme_screenshot(name, ThemePreference.LIGHT).as_posix() in readme
+
         for theme in THEMES:
             assert readme_screenshot(name, theme).as_posix() in metainfo
 
@@ -297,6 +300,7 @@ def test_the_demo_writes_every_screenshot_of_the_site_and_the_readme(
     # THEN
     assert status == 0
     assert capsys.readouterr().out.split() == expected_screenshots()
+
     for theme in THEMES:
         site_image = tmp_path / site_screenshot("main-window", theme)
         readme_image_path = tmp_path / readme_screenshot("screenshot", theme)

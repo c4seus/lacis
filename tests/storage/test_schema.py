@@ -44,6 +44,7 @@ def fail_after_creating_a_table(connection: sqlite3.Connection) -> None:
 
 def table_names(database_path: Path) -> set[str]:
     connection = sqlite3.connect(database_path)
+
     try:
         rows = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
         return {name for (name,) in rows}
@@ -53,6 +54,7 @@ def table_names(database_path: Path) -> set[str]:
 
 def stored_version(database_path: Path) -> int:
     connection = sqlite3.connect(database_path)
+
     try:
         return schema_version(connection)
     finally:
@@ -295,6 +297,7 @@ def save_transfers(connection: sqlite3.Connection) -> None:
         CollectedResponse(ResponseSource.BODACC, "https://bodacc.example", b"{}", COLLECTED_AT)
     )
     notices = NoticeStore(connection)
+
     for identifier, transfer in STORED_TRANSFERS.items():
         notices.save_notice(
             CollectedNotice(
@@ -316,6 +319,7 @@ def test_opening_an_older_investigation_reads_its_transfers_abroad_again(
     before = MIGRATIONS.index(reread_office_transfers)
     older_library = InvestigationLibrary(tmp_path, migrations=MIGRATIONS[:before])
     older_library.create("ancienne", "")
+
     with older_library.open("ancienne") as opened:
         save_transfers(opened.connection)
         revision_before = revision_of(opened.connection)

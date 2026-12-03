@@ -179,6 +179,7 @@ def test_every_node_and_edge_lists_the_responses_it_comes_from(
     ]
     decided = [element for element in elements if values_of(element).get("kind") == "same_person"]
     assert [values_of(element)["sources"] for element in decided] == ["Décision de l'enquêteur"]
+
     for element in elements:
         if element in decided:
             continue
@@ -192,6 +193,7 @@ def test_every_node_and_edge_lists_the_responses_it_comes_from(
         for attributes in root.iterfind("gexf:graph/gexf:attributes", NAMESPACES)
         for attribute in attributes.iterfind("gexf:attribute", NAMESPACES)
     }
+
     for kind in ("node", "edge"):
         for identifier in ("sources", "collected_at", "response_urls", "fingerprints"):
             assert (kind, identifier) in declared

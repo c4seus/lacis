@@ -43,6 +43,7 @@ def directed(
     role: str = "Gérant",
 ) -> list[str]:
     companies = []
+
     for position, closing in enumerate(closings):
         company = builder.company(
             f"SOCIETE {chr(ord('A') + position)}", CREATED, closing_date=closing

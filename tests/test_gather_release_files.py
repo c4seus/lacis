@@ -55,6 +55,7 @@ def test_an_artifact_must_hold_exactly_one_package(tmp_path: Path) -> None:
     # GIVEN
     folder = artifacts(tmp_path)
     (folder / "debian-package" / "lacis_0.2.0~rc1_amd64.buildinfo").write_text("build")
+
     for path in (folder / "source-archive").iterdir():
         path.unlink()
 

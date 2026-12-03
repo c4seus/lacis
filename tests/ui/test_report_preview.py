@@ -65,6 +65,7 @@ def preview(qtbot: QtBot, opened_urls: OpenedUrls) -> ReportPreview:
 def headings_of(preview: ReportPreview) -> list[str]:
     found = []
     block: QTextBlock = preview.browser.document().begin()
+
     while block.isValid():
         if block.blockFormat().headingLevel():
             found.append(block.text())

@@ -58,6 +58,7 @@ def library(tmp_path: Path) -> InvestigationLibrary:
     before_split = MIGRATIONS.index(split_people_by_company)
     older = InvestigationLibrary(tmp_path, migrations=MIGRATIONS[:before_split])
     older.create("ancienne", "Qui sont les Dupont ?")
+
     with older.open("ancienne") as opened:
         save_former_people(opened.connection)
     return InvestigationLibrary(tmp_path)
@@ -88,8 +89,10 @@ def save_former_people(connection: sqlite3.Connection) -> None:
         WITHOUT_NAME: ("Anonyme", {}),
         WITHOUT_MANDATE: ("Paul DUPONT", person_attributes("Paul", None)),
     }
+
     for identifier, (label, attributes) in people.items():
         graph_store.save_entity(CollectedEntity(identifier, label, attributes), first)
+
     for company in (DUPONT_SERVICES, HOLDING, ACME, AUTRE_SOCIETE, DUPONT_RENOVATION):
         graph_store.save_entity(CollectedEntity(company, company), first)
     mandates = [
@@ -101,6 +104,7 @@ def save_former_people(connection: sqlite3.Connection) -> None:
         (mandate_link(FORMER_MARIE, AUTRE_SOCIETE, "Gérante"), first),
         (mandate_link(WITHOUT_NAME, ACME, "Associé"), first),
     ]
+
     for link, response in mandates:
         graph_store.save_link(link, response)
     connection.execute(

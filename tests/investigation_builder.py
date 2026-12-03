@@ -53,6 +53,7 @@ def fictional_siret(company: str) -> str:
 def fictional_sirens() -> Iterator[str]:
     for number in count(100000000):
         siren = str(number)
+
         if not passes_luhn_check(siren):
             yield siren
 
@@ -86,10 +87,13 @@ class InvestigationBuilder:
             "siren": identifier.removeprefix("company:"),
             "is_active": closing_date is None,
         }
+
         if closing_date is not None:
             attributes["closing_date"] = closing_date.isoformat()
+
         if creation_date is not None:
             attributes["creation_date"] = creation_date.isoformat()
+
         if activity is not None:
             attributes["activity"] = activity
         self.graph_store.save_entity(CollectedEntity(identifier, label, attributes), self.response)
@@ -124,6 +128,7 @@ class InvestigationBuilder:
     def address(self, text: str, *, expanded: bool = False, postcode: str | None = None) -> str:
         identifier = address_identifier(text)
         attributes: Attributes = {"postcode": postcode}
+
         if expanded:
             attributes[EXPANDED_AT_ATTRIBUTE] = COLLECTED_AT.isoformat()
         self.graph_store.save_entity(CollectedEntity(identifier, text, attributes), self.response)
@@ -136,6 +141,7 @@ class InvestigationBuilder:
             "first_names": first_names,
             "birth_month": "1980-05",
         }
+
         if expanded:
             attributes[EXPANDED_AT_ATTRIBUTE] = COLLECTED_AT.isoformat()
         self.graph_store.save_entity(
