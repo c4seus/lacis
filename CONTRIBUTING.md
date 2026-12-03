@@ -247,13 +247,15 @@ Established acronyms of the domain stay as they are: `siren`, `siret`, `naf`, `b
       # GIVEN
       preview.show_report(content, 9, 4)
       preview.filtered_button.setChecked(True)
+
       # WHEN
       preview.show_report(content, 9, None)
+
       # THEN
       assert preview.whole_button.isChecked()
   ```
 
-  The markers stand alone on their line, at the first level of the test, once each and in this order. `# WHEN` and `# THEN` are required; `# GIVEN` is left out when the test prepares nothing beyond its fixtures and parameters. A test that checks a sequence puts its earlier steps in `# GIVEN`, and a test that checks two behaviours becomes two tests, often one parametrised test. An expected failure is run in `# WHEN` under `pytest.raises(...) as refusal`, and its message is checked in `# THEN`. Fixtures, helpers and fake classes carry no marker. The `Lint` job of the CI runs `scripts/check_test_steps.py`, which checks every test module in `tests/` and its folders.
+  The markers stand alone on their line, at the first level of the test, once each and in this order, and a blank line separates `# WHEN` and `# THEN` from the code before them. `# WHEN` and `# THEN` are required; `# GIVEN` is left out when the test prepares nothing beyond its fixtures and parameters. A test that checks a sequence puts its earlier steps in `# GIVEN`, and a test that checks two behaviours becomes two tests, often one parametrised test. An expected failure is run in `# WHEN` under `pytest.raises(...) as refusal`, and its message is checked in `# THEN`. Fixtures, helpers and fake classes carry no marker. The `Lint` job of the CI runs `scripts/check_test_steps.py`, which checks every test module in `tests/` and its folders.
 - **Interface tests use pytest-qt.** They run on the offscreen platform, on Linux and Windows. Interact with widgets through `qtbot`, never with sleeps.
 - **Coverage stays above 85 %** on code outside `src/lacis/ui`. The interface is covered by pytest-qt tests, not by the threshold.
 - **Tests run in parallel** with pytest-xdist, one process per processor, in `make test`, `make coverage` and the CI. A test never depends on another test or on their order, and passes as well alone with `pytest tests/test_module.py::test_name`.
