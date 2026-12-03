@@ -64,6 +64,7 @@ class WellConnectedRule:
                     tuple(neighbour.identifier for neighbour in neighbours) * 2,
                 )
             )
+
         return findings
 
 

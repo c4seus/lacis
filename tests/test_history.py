@@ -47,6 +47,7 @@ def two_recorded_notes() -> tuple[list[str], InvestigationHistory]:
     history = InvestigationHistory()
     history.record(NoteCommand(notes, "Siège partagé"))
     history.record(NoteCommand(notes, "Dirigeant commun"))
+
     return notes, history
 
 

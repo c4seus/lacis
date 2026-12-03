@@ -404,6 +404,7 @@ def sci_burst(builder: InvestigationBuilder) -> str:
     companies = created(builder, (date(2025, 5, 2),) * 3, prefix="SCI")
     with_legal_form(builder, companies, "6540")
     directed_by(builder, holding, companies)
+
     return holding
 
 

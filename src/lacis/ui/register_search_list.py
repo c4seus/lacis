@@ -132,6 +132,7 @@ class SearchResultRow(QFrame):
             event.position().toPoint()
         ):
             self.chosen.emit(self)
+
             return
         super().mouseReleaseEvent(event)
 
@@ -240,17 +241,20 @@ class RegisterSearchPopup(QFrame):
         row = self.rows[index]
         row.set_current(True)
         self.list_area.ensureWidgetVisible(row, 0, 0)
+
         return row
 
     def move_current(self, step: int) -> SearchResultRow | None:
         if not self.rows:
             return None
         index = min(max(self.current_index + step, 0), len(self.rows) - 1)
+
         return self.select(index)
 
     def current_row(self) -> SearchResultRow | None:
         if 0 <= self.current_index < len(self.rows):
             return self.rows[self.current_index]
+
         return None
 
     def reveal(self) -> None:
@@ -322,6 +326,7 @@ class RegisterSearch(QObject):
             self.delay.stop()
             self.cancel_search()
             self.close()
+
             return
         self.delay.start()
 
@@ -346,6 +351,7 @@ class RegisterSearch(QObject):
             self.cancel_search()
             self.popup.show_message(problem, problem=True)
             announcements.announce(self.field, problem)
+
             return
         self.cancel_search()
         job = register_search_job(self.settings, self.field.text())
@@ -375,6 +381,7 @@ class RegisterSearch(QObject):
         if result.in_investigation:
             self.close()
             self.company_shown.emit(result.identifier, result.title)
+
             return
 
         if self.settings is None or row in self.adding_jobs.values():
@@ -389,6 +396,7 @@ class RegisterSearch(QObject):
     def finished_row(self) -> SearchResultRow | None:
         sender = self.sender()
         row = self.adding_jobs.pop(sender, None) if isinstance(sender, BackgroundJob) else None
+
         return row if row in self.popup.rows else None
 
     def show_added(self, changes: object) -> None:
@@ -411,6 +419,7 @@ class RegisterSearch(QObject):
         if not self.popup.isVisible():
             if not query_problem(self.field.text()):
                 self.search_now()
+
             return
         row = self.popup.move_current(step)
 
@@ -425,5 +434,6 @@ class RegisterSearch(QObject):
 
         if self.popup.isVisible() and current_row is not None and not self.delay.isActive():
             self.choose(current_row)
+
             return
         self.search_now()

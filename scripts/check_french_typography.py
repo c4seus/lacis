@@ -26,6 +26,7 @@ def line_offsets(source: str) -> list[int]:
 
     for line in source.splitlines(keepends=True):
         offsets.append(offsets[-1] + len(line))
+
     return offsets
 
 
@@ -45,6 +46,7 @@ def misplaced_spaces(source: str, start: int, end: int) -> list[int]:
         *NORMAL_SPACE_BEFORE.finditer(source, start, end),
         *NORMAL_SPACE_AFTER.finditer(source, start, end),
     ]
+
     return sorted(match.start() for match in found)
 
 
@@ -71,6 +73,7 @@ def corrected(source: str) -> str:
 
     for position in sorted(positions, reverse=True):
         text = text[:position] + NO_BREAK_ESCAPE + text[position + 1 :]
+
     return text
 
 
@@ -85,6 +88,7 @@ def main(root: Path, arguments: list[str]) -> int:
         for path in checked_files(root):
             source = path.read_text(encoding="utf-8")
             path.write_text(corrected(source), encoding="utf-8")
+
         return 0
     findings = [
         f"{path.relative_to(root)}:{line}: {text}"
@@ -101,7 +105,9 @@ def main(root: Path, arguments: list[str]) -> int:
             "no-break space (\\u00a0) before : ; ? ! » and after «, or run "
             "`python scripts/check_french_typography.py --fix` (see CONTRIBUTING.md)."
         )
+
         return 1
+
     return 0
 
 

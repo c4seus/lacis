@@ -36,6 +36,7 @@ def problem_of(user_file: Path, text: str) -> str:
 
     with pytest.raises(SignalConfigurationError) as refused:
         load_configuration(RULES_UNDER_TEST, user_file, DEFAULTS)
+
     return str(refused.value)
 
 

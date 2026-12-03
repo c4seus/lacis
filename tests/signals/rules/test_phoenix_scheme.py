@@ -67,6 +67,7 @@ def closed_company(
     company = builder.company(label, date(2019, 4, 2), PLUMBING, closing_date=CLOSED_ON)
     builder.mandate(director, company, "Président")
     builder.notice(company, NoticeFamily.INSOLVENCY, date(2022, 6, 14), judgment)
+
     return company
 
 
@@ -79,6 +80,7 @@ def successor(
 ) -> str:
     company = builder.company(label, created, PLUMBING)
     builder.mandate(director, company, role)
+
     return company
 
 
@@ -376,6 +378,7 @@ def homonym_directors(builder: InvestigationBuilder) -> tuple[str, str]:
     jean_pierre = builder.person("Jean Pierre", "DUPONT")
     closed_company(builder, jean, "DUPONT SERVICES")
     successor(builder, jean_pierre)
+
     return jean, jean_pierre
 
 

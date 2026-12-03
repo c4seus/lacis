@@ -45,6 +45,7 @@ def overview_with(homonyms: int, leads: int) -> InvestigationOverview:
         Lead(f"company:10000000{index}", EntityKind.COMPANY, f"SOCIETE {index}", "Raison")
         for index in range(leads)
     )
+
     return InvestigationOverview(9, 8, 1, None, proposals=proposals, unexpanded=unexpanded)
 
 

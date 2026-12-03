@@ -23,4 +23,5 @@ def validate_investigation_name(name: str) -> str:
 
     if not INVESTIGATION_NAME_PATTERN.fullmatch(name):
         raise InvalidInvestigationNameError(INVALID_CHARACTERS_MESSAGE)
+
     return name

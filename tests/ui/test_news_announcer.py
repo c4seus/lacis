@@ -26,6 +26,7 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> Heard:
         messages.append((message, politeness))
 
     monkeypatch.setattr(announcements, "announce", record)
+
     return messages
 
 
@@ -33,6 +34,7 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> Heard:
 def announcer(qtbot: QtBot) -> NewsAnnouncer:
     widget = QWidget()
     qtbot.addWidget(widget)
+
     return NewsAnnouncer(widget, delay_milliseconds=20)
 
 

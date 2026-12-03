@@ -70,6 +70,7 @@ class PhoenixPair:
 
         if self.closed.liquidated or clue:
             return Severity.MEDIUM
+
         return None
 
     @property
@@ -97,6 +98,7 @@ def names_are_close(first: str, second: str, overlap: float) -> bool:
     if not first_words or not second_words:
         return False
     shared = len(first_words & second_words)
+
     return shared / min(len(first_words), len(second_words)) >= overlap
 
 
@@ -108,6 +110,7 @@ def closed_after_insolvency(
 
     if closed_on is None or not notices:
         return None
+
     return ClosedCompany(company, closed_on, mentions_liquidation(notices))
 
 
@@ -125,6 +128,7 @@ def delay_text(created_on: date, closed_on: date) -> str:
 
     if months == 0:
         return "le même mois"
+
     return f"{months} mois {'plus tôt' if created_on < closed_on else 'plus tard'}"
 
 
@@ -145,11 +149,13 @@ def explanation_of(pair: PhoenixPair) -> str:
         for present, clue in ((pair.same_address, "même adresse"), (pair.close_name, "nom proche"))
         if present
     ]
+
     return f"{text} Indices\u00a0: {', '.join(clues)}." if clues else text
 
 
 def created_after(created_on: date, closed_company: Entity) -> bool:
     closed_company_created_on = creation_date(closed_company)
+
     return closed_company_created_on is None or created_on > closed_company_created_on
 
 
@@ -161,6 +167,7 @@ def directors_by_company(
     for mandate in mandates(context, settings):
         by_identity = directors.setdefault(mandate.company.identifier, {})
         by_identity.setdefault(mandate.identity, []).append(mandate.director)
+
     return directors
 
 
@@ -224,6 +231,7 @@ def phoenix_pairs(context: InvestigationContext, settings: RuleSettings) -> list
                     close_name=names_are_close(company.label, successor.label, overlap),
                 )
             )
+
     return pairs
 
 

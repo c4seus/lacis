@@ -58,6 +58,7 @@ def details_of(
     report = phoenix_report(scenario) if scenario is not None else None
     details = entity_details(builder.connection, identifier, report)
     assert details is not None
+
     return details
 
 

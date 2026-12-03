@@ -41,6 +41,7 @@ def template() -> str:
 def pkgbuild_array(name: str) -> list[str]:
     found = re.search(rf"^{name}=\(([^)]*)\)$", template(), re.MULTILINE)
     assert found is not None
+
     return re.findall(r"'([^']+)'", found.group(1))
 
 
@@ -50,6 +51,7 @@ def qt6_packages(modules: set[str]) -> set[str]:
 
 def workflow_jobs() -> tuple[str, str]:
     build, install = WORKFLOW.read_text(encoding="utf-8").split("\n  install:\n", 1)
+
     return build, install
 
 

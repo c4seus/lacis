@@ -19,6 +19,7 @@ def open_about_dialog(qtbot: QtBot, icon_factory: IconFactory) -> AboutDialog:
     qtbot.addWidget(dialog)
     dialog.show()
     qtbot.waitExposed(dialog)
+
     return dialog
 
 

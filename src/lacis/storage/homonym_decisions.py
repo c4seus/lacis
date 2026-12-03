@@ -41,11 +41,13 @@ def ordered_people(first_person: str, second_person: str) -> tuple[str, str]:
         if kind_of(person) is not EntityKind.PERSON:
             raise InvalidHomonymDecisionError(f"{person} is not a person")
     first, second = sorted((first_person, second_person))
+
     return first, second
 
 
 def decision_from_row(row: tuple[str, str, str, str]) -> RecordedDecision:
     first_person, second_person, decision, decided_at = row
+
     return RecordedDecision(
         first_person,
         second_person,
@@ -65,6 +67,7 @@ class HomonymDecisionStore:
         self, first_person: str, second_person: str, decision: HomonymDecision
     ) -> RecordedDecision:
         first, second = ordered_people(first_person, second_person)
+
         return self.restore(RecordedDecision(first, second, decision, self.now()))
 
     def restore(self, recorded: RecordedDecision) -> RecordedDecision:
@@ -85,6 +88,7 @@ class HomonymDecisionStore:
                 self.add_same_person_link(recorded)
             else:
                 self.remove_same_person_link(first, second)
+
         return recorded
 
     def add_same_person_link(self, recorded: RecordedDecision) -> None:
@@ -113,6 +117,7 @@ class HomonymDecisionStore:
             """,
             (first, second),
         ).fetchone()
+
         return decision_from_row(row) if row is not None else None
 
     def decisions(self) -> list[RecordedDecision]:
@@ -122,6 +127,7 @@ class HomonymDecisionStore:
             ORDER BY decided_at, first_person, second_person
             """
         ).fetchall()
+
         return [decision_from_row(row) for row in rows]
 
     def withdraw(self, first_person: str, second_person: str) -> RecordedDecision:
@@ -139,4 +145,5 @@ class HomonymDecisionStore:
             if row is None:
                 raise HomonymDecisionNotFoundError
             self.remove_same_person_link(first, second)
+
         return decision_from_row(row)

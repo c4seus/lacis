@@ -18,6 +18,7 @@ def artifacts(root: Path, packages: dict[str, str] = PACKAGES) -> Path:
         (root / "artifacts" / artifact / name).write_bytes(f"fictitious {name}".encode())
     (root / "artifacts" / "release-notes").mkdir(parents=True)
     (root / "artifacts" / "release-notes" / "release-notes.md").write_text("Notes")
+
     return root / "artifacts"
 
 

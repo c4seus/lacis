@@ -41,6 +41,7 @@ def area(qtbot: QtBot, icon_factory: IconFactory, drawing: GraphDrawing) -> Grap
     area.show()
     qtbot.waitExposed(area)
     area.show_drawing(drawing)
+
     return area
 
 
@@ -61,6 +62,7 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> list[Announcement]:
         messages.append((message, politeness))
 
     monkeypatch.setattr(announcements, "announce", record)
+
     return messages
 
 
@@ -547,6 +549,7 @@ def test_the_list_chip_is_a_checkable_control_next_to_the_filters(area: GraphAre
 def toggled_views(area: GraphArea) -> list[bool]:
     toggles: list[bool] = []
     area.list_toggled.connect(toggles.append)
+
     return toggles
 
 

@@ -21,6 +21,7 @@ class Lead:
 
 def is_known_as_director_only(graph_store: GraphStore, company: Entity) -> bool:
     links = graph_store.links_of(company.identifier)
+
     return bool(links) and all(
         link.kind is LinkKind.MANDATE and link.source == company.identifier for link in links
     )
@@ -40,6 +41,7 @@ def reason_for(graph_store: GraphStore, entity: Entity) -> str:
 
     if is_known_as_director_only(graph_store, entity):
         return KNOWN_AS_DIRECTOR_ONLY
+
     return COMPANY_DETAILS_NOT_FETCHED
 
 
@@ -55,4 +57,5 @@ def unexpanded_leads(graph_store: GraphStore) -> list[Lead]:
         for entity in graph_store.entities()
         if is_lead(entity)
     ]
+
     return sorted(leads, key=lambda lead: (KIND_ORDER.index(lead.kind), lead.label.casefold()))

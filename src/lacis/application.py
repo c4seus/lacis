@@ -62,6 +62,7 @@ def parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     )
     parser.add_argument("--demo", action="store_true", help=DEMO_OPTION_HELP)
     parser.add_argument("--check-pdf", metavar="FICHIER", type=Path, help=CHECK_PDF_OPTION_HELP)
+
     return parser.parse_args(arguments)
 
 
@@ -70,8 +71,10 @@ def check_pdf(destination: Path) -> int:
         write_sample_report(destination, datetime.now(UTC))
     except OSError as problem:
         print(f"{CHECK_PDF_FAILED}{problem.strerror or problem}", file=sys.stderr)
+
         return 1
     print(f"{CHECK_PDF_WRITTEN}{destination}")
+
     return 0
 
 
@@ -96,6 +99,7 @@ def create_application(arguments: Sequence[str]) -> QApplication:
         else QApplication(list(arguments))
     )
     configure_application(application)
+
     return application
 
 
@@ -126,6 +130,7 @@ def main(command_line: Sequence[str] | None = None) -> int:
             )
             use_data_directory(Path(demo_directory))
             collection_environment = demo_collection_environment()
+
         return run(arguments, collection_environment)
 
 
@@ -143,4 +148,5 @@ def run(arguments: Sequence[str], collection_environment: CollectionEnvironment)
     main_window = MainWindow(settings, theme_controller, collection_environment)
     install_unexpected_error_handler(log_file, main_window)
     main_window.show()
+
     return application.exec()

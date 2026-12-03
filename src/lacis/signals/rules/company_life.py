@@ -13,6 +13,7 @@ LIQUIDATION_WORD = "LIQUIDATION"
 def closing_date(company: Entity) -> date | None:
     if company.attributes.get("is_active") is True:
         return None
+
     return parsed_date(company.attributes.get("closing_date"))
 
 
@@ -26,6 +27,7 @@ def lifetime_months(company: Entity) -> float | None:
 
     if created is None or closed is None or closed < created:
         return None
+
     return months_between(created, closed)
 
 

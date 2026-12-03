@@ -174,6 +174,7 @@ EVERY_LINK_KIND = [
 def scenario_store(graph_store: GraphStore) -> GraphStore:
     for collected_entity in [*EVERY_KIND, ACME_PLOMBERIE, JEAN_PIERRE_DUPONT]:
         graph_store.save_entity(collected_entity, response_at(graph_store, FIRST_COLLECTION))
+
     return graph_store
 
 

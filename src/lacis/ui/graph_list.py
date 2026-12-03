@@ -57,7 +57,9 @@ class GraphListModel(QStandardItemModel):
     def data(self, index: Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
         if role == Qt.ItemDataRole.DecorationRole:
             kind = super().data(index, KIND_ROLE)
+
             return None if kind is None else self.kind_icons.icon(EntityKind(kind))
+
         return super().data(index, role)
 
     def show_listing(self, listing: tuple[ListedKind, ...]) -> None:
@@ -106,10 +108,12 @@ class GraphListModel(QStandardItemModel):
         item.setData(row.target, IDENTIFIER_ROLE)
         parent.appendRow(item)
         self.items[row.key] = item
+
         return item
 
     def index_of(self, key: str | None) -> QModelIndex:
         item = self.items.get(key) if key is not None else None
+
         return QModelIndex() if item is None else item.index()
 
 
@@ -195,6 +199,7 @@ class GraphList(QTreeView):
 
     def selected_identifier(self) -> str | None:
         selected = self.selectionModel().selectedIndexes()
+
         return next((index.data(IDENTIFIER_ROLE) for index in selected if is_entity(index)), None)
 
     def mark_selected(self, identifier: str | None) -> None:

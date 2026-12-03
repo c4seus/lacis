@@ -15,6 +15,7 @@ def missing_tests(changed_paths: Iterable[str], labels: Iterable[str]) -> bool:
     paths = list(changed_paths)
     touches_source = any(path.startswith(SOURCE_DIRECTORY) for path in paths)
     touches_tests = any(path.startswith(TESTS_DIRECTORY) for path in paths)
+
     return touches_source and not touches_tests and EXEMPTION_LABEL not in set(labels)
 
 
@@ -25,6 +26,7 @@ def changed_paths_between(base: str, head: str) -> list[str]:
         capture_output=True,
         text=True,
     ).stdout
+
     return [line for line in output.splitlines() if line]
 
 
@@ -35,6 +37,7 @@ def labels_from_environment() -> list[str]:
 def main(arguments: list[str]) -> int:
     if len(arguments) != len(EXPECTED_ARGUMENTS):
         print(f"usage: check_tests_changed.py {' '.join(EXPECTED_ARGUMENTS)}")
+
         return USAGE_ERROR
 
     if missing_tests(changed_paths_between(*arguments), labels_from_environment()):
@@ -43,7 +46,9 @@ def main(arguments: list[str]) -> int:
             f"Add or update tests, or ask a maintainer for the '{EXEMPTION_LABEL}' label "
             "with a justification in the review."
         )
+
         return 1
+
     return 0
 
 

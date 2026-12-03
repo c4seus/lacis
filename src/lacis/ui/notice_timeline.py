@@ -25,6 +25,7 @@ def tone_label(text: str, tone: str, parent: QWidget, *, wrapped: bool = False) 
     label = QLabel(text, parent)
     label.setProperty("tone", tone)
     label.setWordWrap(wrapped)
+
     return label
 
 
@@ -34,6 +35,7 @@ def link_button(text: str, accessible_name: str, parent: QWidget) -> QPushButton
     button.setProperty("compact", True)
     button.setAccessibleName(accessible_name)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
+
     return button
 
 

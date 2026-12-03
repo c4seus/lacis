@@ -14,6 +14,7 @@ class ExpansionProgress:
     def summary(self) -> str:
         requests = "requête" if self.requests_made < FIRST_PLURAL else "requêtes"
         entities = "nouvelle entité" if self.new_entities < FIRST_PLURAL else "nouvelles entités"
+
         return f"{self.requests_made} {requests}, {self.new_entities} {entities}"
 
 

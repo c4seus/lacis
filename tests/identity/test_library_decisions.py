@@ -16,12 +16,14 @@ from sample_investigation import INVESTIGATION_NAME
 def people(library: InvestigationLibrary) -> tuple[str, str]:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
+
         return builder.person("Jean", "DUPONT"), builder.person("Jean Pierre", "DUPONT")
 
 
 def same_person_links(library: InvestigationLibrary) -> int:
     with library.open(INVESTIGATION_NAME) as opened:
         links = GraphStore(opened.connection).links()
+
     return sum(1 for link in links if link.kind is LinkKind.SAME_PERSON)
 
 

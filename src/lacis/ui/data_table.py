@@ -49,6 +49,7 @@ def badge_colours(colours: Colours, tone: str) -> tuple[str | None, str | None, 
         "low": (colours.soft_low_severity, None, colours.low_severity),
         "information": (colours.soft_information, None, colours.information),
     }
+
     return palette.get(tone, (None, colours.strong_border, colours.muted_text))
 
 
@@ -64,6 +65,7 @@ def kind_icon(colours: Colours, kind: EntityKind) -> QIcon:
     size = KIND_ICON_SIZE * (0.6 if kind is EntityKind.ESTABLISHMENT else 0.8)
     painter.drawPath(shape_path(SHAPES[kind], size))
     painter.end()
+
     return QIcon(pixmap)
 
 
@@ -78,6 +80,7 @@ class KindIcons:
 
         if key not in self.icons:
             self.icons[key] = kind_icon(colours, kind)
+
         return self.icons[key]
 
 
@@ -92,6 +95,7 @@ class BadgeDelegate(QStyledItemDelegate):
 
         if not tone:
             super().paint(painter, option, index)
+
             return
         item_option = QStyleOptionViewItem(option)
         self.initStyleOption(item_option, index)
@@ -146,6 +150,7 @@ class RowTableModel[Row](QAbstractTableModel):
     ) -> object:
         if orientation is Qt.Orientation.Horizontal and role in HEADER_ROLES:
             return self.titles[section]
+
         return None
 
 

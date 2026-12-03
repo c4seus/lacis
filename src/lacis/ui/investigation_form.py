@@ -41,6 +41,7 @@ QUESTION_STRETCH = 16
 
 def writing_failure_message(problem: OSError) -> str:
     reason = problem.strerror or str(problem)
+
     return f"Lacis n'a pas pu écrire dans le dossier des enquêtes ({reason})."
 
 
@@ -141,6 +142,7 @@ class InvestigationFields(QObject):
         if invalid_field is None:
             return True
         self.report(invalid_field, invalid_field.problem)
+
         return False
 
     def report(self, field: ValidatedField, problem: str) -> None:
@@ -151,6 +153,7 @@ class InvestigationFields(QObject):
     def report_storage_problem(self, problem: InvestigationError) -> None:
         if isinstance(problem, InvalidInvestigationQuestionError):
             self.report(self.question_field, str(problem))
+
             return
         self.report(self.name_field, str(problem))
 
@@ -201,6 +204,7 @@ class NewInvestigationPanel(QFrame):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Escape:
             self.cancel()
+
             return
         super().keyPressEvent(event)
 
@@ -212,9 +216,11 @@ class NewInvestigationPanel(QFrame):
             investigation = self.library.create(self.fields.name(), self.fields.question())
         except InvestigationError as problem:
             self.fields.report_storage_problem(problem)
+
             return
         except OSError as problem:
             QMessageBox.warning(self, CREATION_FAILED_TITLE, writing_failure_message(problem))
+
             return
         self.hide()
         self.created.emit(investigation.name)
@@ -275,12 +281,15 @@ class EditInvestigationDialog(QDialog):
                 self.library.rename(self.original_name, name)
         except InvestigationError as problem:
             self.fields.report_storage_problem(problem)
+
             return
         except sqlite3.DatabaseError:
             QMessageBox.warning(self, EDITING_FAILED_TITLE, UNREADABLE_DATABASE_MESSAGE)
+
             return
         except OSError as problem:
             QMessageBox.warning(self, EDITING_FAILED_TITLE, writing_failure_message(problem))
+
             return
         self.accept()
         self.saved.emit(name)

@@ -80,4 +80,5 @@ def director_role(quality: str | None) -> DirectorRole:
     for required_words, role in ROLE_WORDS:
         if required_words <= words:
             return role
+
     return DirectorRole.OTHER

@@ -77,24 +77,28 @@ class EntityRow:
     def written_score(self) -> str:
         if self.score is None:
             return NO_SCORE_TEXT
+
         return f"{self.score:.2f}".replace(".", ",")
 
     @property
     def shown_score(self) -> str:
         if self.severity is None:
             return self.written_score
+
         return f"{self.written_score} · {SEVERITY_NAMES[self.severity]}"
 
     @property
     def spoken_score(self) -> str:
         if self.severity is None:
             return "aucun signal"
+
         return f"score {self.written_score}, gravité {SEVERITY_NAMES[self.severity]}"
 
     @property
     def sort_score(self) -> tuple[int, float]:
         if self.severity is None or self.score is None:
             return -1, -1.0
+
         return self.severity.rank, self.score
 
 
@@ -119,6 +123,7 @@ def strongest_marks(report: SignalReport | None) -> dict[str, SignalMark]:
 
             if known is None or mark.strength > known.strength:
                 marks[identifier] = mark
+
     return marks
 
 
@@ -137,6 +142,7 @@ def company_status(entity: Entity, links: list[Link]) -> EntityStatus | None:
 
     if director_only(entity, links):
         return EntityStatus(PARTIAL_COMPANY_TEXT, BadgeTone.OUTLINE)
+
     return None
 
 
@@ -146,6 +152,7 @@ def establishment_status(entity: Entity) -> EntityStatus | None:
 
     if entity.attributes.get("is_open") is True:
         return EntityStatus(OPEN_ESTABLISHMENT_TEXT, BadgeTone.ACTIVE)
+
     return None
 
 
@@ -158,6 +165,7 @@ def entity_status(entity: Entity, links: list[Link]) -> EntityStatus | None:
 
     if entity.kind is EntityKind.FOREIGN_COMPANY:
         return EntityStatus(FOREIGN_COMPANY_TEXT, BadgeTone.OUTLINE)
+
     return None
 
 
@@ -191,12 +199,14 @@ def entity_rows(connection: sqlite3.Connection, report: SignalReport | None) -> 
                 verdicts.get(entity.identifier),
             )
         )
+
     return rows
 
 
 def entities_summary(rows: tuple[EntityRow, ...]) -> str:
     flagged = sum(1 for row in rows if row.flagged)
     entities = counted(len(rows), "entité", "entités")
+
     return f"{entities} · {flagged} signalée{'s' if flagged > 1 else ''}"
 
 
@@ -226,6 +236,7 @@ class LogRow(LoggedRequest):
 
         if not asked:
             asked = urlsplit(self.endpoint).path or self.endpoint
+
         return f"{self.source_name} · {asked}"
 
     @property
@@ -236,6 +247,7 @@ class LogRow(LoggedRequest):
     def status_text(self) -> str:
         if self.http_status is not None:
             return str(self.http_status)
+
         return NO_SCORE_TEXT if self.succeeded else FAILED_TEXT
 
     @property
@@ -265,6 +277,7 @@ class LogRow(LoggedRequest):
 
         if self.error:
             lines.append(self.error)
+
         return "\n".join(lines)
 
 
@@ -277,6 +290,7 @@ def log_row(entry: CollectionLogEntry, response_store: ResponseStore) -> LogRow:
         summary = response_store.summary(request.response_identifier)
         parameters = summary.parameters
         fingerprint = summary.fingerprint
+
     return LogRow(
         request.requested_at,
         request.source,
@@ -294,6 +308,7 @@ def log_row(entry: CollectionLogEntry, response_store: ResponseStore) -> LogRow:
 
 def log_rows(connection: sqlite3.Connection) -> list[LogRow]:
     response_store = ResponseStore(connection)
+
     return [log_row(entry, response_store) for entry in CollectionLog(connection).entries()]
 
 
@@ -309,4 +324,5 @@ def log_summary(rows: tuple[LogRow, ...]) -> str:
 
     if failed:
         parts.append(counted(failed, "échec", "échecs"))
+
     return " · ".join(parts)

@@ -70,6 +70,7 @@ def tab(qtbot: QtBot, icon_factory: IconFactory) -> JournalTab:
     tab.resize(420, 400)
     tab.show_rows(ROWS)
     tab.show()
+
     return tab
 
 

@@ -44,6 +44,7 @@ def create_theme_controller(
     def create() -> ThemeController:
         controller = ThemeController(qapp, settings)
         created_controllers.append(controller)
+
         return controller
 
     yield create

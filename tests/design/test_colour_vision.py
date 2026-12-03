@@ -16,6 +16,7 @@ LARGE_SHAPE_MINIMUM_RATIO = 2.5
 
 def seen_contrast(theme: Theme, colour: str, vision: ColourVision) -> float:
     colours = theme.colours
+
     return contrast_ratio(
         simulated(getattr(colours, colour), vision), simulated(colours.graph_background, vision)
     )

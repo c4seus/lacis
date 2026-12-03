@@ -55,4 +55,5 @@ def directed_companies(
         found = directed.setdefault(mandate.identity, DirectedCompanies(director))
         found.members[mandate.director.identifier] = mandate.director
         found.companies[mandate.company.identifier] = mandate.company
+
     return directed

@@ -52,6 +52,7 @@ def shown_text(row: LogRow, column: LogColumn) -> str:
         LogColumn.STATUS: row.status_text,
         LogColumn.ORIGIN: row.origin_text,
     }
+
     return texts[column]
 
 
@@ -61,16 +62,19 @@ def spoken_text(row: LogRow, column: LogColumn) -> str:
 
     if column is LogColumn.STATUS:
         state = "réussie" if row.succeeded else "en échec"
+
         return f"{row.status_text}, requête {state}"
 
     if column is LogColumn.ORIGIN:
         return f"servie par le {row.origin_text}"
+
     return shown_text(row, column)
 
 
 def sort_value(row: LogRow, column: LogColumn) -> str | float:
     if column is LogColumn.TIME:
         return row.requested_at.timestamp() + row.identifier / 1_000_000
+
     return shown_text(row, column).casefold()
 
 
@@ -83,6 +87,7 @@ def tone_of(row: LogRow, column: LogColumn) -> str | None:
 
     if column is LogColumn.ORIGIN:
         return "information" if row.served_from_cache else "outline"
+
     return None
 
 
@@ -105,6 +110,7 @@ class LogTableModel(RowTableModel[LogRow]):
             TONE_ROLE: lambda: tone_of(row, column),
         }
         value = values.get(role)
+
         return None if value is None else value()
 
 
@@ -152,6 +158,7 @@ class JournalTab(QWidget):
 
     def current_response(self) -> int | None:
         current = self.table.selectionModel().currentIndex()
+
         return current.data(IDENTIFIER_ROLE) if current.isValid() else None
 
     def follow_current(self, current: QModelIndex, previous: QModelIndex) -> None:

@@ -46,6 +46,7 @@ MARIE = person_identifier("DUPONT", "Marie", None, "444444444")
 
 def both(first_person: str, second_person: str) -> tuple[str, str]:
     first, second = sorted((first_person, second_person))
+
     return first, second
 
 
@@ -61,6 +62,7 @@ def library(tmp_path: Path) -> InvestigationLibrary:
 
     with older.open("ancienne") as opened:
         save_former_people(opened.connection)
+
     return InvestigationLibrary(tmp_path)
 
 

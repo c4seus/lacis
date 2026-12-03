@@ -42,6 +42,7 @@ type Notified = list[tuple[str, NotificationKind]]
 @pytest.fixture
 def collection_settings(library: InvestigationLibrary) -> CollectionSettings:
     fake_time = FakeTime()
+
     return CollectionSettings(
         library,
         INVESTIGATION_NAME,
@@ -58,6 +59,7 @@ def collection_settings(library: InvestigationLibrary) -> CollectionSettings:
 def menu_bar(qtbot: QtBot, theme_controller: ThemeController) -> MainMenuBar:
     menu_bar = MainMenuBar(ThemeMenu(theme_controller), HelpMenu())
     qtbot.addWidget(menu_bar)
+
     return menu_bar
 
 
@@ -80,12 +82,14 @@ def actions(
 def people(library: InvestigationLibrary) -> tuple[str, str]:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
+
         return builder.person("Jean", "DUPONT"), builder.person("Jean Pierre", "DUPONT")
 
 
 def decision_of(library: InvestigationLibrary, people: tuple[str, str]) -> HomonymDecision | None:
     with library.open(INVESTIGATION_NAME) as opened:
         recorded = HomonymDecisionStore(opened.connection).decision_between(*people)
+
     return None if recorded is None else recorded.decision
 
 

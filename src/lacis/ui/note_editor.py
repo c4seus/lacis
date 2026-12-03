@@ -32,6 +32,7 @@ def written_dates(note: EntityNote | None) -> str:
 
     if note.changed_at == note.created_at:
         return created
+
     return f"{created} · modifiée le {written_moment(note.changed_at)}"
 
 

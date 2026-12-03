@@ -25,6 +25,7 @@ MOVED_BY = QPointF(120, -80)
 def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
+
     return library
 
 

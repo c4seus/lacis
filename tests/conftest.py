@@ -30,6 +30,7 @@ OFFSCREEN_SCREEN_CONFIGURATION = Path(__file__).with_name("offscreen-screen.json
 
 def offscreen_platform_with_full_hd_screen() -> str:
     relative_configuration = Path(os.path.relpath(OFFSCREEN_SCREEN_CONFIGURATION))
+
     return f"offscreen:configfile={relative_configuration.as_posix()}"
 
 
@@ -71,6 +72,7 @@ def investigations_without_disk_flushes(monkeypatch: pytest.MonkeyPatch) -> None
         except sqlite3.DatabaseError:
             connection.close()
             raise
+
         return connection
 
     monkeypatch.setattr(investigations, "connect", connect_without_disk_flushes)
@@ -92,6 +94,7 @@ def isolated_log_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> I
 def isolated_data_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     data_directory = tmp_path / "data"
     monkeypatch.setenv(DATA_DIRECTORY_VARIABLE, str(data_directory))
+
     return data_directory
 
 
@@ -99,6 +102,7 @@ def isolated_data_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 def isolated_configuration_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     configuration_directory = tmp_path / "configuration"
     monkeypatch.setenv(CONFIGURATION_DIRECTORY_VARIABLE, str(configuration_directory))
+
     return configuration_directory
 
 
@@ -108,6 +112,7 @@ def isolated_user_settings(tmp_path: Path) -> Path:
     QSettings.setPath(
         QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(settings_directory)
     )
+
     return settings_directory
 
 
@@ -138,6 +143,7 @@ def icon_factory(theme_controller: ThemeController) -> IconFactory:
 def library(tmp_path: Path) -> InvestigationLibrary:
     library = InvestigationLibrary(tmp_path / "investigations")
     library.create(INVESTIGATION_NAME, QUESTION)
+
     return library
 
 
@@ -173,4 +179,5 @@ def window(
     window.resize(*WINDOW_SIZE)
     window.open_investigation(INVESTIGATION_NAME)
     qtbot.waitUntil(lambda: window.layout_job is None)
+
     return window

@@ -5,7 +5,7 @@ from itertools import pairwise
 from pathlib import Path
 
 CHECKED_DIRECTORIES = ("scripts", "src", "tests")
-BLOCKS = (
+SPACED_STATEMENTS = (
     ast.For,
     ast.AsyncFor,
     ast.While,
@@ -15,6 +15,7 @@ BLOCKS = (
     ast.Try,
     ast.TryStar,
     ast.Match,
+    ast.Return,
 )
 BODIES = ("body", "orelse", "finalbody")
 
@@ -41,7 +42,7 @@ def statement_blocks(statements: list[ast.stmt]) -> Iterator[list[ast.stmt]]:
             yield from statement_blocks(block)
 
 
-def crowded_blocks(source: str) -> list[tuple[int, int]]:
+def crowded_statements(source: str) -> list[tuple[int, int]]:
     lines = source.splitlines()
     crowded = []
 
@@ -50,21 +51,23 @@ def crowded_blocks(source: str) -> list[tuple[int, int]]:
             previous_end = previous.end_lineno or previous.lineno
             between = lines[previous_end : statement.lineno - 1]
 
-            if isinstance(statement, BLOCKS) and all(line.strip() for line in between):
+            if isinstance(statement, SPACED_STATEMENTS) and all(line.strip() for line in between):
                 crowded.append((previous_end, statement.lineno))
+
     return sorted(crowded)
 
 
 def findings_in(source: str) -> Iterator[int]:
-    for _previous_end, block_line in crowded_blocks(source):
-        yield block_line
+    for _previous_end, statement_line in crowded_statements(source):
+        yield statement_line
 
 
 def corrected(source: str) -> str:
     lines = source.splitlines(keepends=True)
 
-    for previous_end, _block_line in reversed(crowded_blocks(source)):
+    for previous_end, _statement_line in reversed(crowded_statements(source)):
         lines.insert(previous_end, "\n")
+
     return "".join(lines)
 
 
@@ -78,10 +81,12 @@ def main(root: Path, arguments: list[str]) -> int:
         for path in checked_files(root):
             source = path.read_text(encoding="utf-8")
             path.write_text(corrected(source), encoding="utf-8")
+
         return 0
 
     findings = [
-        f"{path.relative_to(root)}:{line}: a block follows a statement without a blank line"
+        f"{path.relative_to(root)}:{line}: a block or a return follows a statement "
+        "without a blank line"
         for path in checked_files(root)
         for line in findings_in(path.read_text(encoding="utf-8"))
     ]
@@ -91,11 +96,14 @@ def main(root: Path, arguments: list[str]) -> int:
 
     if findings:
         print(
-            f"{len(findings)} block(s) without a blank line before them. Put a blank line "
-            "between a statement and the for, while, if, with, try or match that follows it, "
-            "or run `python scripts/check_blank_lines.py --fix` (see CONTRIBUTING.md)."
+            f"{len(findings)} block(s) or return(s) without a blank line before them. Put a "
+            "blank line between a statement and the for, while, if, with, try, match or "
+            "return that follows it, or run `python scripts/check_blank_lines.py --fix` "
+            "(see CONTRIBUTING.md)."
         )
+
         return 1
+
     return 0
 
 

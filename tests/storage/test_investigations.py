@@ -152,6 +152,7 @@ def test_opening_an_investigation_gives_its_details_and_database(
 def disk_settings(connection: sqlite3.Connection) -> tuple[int, str]:
     synchronous: int = connection.execute("PRAGMA synchronous").fetchone()[0]
     journal_mode: str = connection.execute("PRAGMA journal_mode").fetchone()[0]
+
     return synchronous, journal_mode
 
 
@@ -281,6 +282,7 @@ def test_deleting_moves_the_investigation_to_the_trash(tmp_path: Path) -> None:
 
     def move_to_trash(path: Path) -> bool:
         trashed.append(path)
+
         return True
 
     library = InvestigationLibrary(tmp_path / "investigations", move_to_trash)

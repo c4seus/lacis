@@ -42,6 +42,7 @@ class PdfUnavailableError(OSError):
 
 def css_string(text: str) -> str:
     escaped = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ")
+
     return f'"{escaped}"'
 
 
@@ -54,6 +55,7 @@ def font_faces() -> str:
             f'@font-face{{font-family:"Inter";font-weight:{weight};'
             f"src:url(data:font/ttf;base64,{data});}}"
         )
+
     return "".join(faces)
 
 
@@ -62,6 +64,7 @@ def page_style(content: ReportContent) -> str:
     margin_text = f'font-family:"Inter",sans-serif;font-size:8pt;color:{colours.muted_text};'
     name = css_string(content.investigation.name)
     produced = css_string(f"Produit le {written_moment(content.produced_at)}")
+
     return (
         "@page{size:A4;margin:22mm 18mm 20mm;"
         f"@top-left{{content:{name};{margin_text}}}"
@@ -80,6 +83,7 @@ def report_body(text: str) -> str:
     for pattern in REMOTE_INLINE_PATTERNS:
         converter.inlinePatterns.deregister(pattern)
     tokenized = ANCHOR.sub(lambda found: f"⟦{found[1]}⟧", text)
+
     return ANCHOR_TOKEN.sub(r'<a id="\1"></a>', converter.convert(tokenized))
 
 
@@ -93,6 +97,7 @@ def report_html(content: ReportContent) -> str:
             page_style(content),
         ]
     )
+
     return (
         '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8">'
         f"<title>{title}</title>"
@@ -112,11 +117,13 @@ def bundled_library_settings(executable: Path, environment: Mapping[str, str]) -
         "WEASYPRINT_DLL_DIRECTORIES": str(directory),
         "FONTCONFIG_FILE": str(FONTCONFIG_FILE),
     }
+
     return {name: value for name, value in settings.items() if name not in environment}
 
 
 def weasyprint_module() -> ModuleType:
     os.environ.update(bundled_library_settings(Path(sys.executable), os.environ))
+
     return importlib.import_module("weasyprint")
 
 

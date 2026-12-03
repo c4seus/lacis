@@ -172,6 +172,7 @@ def request_at(
     error: str = "",
 ) -> LoggedRequest:
     endpoint = SEARCH_ENDPOINT if source is ResponseSource.COMPANY_REGISTER else BODACC_ENDPOINT
+
     return LoggedRequest(
         requested_at=REQUESTED_AT.replace(minute=minute),
         source=source,
@@ -197,6 +198,7 @@ def filled_log(collection_log: CollectionLog) -> CollectionLog:
         request_from_cache_at(20, ResponseSource.BODACC),
     ]:
         collection_log.record(request)
+
     return collection_log
 
 

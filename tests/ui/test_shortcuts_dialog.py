@@ -22,6 +22,7 @@ from main_windows import open_main_window
 def create_menu_bar(qtbot: QtBot, theme_controller: ThemeController) -> MainMenuBar:
     menu_bar = MainMenuBar(ThemeMenu(theme_controller), HelpMenu())
     qtbot.addWidget(menu_bar)
+
     return menu_bar
 
 
@@ -55,6 +56,7 @@ def open_shortcuts(
     dialog = window.shortcuts_dialog
     assert dialog is not None
     qtbot.waitUntil(dialog.tree.hasFocus)
+
     return window, dialog
 
 

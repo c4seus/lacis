@@ -43,6 +43,7 @@ def answer_with(
 ) -> ExportAnswers:
     answers = ExportAnswers(request)
     monkeypatch.setattr(window.exports, "ask_export", answers)
+
     return answers
 
 
@@ -52,6 +53,7 @@ def read_export(destination: Path) -> Any:
 
 def last_notification(window: MainWindow) -> tuple[str, NotificationKind]:
     notification = window.notification_area.notifications[-1]
+
     return notification.message, notification.kind
 
 

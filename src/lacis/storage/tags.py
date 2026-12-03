@@ -24,6 +24,7 @@ class TagStore:
         rows = self.connection.execute(
             "SELECT DISTINCT tag_key, label FROM entity_tag ORDER BY tag_key"
         ).fetchall()
+
         return tuple(Tag(key, label) for key, label in rows)
 
     def tags_of(self, identifier: str) -> tuple[Tag, ...]:
@@ -31,6 +32,7 @@ class TagStore:
             "SELECT tag_key, label FROM entity_tag WHERE entity_identifier = ? ORDER BY tag_key",
             (identifier,),
         ).fetchall()
+
         return tuple(Tag(key, label) for key, label in rows)
 
     def tagged(self) -> dict[str, frozenset[str]]:
@@ -41,6 +43,7 @@ class TagStore:
 
         for identifier, key in rows:
             keys.setdefault(identifier, set()).add(key)
+
         return {identifier: frozenset(found) for identifier, found in keys.items()}
 
     def add(self, identifier: str, text: str) -> Tag | None:
@@ -61,6 +64,7 @@ class TagStore:
                 """,
                 (identifier, tag.key, tag.label),
             )
+
         return tag
 
     def remove(self, identifier: str, key: str) -> None:

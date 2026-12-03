@@ -55,6 +55,7 @@ def timeline(qtbot: QtBot, icon_factory: IconFactory) -> NoticeTimeline:
     qtbot.addWidget(timeline)
     timeline.resize(400, 600)
     timeline.show()
+
     return timeline
 
 
@@ -176,6 +177,7 @@ def company_sheet(
     sheet = EntitySheet(icon_factory, open_url=opened.append)
     qtbot.addWidget(sheet)
     sheet.show_details(entity_details(builder.connection, scenario.dupont_services, None))
+
     return sheet
 
 

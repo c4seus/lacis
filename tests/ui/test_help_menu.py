@@ -10,6 +10,7 @@ from lacis.ui.help_menu import REPORT_PROBLEM_ACTION_TEXT, HelpMenu
 def opened_urls(monkeypatch: pytest.MonkeyPatch) -> list[QUrl]:
     urls: list[QUrl] = []
     monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(urls.append))
+
     return urls
 
 

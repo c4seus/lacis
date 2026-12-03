@@ -14,6 +14,7 @@ UNDECIDED_TEXT = "Le verdict ne change ni les faits collectés ni les signaux."
 def decided_text(verdict: EntityVerdict | None) -> str:
     if verdict is None:
         return UNDECIDED_TEXT
+
     return f"Décidé le {written_moment(verdict.decided_at)}"
 
 
@@ -57,6 +58,7 @@ class VerdictEditor(QWidget):
 
     def chosen(self) -> Verdict | None:
         value = str(self.choice.currentData())
+
         return Verdict(value) if value else None
 
     def show_verdict(self, verdict: EntityVerdict | None) -> None:

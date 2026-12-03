@@ -21,6 +21,7 @@ TODAY = date(2026, 11, 10)
 @pytest.fixture
 def context(investigation_connection: sqlite3.Connection) -> InvestigationContext:
     fill_small_investigation(investigation_connection)
+
     return InvestigationContext(investigation_connection, TODAY)
 
 

@@ -31,6 +31,7 @@ type Heard = list[tuple[str, QAccessible.AnnouncementPoliteness]]
 def panel(qtbot: QtBot) -> CollectionProgressPanel:
     panel = CollectionProgressPanel()
     qtbot.addWidget(panel)
+
     return panel
 
 
@@ -162,6 +163,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
             builder.person("Jean", "DUPONT"),
             builder.company("SOCIETE", date(2024, 5, 2), identifier="company:111111111"),
         )
+
     return library
 
 
@@ -177,6 +179,7 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> Heard:
         messages.append((message, politeness))
 
     monkeypatch.setattr(announcements, "announce", record)
+
     return messages
 
 
@@ -188,6 +191,7 @@ def select_company(window: MainWindow) -> str:
         if node.kind is EntityKind.COMPANY
     )
     page.show_entity(company, "")
+
     return company
 
 

@@ -34,6 +34,7 @@ class MessageLengthFilter(logging.Filter):
         if len(message) > MAXIMUM_MESSAGE_LENGTH:
             record.msg = message[:MAXIMUM_MESSAGE_LENGTH] + TRUNCATION_MARKER
             record.args = None
+
         return True
 
 
@@ -45,6 +46,7 @@ def default_log_directory() -> Path:
     state_directory = QStandardPaths.writableLocation(
         QStandardPaths.StandardLocation.StateLocation
     )
+
     return Path(state_directory) / LOG_DIRECTORY_NAME
 
 
@@ -68,6 +70,7 @@ def configure_logging(
     logger.addHandler(handler)
     logger.setLevel(logging.INFO)
     logger.propagate = False
+
     return log_file
 
 

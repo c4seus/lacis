@@ -90,7 +90,9 @@ class FakeMsys2:
 
         if Path(command[0]).name == DEPENDENCY_WALKER:
             prefix = str(PureWindowsPath(self.prefix)).replace("\\", "\\\\")
+
             return re.sub(r"C:\\msys64\\ucrt64", prefix, WALKER_OUTPUT, flags=re.IGNORECASE)
+
         return OWNERS_OUTPUT
 
 
@@ -104,12 +106,14 @@ def no_bundle(distribution: Path) -> None:
 
 def defines(command: list[str]) -> dict[str, str]:
     pairs = [argument[2:].partition("=") for argument in command if argument.startswith("/D")]
+
     return {name: value for name, _, value in pairs}
 
 
 def workflow_value(name: str) -> str:
     found = re.search(rf"^ +{name}: (.+)$", WORKFLOW.read_text(encoding="utf-8"), re.MULTILINE)
     assert found is not None
+
     return found.group(1)
 
 
@@ -117,6 +121,7 @@ def installed_compiler(base: Path) -> Path:
     compiler = base / INNO_SETUP_DIRECTORY / INNO_SETUP_COMPILER
     compiler.parent.mkdir(parents=True)
     compiler.write_bytes(b"")
+
     return compiler
 
 

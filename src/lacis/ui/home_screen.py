@@ -145,6 +145,7 @@ class InvestigationCard(QFrame):
     def foot_label(self, text: str) -> QLabel:
         label = QLabel(text, self)
         label.setProperty("tone", "muted")
+
         return label
 
     def description(self) -> str:
@@ -156,6 +157,7 @@ class InvestigationCard(QFrame):
             .replace("<b>", "")
             .replace("</b>", "")
         )
+
         return f"{self.question_label.text()} {counts}."
 
     @override
@@ -167,6 +169,7 @@ class InvestigationCard(QFrame):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if Qt.Key(event.key()) in OPEN_KEYS:
             self.open_requested.emit(self.summary.name)
+
             return
         super().keyPressEvent(event)
 
@@ -185,6 +188,7 @@ class InvestigationCard(QFrame):
             and self.rect().contains(event.position().toPoint())
         ):
             self.open_requested.emit(self.summary.name)
+
             return
         super().mouseReleaseEvent(event)
 
@@ -265,6 +269,7 @@ class HomeScreen(QScrollArea):
         self.new_investigation_button.setIcon(self.icon_factory.icon_on_accent("plus"))
         self.new_investigation_button.clicked.connect(self.start_creation)
         head.addWidget(self.new_investigation_button, 0, Qt.AlignmentFlag.AlignBottom)
+
         return head
 
     def create_empty_state(self, parent: QWidget) -> QFrame:
@@ -288,6 +293,7 @@ class HomeScreen(QScrollArea):
         layout.addSpacing(8)
         layout.addWidget(self.create_first_button, 0, Qt.AlignmentFlag.AlignHCenter)
         text.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+
         return empty_state
 
     def refresh(self) -> None:
@@ -331,6 +337,7 @@ class HomeScreen(QScrollArea):
     def focus_creation_button(self) -> None:
         if self.empty_state.isVisibleTo(self):
             self.create_first_button.setFocus()
+
             return
         self.new_investigation_button.setFocus()
 
@@ -363,6 +370,7 @@ class HomeScreen(QScrollArea):
         box.setDefaultButton(cancel_button)
         box.setEscapeButton(cancel_button)
         box.exec()
+
         return box.clickedButton() is delete_button
 
     def delete_investigation(self, name: str) -> None:

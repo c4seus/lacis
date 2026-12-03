@@ -102,6 +102,7 @@ class ReportContent:
             *(source for finding in findings for source in finding.entity.sources),
             *(source for reported in signals for source in reported.sources),
         ]
+
         return distinct_responses(cited)
 
     def findings_with(self, verdict: Verdict) -> tuple[Finding, ...]:
@@ -122,6 +123,7 @@ class ReportContent:
 
         if not firsts or not lasts:
             return None
+
         return min(firsts), max(lasts)
 
 
@@ -155,6 +157,7 @@ class ReportBuilder:
             entity for entity in self.graph_store.entities() if self.scope.keeps(entity.identifier)
         ]
         reported = sorted((self.reported(entity) for entity in entities), key=label_order)
+
         return ReportContent(
             investigation=investigation,
             produced_at=produced_at,
@@ -172,6 +175,7 @@ class ReportBuilder:
 
     def reported(self, entity: Entity) -> ReportedEntity:
         tags = TagStore(self.connection).tags_of(entity.identifier)
+
         return ReportedEntity(
             entity.identifier,
             entity.label,
@@ -187,6 +191,7 @@ class ReportBuilder:
         links = [
             link for link in self.graph_store.links() if self.scope.keeps(link.source, link.target)
         ]
+
         return GraphSize(
             len(self.labels), len(entities), len(links), expanded, len(pivots) - expanded
         )
@@ -213,6 +218,7 @@ class ReportBuilder:
                     max(collected, default=None),
                 )
             )
+
         return tuple(uses)
 
     def findings(self, reported: list[ReportedEntity]) -> tuple[Finding, ...]:
@@ -222,6 +228,7 @@ class ReportBuilder:
             for entity in reported
             if (verdict := store.verdict(entity.identifier)) is not None
         ]
+
         return tuple(
             sorted(decided, key=lambda finding: VERDICT_ORDER.index(finding.verdict.verdict))
         )
@@ -239,6 +246,7 @@ class ReportBuilder:
             for signal in self.report.signals
             if self.scope.keeps(signal.subject)
         ]
+
         return tuple(sorted(reported, key=signal_order))
 
     def sources_of(self, *identifiers: str) -> tuple[ResponseSummary, ...]:
@@ -247,10 +255,12 @@ class ReportBuilder:
             for identifier in identifiers
             for source in self.graph_store.sources_of_entity(identifier)
         ]
+
         return distinct_responses(found)
 
     def notes(self, reported: list[ReportedEntity]) -> tuple[ReportedNote, ...]:
         store = NoteStore(self.connection)
+
         return tuple(
             ReportedNote(entity, note)
             for entity in reported

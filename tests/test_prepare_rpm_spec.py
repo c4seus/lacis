@@ -30,6 +30,7 @@ FEDORA_MACROS = {
 def expand_macros(line: str) -> str:
     for macro, directory in FEDORA_MACROS.items():
         line = line.replace(macro, directory)
+
     return line
 
 

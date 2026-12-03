@@ -39,6 +39,7 @@ def siren_of_company(company: str) -> str:
 def identifier_in(person: FormerPerson, company: str) -> str:
     attributes = json.loads(person.attributes)
     birth_month = attributes.get("birth_month")
+
     return person_identifier(
         str(attributes.get("last_name") or ""),
         str(attributes.get("first_names") or ""),
@@ -55,6 +56,7 @@ def mandates_of(connection: sqlite3.Connection, person: str) -> list[FormerManda
         """,
         (LinkKind.MANDATE.value, person),
     ).fetchall()
+
     return [FormerMandate(*row) for row in rows]
 
 
@@ -150,6 +152,7 @@ def split_person(connection: sqlite3.Connection, person: FormerPerson) -> list[s
             "UPDATE entity_position SET entity_identifier = ? WHERE entity_identifier = ?",
             (new_people[0], person.identifier),
         )
+
     return new_people
 
 
@@ -161,6 +164,7 @@ def kept_pairs(
 
     if len(first_people) == 1 and len(second_people) == 1:
         return [(first_people[0], second_people[0])]
+
     return []
 
 

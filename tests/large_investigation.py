@@ -31,11 +31,13 @@ class LargeInvestigation:
 
 def entity_row(identifier: str, kind: str, label: str) -> tuple[str, ...]:
     collected_at = COLLECTED_AT.isoformat()
+
     return (identifier, kind, label, "{}", collected_at, collected_at)
 
 
 def link_row(link: CollectedLink) -> tuple[str, ...]:
     collected_at = COLLECTED_AT.isoformat()
+
     return (
         link.identifier,
         link.kind.value,
@@ -81,4 +83,5 @@ def large_investigation(connection: sqlite3.Connection, groups: int) -> LargeInv
             f"INSERT INTO link ({LINK_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)",
             [link_row(link) for link in links],
         )
+
     return LargeInvestigation(people, companies, addresses)

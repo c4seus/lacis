@@ -23,9 +23,11 @@ def installer_inputs_changed(changed_paths: Iterable[str]) -> bool:
 def main(arguments: list[str]) -> int:
     if len(arguments) != len(EXPECTED_ARGUMENTS):
         print(f"usage: windows_installer_inputs.py {' '.join(EXPECTED_ARGUMENTS)}")
+
         return USAGE_ERROR
     changed = installer_inputs_changed(changed_paths_between(*arguments))
     print(f"changed={str(changed).lower()}")
+
     return 0
 
 

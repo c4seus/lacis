@@ -66,6 +66,7 @@ def unavailable_service_message(source: ResponseSource, http_status: int) -> str
 def final_failure_message(source: ResponseSource, http_status: int) -> str:
     if http_status == TOO_MANY_REQUESTS:
         return too_many_requests_message(source)
+
     return unavailable_service_message(source, http_status)
 
 
@@ -162,6 +163,7 @@ class CollectorHttpClient:
 
             if cached_response is not None:
                 return cached_response
+
         return self.fetch(request)
 
     def cached_response(self, request: CollectorRequest) -> StoredResponse | None:
@@ -191,6 +193,7 @@ class CollectorHttpClient:
             request.url,
             stored_response.summary.fingerprint,
         )
+
         return stored_response
 
     def fetch(self, request: CollectorRequest) -> StoredResponse:
@@ -249,6 +252,7 @@ class CollectorHttpClient:
             response.status_code,
             summary.fingerprint,
         )
+
         return StoredResponse(summary, response.content)
 
     def record_attempt(

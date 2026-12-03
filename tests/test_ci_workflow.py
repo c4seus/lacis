@@ -14,6 +14,7 @@ EXCLUDED_PAIR = re.compile(
 
 def supported_versions() -> list[str]:
     classifiers = tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["classifiers"]
+
     return [
         classifier.removeprefix(PYTHON_CLASSIFIER)
         for classifier in classifiers
@@ -29,6 +30,7 @@ def versions_tested_on(system: str) -> list[str]:
     excluded = {
         pair["version"] for pair in EXCLUDED_PAIR.finditer(tests) if pair["system"] == system
     }
+
     return [version for version in versions if version not in excluded]
 
 

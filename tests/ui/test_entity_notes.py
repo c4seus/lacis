@@ -25,18 +25,21 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
             builder.person("Jean", "DUPONT"),
             builder.company("ACME PLOMBERIE", date(2021, 3, 1), identifier=ACME),
         )
+
     return library
 
 
 @pytest.fixture
 def window(window: MainWindow) -> MainWindow:
     window.investigation_page.show_entity(ACME, "")
+
     return window
 
 
 def stored_note(library: InvestigationLibrary) -> str | None:
     with library.open(INVESTIGATION_NAME) as opened:
         note = NoteStore(opened.connection).note(ACME)
+
     return None if note is None else note.text
 
 
@@ -116,6 +119,7 @@ def test_writing_a_note_reads_the_investigation_again(
 def counted_readings(window: MainWindow, monkeypatch: pytest.MonkeyPatch) -> list[None]:
     calls: list[None] = []
     monkeypatch.setattr(window, "refresh_overview", lambda: calls.append(None))
+
     return calls
 
 

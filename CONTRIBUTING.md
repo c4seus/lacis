@@ -188,7 +188,7 @@ The only accepted comments are tool directives: `# type: ignore[...]`, `# noqa: 
 
 ### Blank lines
 
-A blank line goes before every `for`, `while`, `if`, `with`, `try` and `match` that follows another statement in the same block, at every level, so that each block stands apart from the statements that prepare it:
+A blank line goes before every `for`, `while`, `if`, `with`, `try`, `match` and `return` that follows another statement in the same block, at every level, so that each block and each result stands apart from the statements that prepare it:
 
 ```python
 def total_of(amounts: list[int | None]) -> int:
@@ -199,10 +199,11 @@ def total_of(amounts: list[int | None]) -> int:
 
         if counted > 0:
             total += counted
+
     return total
 ```
 
-A block that opens its parent block needs no blank line, and neither does a statement that follows a block. ruff keeps these blank lines but does not add them: the `Lint` job of the CI runs `scripts/check_blank_lines.py`, which reads `src`, `scripts` and `tests`, and `python scripts/check_blank_lines.py --fix` puts the missing blank lines itself.
+A block or a `return` that opens its parent block needs no blank line, and neither does any other statement that follows a block. ruff keeps these blank lines but does not add them: the `Lint` job of the CI runs `scripts/check_blank_lines.py`, which reads `src`, `scripts` and `tests`, and `python scripts/check_blank_lines.py --fix` puts the missing blank lines itself.
 
 ### French typography
 

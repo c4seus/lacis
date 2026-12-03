@@ -80,6 +80,7 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
             failures=2,
         )
     )
+
     return scenario
 
 
@@ -94,6 +95,7 @@ def signal_report(scenario: PlumbersScenario) -> SignalReport:
         "2 entreprises à la même adresse.",
         (),
     )
+
     return SignalReport((domiciliation, phoenix), 1, date(2026, 11, 10), "", COMPUTED_AT)
 
 
@@ -107,6 +109,7 @@ def content_of(
     report_builder = ReportBuilder(
         builder.connection, report or signal_report(scenario), ExportScope(shown, chosen)
     )
+
     return report_builder.content(INVESTIGATION, PRODUCED_AT)
 
 
@@ -116,6 +119,7 @@ def sections(text: str) -> dict[str, str]:
     for block in text.split("\n## ")[1:]:
         heading, _, body = block.partition("\n")
         found[heading] = body
+
     return found
 
 

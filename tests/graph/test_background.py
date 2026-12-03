@@ -46,6 +46,7 @@ SIGNAL_TIMEOUT_MILLISECONDS = 10_000
 @pytest.fixture
 def settings(library: InvestigationLibrary) -> CollectionSettings:
     fake_time = FakeTime()
+
     return CollectionSettings(
         library,
         INVESTIGATION_NAME,
@@ -74,6 +75,7 @@ def run(qtbot: QtBot, job: BackgroundJob, started_jobs: list[BackgroundJob]) -> 
         job.start()
     job.wait()
     [result] = blocker.args
+
     return result
 
 
@@ -84,6 +86,7 @@ def failure_of(qtbot: QtBot, job: BackgroundJob, started_jobs: list[BackgroundJo
         job.start()
     job.wait()
     [message] = blocker.args
+
     return str(message)
 
 
@@ -325,6 +328,7 @@ def test_an_expansion_reports_its_progress(
 def network_requests(library: InvestigationLibrary) -> int:
     with library.open(INVESTIGATION_NAME) as investigation:
         entries = CollectionLog(investigation.connection).entries()
+
         return sum(not entry.request.served_from_cache for entry in entries)
 
 
@@ -336,6 +340,7 @@ def cancellation_of(qtbot: QtBot, job: BackgroundJob, started_jobs: list[Backgro
         job.start()
     job.wait()
     [result] = blocker.args
+
     return result
 
 
@@ -394,6 +399,7 @@ def add_acme(
 def stored_report(library: InvestigationLibrary) -> tuple[int, SignalReport | None]:
     with library.open(INVESTIGATION_NAME) as investigation:
         store = SignalStore(investigation.connection)
+
         return store.revision(), store.report()
 
 

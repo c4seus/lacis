@@ -23,6 +23,7 @@ class FailingAction(QObject):
 def raised(exception: BaseException) -> tuple[type[BaseException], BaseException, TracebackType]:
     with pytest.raises(type(exception)) as raised_exception:
         raise exception
+
     return raised_exception.type, raised_exception.value, raised_exception.tb
 
 
@@ -36,6 +37,7 @@ def parent_window(qtbot: QtBot) -> QWidget:
     window = QWidget()
     qtbot.addWidget(window)
     window.show()
+
     return window
 
 

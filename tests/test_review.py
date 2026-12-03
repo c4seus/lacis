@@ -46,6 +46,7 @@ def overview_with(
     builder: InvestigationBuilder, report: SignalReport | None
 ) -> InvestigationOverview:
     overview = overview_of(builder.connection, None)
+
     return replace(overview, report=report)
 
 

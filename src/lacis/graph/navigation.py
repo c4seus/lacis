@@ -19,6 +19,7 @@ def angle_from(direction: Direction, start: Point, end: Point) -> float:
     delta_y = end[1] - start[1]
     along = delta_x * direction.value[0] + delta_y * direction.value[1]
     across = delta_x * direction.value[1] - delta_y * direction.value[0]
+
     return abs(math.atan2(across, along))
 
 
@@ -44,6 +45,7 @@ def linked_towards(
         if angle <= WIDEST_ANGLE:
             distance = math.dist(start, points[other])
             candidates.append((distance * (1 + angle), other))
+
     return min(candidates)[1] if candidates else None
 
 
@@ -57,4 +59,5 @@ def starting_entity(
 
     if not choices:
         return None
+
     return min(choices, key=lambda identifier: (points[identifier][1], points[identifier][0]))

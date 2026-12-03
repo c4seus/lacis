@@ -40,6 +40,7 @@ def whole_number(parameters: httpx.QueryParams, name: str, default: int, minimum
 
     if not text.isdigit() or int(text) < minimum:
         raise InvalidParameterError(f"Paramètre {name} invalide : {text}")
+
     return int(text)
 
 
@@ -54,6 +55,7 @@ def matches_every_word(words: list[str], text: str) -> bool:
 def directed_by(company: FictionalCompany, last_name: str, first_names: str) -> bool:
     if not company.diffusible:
         return False
+
     return any(
         isinstance(director, FictionalNaturalPerson)
         and director.diffusible
@@ -80,6 +82,7 @@ class FakeApi:
                 return httpx.Response(200, json=self.search_notices(request.url.params))
         except InvalidParameterError as invalid_parameter:
             return self.invalid_parameter_response(request, invalid_parameter)
+
         return httpx.Response(404, json={"erreur": f"Ressource inconnue : {request.url.path}"})
 
     @staticmethod
@@ -94,6 +97,7 @@ class FakeApi:
                     "message": str(invalid_parameter),
                 },
             )
+
         return httpx.Response(400, json={"erreur": str(invalid_parameter)})
 
     def search_companies(self, parameters: httpx.QueryParams) -> JsonObject:
@@ -118,6 +122,7 @@ class FakeApi:
             if matching_establishments is not None:
                 results.append(company.record(matching_establishments))
         first_result = (page - 1) * per_page
+
         return {
             "results": results[first_result : first_result + per_page],
             "total_results": len(results),
@@ -141,6 +146,7 @@ class FakeApi:
                 for establishment in company.establishments
                 if establishment.siret(company.siren) == digits
             ]
+
             return found or None
         words = searchable(query).split()
         found = [
@@ -148,6 +154,7 @@ class FakeApi:
             for establishment in company.establishments
             if matches_every_word(words, company.searchable_text(establishment))
         ]
+
         return found or None
 
     def search_notices(self, parameters: httpx.QueryParams) -> JsonObject:
@@ -163,6 +170,7 @@ class FakeApi:
             if order not in NOTICE_ORDERS:
                 raise InvalidParameterError(f"Tri non pris en charge : {order}")
             notices.sort(key=lambda notice: notice.publication_date, reverse=NOTICE_ORDERS[order])
+
         return {
             "total_count": len(notices),
             "results": [notice.record() for notice in notices[offset : offset + limit]],
@@ -176,4 +184,5 @@ class FakeApi:
         if register_filter is None:
             raise InvalidParameterError(f"Filtre non pris en charge : {where}")
         siren = register_filter["siren"].replace(" ", "")
+
         return [notice for notice in self.scenario.notices if notice.company.siren == siren]

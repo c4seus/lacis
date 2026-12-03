@@ -10,6 +10,7 @@ def fitted_size(item: QLayoutItem, available_width: int) -> QSize:
 
     if width == hint.width() or not item.hasHeightForWidth():
         return QSize(width, hint.height())
+
     return QSize(width, item.heightForWidth(width))
 
 
@@ -66,6 +67,7 @@ class FlowLayout(QLayout):
         width = sum(hint.width() for hint in shown) + spacing
         height = max((hint.height() for hint in shown), default=0)
         margins = self.contentsMargins()
+
         return QSize(
             width + margins.left() + margins.right(), height + margins.top() + margins.bottom()
         )
@@ -77,6 +79,7 @@ class FlowLayout(QLayout):
         for item in self.items:
             size = size.expandedTo(item.minimumSize())
         margins = self.contentsMargins()
+
         return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
 
     def arrange(self, rect: QRect, *, move: bool) -> int:
@@ -98,6 +101,7 @@ class FlowLayout(QLayout):
 
         if y > area.y():
             y -= self.vertical_spacing
+
         return y - rect.y() + margins.bottom()
 
     def lines(self, width: int) -> list[list[tuple[QLayoutItem, QSize]]]:
@@ -119,4 +123,5 @@ class FlowLayout(QLayout):
 
         if line:
             lines.append(line)
+
         return lines

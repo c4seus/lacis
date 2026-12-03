@@ -15,6 +15,7 @@ def build_style_sheet(theme: Theme) -> str:
     radii = theme.radii
     font_sizes = theme.font_sizes
     font_weights = theme.font_weights
+
     return f"""
 QWidget {{
     color: {colours.text};

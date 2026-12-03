@@ -42,6 +42,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
         for position in range(2):
             company = builder.company(f"MARTIN RENOVATION {position}")
             builder.mandate(builder.person("Paul", "MARTIN"), company, "Président")
+
     return library
 
 
@@ -62,6 +63,7 @@ def main_window(
 ) -> MainWindow:
     main_window = open_main_window(qtbot, settings, theme_controller, library)
     main_window.resize(SMALL_SCREEN)
+
     return main_window
 
 
@@ -72,6 +74,7 @@ def scrolls(widget: QWidget, window: QWidget) -> bool:
         if isinstance(parent, QAbstractScrollArea) and widget is not parent.viewport():
             return True
         parent = parent.parentWidget()
+
     return False
 
 
@@ -94,6 +97,7 @@ def cut_text(widget: QWidget) -> str | None:
 
     if size.width() + TOLERANCE < needed.width() or size.height() + TOLERANCE < needed.height():
         return f"{widget.text()!r} is {size.toTuple()} but needs {needed.toTuple()}"
+
     return None
 
 
@@ -113,6 +117,7 @@ def layout_problems(window: QWidget) -> list[str]:
 
             if not window.rect().contains(place):
                 problems.append(f"{widget.accessibleName()!r} is out of the window")
+
     return problems
 
 

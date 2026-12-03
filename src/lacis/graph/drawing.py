@@ -125,12 +125,14 @@ class GraphDrawing:
 
         if node is None:
             raise KeyError(identifier)
+
         return node
 
 
 def node_label(entity: Entity) -> str:
     if entity.kind is EntityKind.PERSON:
         birth_month = entity.attributes.get("birth_month")
+
         return f"{entity.label}\n{birth_month}" if birth_month else entity.label
 
     if entity.kind is EntityKind.ADDRESS:
@@ -139,7 +141,9 @@ def node_label(entity: Entity) -> str:
 
         if postcode and separator in entity.label:
             street, _, city = entity.label.partition(separator)
+
             return f"{street}\n{postcode} {city}"
+
     return entity.label
 
 
@@ -149,6 +153,7 @@ def is_closed(entity: Entity) -> bool:
 
     if entity.kind is EntityKind.ESTABLISHMENT:
         return bool(entity.attributes.get("closing_date"))
+
     return False
 
 
@@ -158,6 +163,7 @@ def edge_kind(link: Link) -> EdgeKind:
 
     if link.kind is LinkKind.SAME_PERSON:
         return EdgeKind.IDENTITY
+
     return EdgeKind.STRUCTURE
 
 
@@ -167,6 +173,7 @@ def edge_label(link: Link) -> str:
 
     if link.kind is LinkKind.SAME_PERSON:
         return IDENTITY_LABEL
+
     return ""
 
 
@@ -174,6 +181,7 @@ def offices_reached_through_establishments(links: list[Link]) -> set[tuple[str, 
     company_of_establishment = {
         link.source: link.target for link in links if link.kind is LinkKind.ESTABLISHMENT_OF
     }
+
     return {
         (company_of_establishment[link.source], link.target)
         for link in links
@@ -183,6 +191,7 @@ def offices_reached_through_establishments(links: list[Link]) -> set[tuple[str, 
 
 def graph_edges(links: list[Link]) -> list[GraphEdge]:
     reached = offices_reached_through_establishments(links)
+
     return [
         GraphEdge(link.identifier, edge_kind(link), link.source, link.target, edge_label(link))
         for link in links
@@ -199,6 +208,7 @@ def flagged_entities(report: SignalReport | None) -> dict[str, Severity]:
 
             if known is None or signal.severity.rank > known.rank:
                 severities[identifier] = signal.severity
+
     return severities
 
 
@@ -235,6 +245,7 @@ def read_structure(connection: sqlite3.Connection) -> GraphStructure:
         for entity in entities
         if entity.kind is EntityKind.COMPANY and is_known_as_director_only(graph_store, entity)
     }
+
     return GraphStructure(entities, graph_edges(graph_store.links()), director_only)
 
 
@@ -272,6 +283,7 @@ def graph_drawing(
         )
         for entity in structure.entities
     )
+
     return GraphDrawing(nodes, tuple(structure.edges))
 
 
@@ -289,9 +301,11 @@ def lay_out_investigation(
     PositionStore(connection).save(
         {identifier: Position(*positions[identifier]) for identifier in sorted(newcomers)}
     )
+
     return len(newcomers)
 
 
 def lay_out_again(connection: sqlite3.Connection, pause: Callable[[], None] = no_pause) -> int:
     PositionStore(connection).forget_computed()
+
     return lay_out_investigation(connection, pause)

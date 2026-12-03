@@ -25,6 +25,7 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
     TagStore(builder.connection).add(scenario.acme, "réseau Dupont")
     TagStore(builder.connection).add(scenario.acme, "prioritaire")
     VerdictStore(builder.connection).save(scenario.acme, Verdict.SUSPECT, "Reprise.")
+
     return scenario
 
 
@@ -39,6 +40,7 @@ def two_signals(scenario: PlumbersScenario) -> SignalReport:
         "",
         (),
     )
+
     return SignalReport(
         (low, phoenix), 1, date(2026, 11, 10), "", datetime(2026, 11, 10, tzinfo=UTC)
     )

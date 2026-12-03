@@ -32,6 +32,7 @@ def open_preview(window: MainWindow) -> ReportPreview:
     window.main_menu_bar.preview_report_action.trigger()
     preview = window.exports.report_preview
     assert preview is not None
+
     return preview
 
 

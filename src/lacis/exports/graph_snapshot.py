@@ -29,6 +29,7 @@ def one_line(label: str) -> str:
 def link_label(link: Link) -> str:
     if link.kind is LinkKind.MANDATE:
         return link.role
+
     return LINK_LABELS[link.kind]
 
 
@@ -54,6 +55,7 @@ class SnapshotNode:
     def severity(self) -> str:
         if not self.signals:
             return ""
+
         return max(self.signals, key=lambda signal: signal.severity.rank).severity.label
 
     @property
@@ -131,6 +133,7 @@ def graph_snapshot(
         for link in graph_store.links()
         if scope.keeps(link.source, link.target)
     ]
+
     return GraphSnapshot(tuple(nodes), tuple(edges))
 
 

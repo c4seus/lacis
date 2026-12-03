@@ -134,6 +134,7 @@ def search(client: httpx.Client, **parameters: str) -> dict[str, Any]:
     response = client.get(COMPANY_SEARCH_URL, params=parameters)
     assert response.status_code == 200
     payload: dict[str, Any] = response.json()
+
     return payload
 
 
@@ -141,6 +142,7 @@ def notices(client: httpx.Client, **parameters: str) -> dict[str, Any]:
     response = client.get(BODACC_RECORDS_URL, params=parameters)
     assert response.status_code == 200
     payload: dict[str, Any] = response.json()
+
     return payload
 
 

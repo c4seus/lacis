@@ -64,6 +64,7 @@ def commit(directory: Path, subject: str, *options: str) -> str:
     (directory / "file.txt").write_text(subject, encoding="utf-8")
     run_git(directory, "add", "file.txt")
     run_git(directory, "commit", "-q", "-m", subject, *options)
+
     return run_git(directory, "rev-parse", "HEAD")
 
 
@@ -73,6 +74,7 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     run_git(tmp_path, "config", "user.name", "Tester")
     run_git(tmp_path, "config", "user.email", "tester@example.com")
     monkeypatch.chdir(tmp_path)
+
     return tmp_path
 
 

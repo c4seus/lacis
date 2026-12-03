@@ -64,6 +64,7 @@ def most_opaque_colour(image: QImage) -> QColor:
 
             if colour.alpha() > most_opaque.alpha():
                 most_opaque = colour
+
     return most_opaque
 
 
@@ -262,6 +263,7 @@ def search_button(qtbot: QtBot, theme_controller: ThemeController) -> QToolButto
     qtbot.addWidget(button)
     button.show()
     qtbot.waitExposed(button)
+
     return button
 
 

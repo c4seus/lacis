@@ -30,18 +30,21 @@ def window_with(qtbot: QtBot, *widgets: QWidget) -> QWidget:
         layout.addWidget(widget)
     qtbot.addWidget(window)
     window.show()
+
     return window
 
 
 def named_tool_button() -> QToolButton:
     button = QToolButton()
     button.setAccessibleName("Aide")
+
     return button
 
 
 def named_field() -> QLineEdit:
     field = QLineEdit()
     field.setAccessibleName("Rechercher une entreprise")
+
     return field
 
 
@@ -92,6 +95,7 @@ def labelled_field(qtbot: QtBot) -> tuple[QLineEdit, QWidget]:
     label = QLabel("Nom de l'enquête")
     field = QLineEdit()
     label.setBuddy(field)
+
     return field, window_with(qtbot, label, field)
 
 
@@ -205,6 +209,7 @@ def test_the_tab_order_skips_disabled_hidden_and_unfocusable_widgets(qtbot: QtBo
 def focused_widget() -> QWidget:
     widget = QApplication.focusWidget()
     assert widget is not None
+
     return widget
 
 

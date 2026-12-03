@@ -89,6 +89,7 @@ def decoded(value: object) -> object:
             return json.loads(value)
         except ValueError:
             return value
+
     return value
 
 
@@ -120,6 +121,7 @@ def first_value(value: object, keys: tuple[str, ...]) -> str:
     for key in keys:
         for found in values_of(value, key):
             return found
+
     return ""
 
 
@@ -184,11 +186,13 @@ def country_in(new_address: str) -> str | None:
     for normalised_country, country in COUNTRY_OF_NORMALISED_NAME.items():
         if any(f" {word} {normalised_country} " in words for word in DESTINATION_WORDS):
             return country
+
     return None
 
 
 def is_abroad(new_address: str) -> bool:
     words = f" {normalise_text(new_address)} "
+
     return any(word in words for word in ABROAD_WORDS)
 
 
@@ -204,6 +208,7 @@ def effective_date_in(details: list[object], texts: list[str]) -> date | None:
 
         if found is not None:
             return found
+
     return None
 
 
@@ -230,6 +235,7 @@ def office_transfer_in(record: dict[str, Any], published_on: date) -> OfficeTran
 
     if effective_on is None:
         return OfficeTransfer(country, published_on, effective_date_stated=False)
+
     return OfficeTransfer(country, effective_on, effective_date_stated=True)
 
 
@@ -241,6 +247,7 @@ def notice_record_in(body: bytes | str, identifier: str) -> dict[str, Any] | Non
 
     if not isinstance(records, list):
         return None
+
     return next(
         (
             record

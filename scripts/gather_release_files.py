@@ -38,6 +38,7 @@ def package_files(artifacts: Path) -> tuple[list[Path], list[str]]:
         for name in sorted(set(names))
         if names.count(name) > 1
     )
+
     return files, problems
 
 
@@ -54,12 +55,14 @@ def gather(files: list[Path], release: Path) -> str:
         shutil.copyfile(path, release / served_name(path.name))
     checksums = "".join(f"{sha256_of(copy)}  {copy.name}\n" for copy in copies)
     (release / CHECKSUMS).write_text(checksums, encoding="utf-8")
+
     return checksums
 
 
 def main(arguments: list[str]) -> int:
     if len(arguments) != len(EXPECTED_ARGUMENTS):
         print(USAGE)
+
         return 2
     artifacts, release = (Path(argument) for argument in arguments)
     files, problems = package_files(artifacts)
@@ -70,6 +73,7 @@ def main(arguments: list[str]) -> int:
     if problems:
         return 1
     print(gather(files, release), end="")
+
     return 0
 
 

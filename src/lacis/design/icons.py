@@ -27,6 +27,7 @@ def read_icon_source(name: str) -> str:
 
     if not icon_path.is_file():
         raise UnknownIconError(name)
+
     return icon_path.read_text(encoding="utf-8")
 
 
@@ -39,6 +40,7 @@ def icon_colour(colours: Colours, mode: QIcon.Mode, state: QIcon.State) -> str:
 
     if mode in (QIcon.Mode.Active, QIcon.Mode.Selected):
         return colours.text
+
     return colours.muted_text
 
 
@@ -52,6 +54,7 @@ def colour_logo_source(source: str, colours: Colours) -> str:
         for token in LOGO_COLOUR_TOKENS
     }
     pattern = re.compile("|".join(re.escape(colour) for colour in replacements))
+
     return pattern.sub(lambda match: replacements[match.group(0)], source)
 
 
@@ -89,6 +92,7 @@ class ThemedSvgIconEngine(QIconEngine):
             )
         finally:
             painter.end()
+
         return pixmap
 
     @override
@@ -114,6 +118,7 @@ class IconFactory:
         def render_source(mode: QIcon.Mode, state: QIcon.State) -> str:
             colours = self.colours_provider()
             colour = colours.faint_text if mode == QIcon.Mode.Disabled else colours.text_on_accent
+
             return colour_icon_source(source, colour)
 
         return QIcon(ThemedSvgIconEngine(render_source))

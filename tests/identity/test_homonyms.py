@@ -90,6 +90,7 @@ def add_person(
         "birth_month": birth_month,
     }
     graph_store.save_entity(CollectedEntity(identifier, label, attributes), response)
+
     return identifier
 
 
@@ -238,6 +239,7 @@ def add_company(
     address_entity = address_identifier(address)
     graph_store.save_entity(CollectedEntity(address_entity, address), response)
     graph_store.save_link(registered_office_link(company, address_entity), response)
+
     return company
 
 
@@ -312,6 +314,7 @@ def test_jean_and_jean_pierre_dupont_of_the_scenario_are_proposed_with_their_rea
 
 def both(first_person: str, second_person: str) -> tuple[str, str]:
     first, second = sorted((first_person, second_person))
+
     return first, second
 
 

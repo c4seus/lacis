@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def ignored_names() -> list[str]:
     settings = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     names: list[str] = settings["tool"]["vulture"]["ignore_names"]
+
     return names
 
 
@@ -20,6 +21,7 @@ def assigned_names() -> set[str]:
                 names.add(node.attr)
             elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
                 names.add(node.id)
+
     return names
 
 

@@ -8,4 +8,5 @@ class ExportAnswers:
 
     def __call__(self, offer: ExportOffer) -> ExportRequest | None:
         self.offers.append(offer)
+
         return self.request

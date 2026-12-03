@@ -69,6 +69,7 @@ def edge_values(edge: SnapshotEdge) -> dict[str, str]:
 
     if edge.decided:
         return {**values, "sources": DECIDED_LINK_TEXT}
+
     return {**values, **provenance_values(edge.sources)}
 
 
@@ -155,6 +156,7 @@ def gexf_document(
         add_values(element, edge_values(edge))
     tree = ElementTree.ElementTree(root)
     ElementTree.indent(tree)
+
     return tree
 
 

@@ -472,6 +472,7 @@ def one_notice_expander(
     http_client: CollectorHttpClient,
 ) -> GraphExpander:
     bodacc = Bodacc(http_client, notices_per_page=1, maximum_pages=1)
+
     return GraphExpander(investigation_connection, company_register, bodacc)
 
 
@@ -1030,6 +1031,7 @@ def branch_found_at_the_address(expander: GraphExpander, fake_api: FakeApi) -> G
     )
     expander.expand_company("111111111")
     expander.expand_address(SHARED_ADDRESS)
+
     return expander
 
 

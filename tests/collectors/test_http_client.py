@@ -83,6 +83,7 @@ def client_factory(
         def recording_handler(request: httpx.Request) -> httpx.Response:
             received_requests.append(request)
             fake_time.advance(REQUEST_DURATION)
+
             return handler(request)
 
         client = CollectorHttpClient(
@@ -92,6 +93,7 @@ def client_factory(
             collector_timing,
         )
         created_clients.append(client)
+
         return client
 
     yield create
@@ -301,6 +303,7 @@ def test_a_network_failure_is_retried_before_giving_up(
 
         if len(attempts) == 1:
             raise httpx.ReadTimeout("timed out", request=request)
+
         return httpx.Response(200)
 
     client = client_factory(fail_once)
@@ -787,6 +790,7 @@ def test_a_collection_cancelled_while_waiting_to_retry_stops_before_the_next_att
 def recording(sent: list[httpx.Request], status: int) -> Handler:
     def answer(request: httpx.Request) -> httpx.Response:
         sent.append(request)
+
         return httpx.Response(status)
 
     return answer

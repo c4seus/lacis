@@ -65,6 +65,7 @@ def shortcut_groups(menu_bar: MainMenuBar) -> tuple[ShortcutGroup, ...]:
     tab_lines = tuple(
         action_line(action, f"Onglet {visible_text(action)}") for action in menu_bar.tab_actions
     )
+
     return (
         ShortcutGroup(
             "Enquête",

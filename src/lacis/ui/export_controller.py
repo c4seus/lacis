@@ -50,6 +50,7 @@ class ExportController(QObject):
 
         if not graph_filter.is_active:
             return None
+
         return frozenset(graph_filter.shown_identifiers(self.page.drawing))
 
     def export_investigation(
@@ -88,6 +89,7 @@ class ExportController(QObject):
         except OSError as problem:
             message = f"{EXPORT_FAILED_PREFIX}{problem.strerror or problem}"
             self.notification_area.notify(message, NotificationKind.ERROR)
+
             return
 
         if written is FAILED:
@@ -100,6 +102,7 @@ class ExportController(QObject):
 
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
+
         return dialog.request()
 
     def show_report_preview(self) -> None:
@@ -127,6 +130,7 @@ class ExportController(QObject):
 
         def build(opened: OpenInvestigation) -> ReportContent:
             builder = ReportBuilder(opened.connection, current_report(opened.connection), scope)
+
             return builder.content(opened.investigation, datetime.now(UTC))
 
         content = self.on_current_investigation(build)

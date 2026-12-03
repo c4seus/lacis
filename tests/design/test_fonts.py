@@ -88,6 +88,7 @@ def test_the_application_font_follows_the_given_sizes(qapp: QApplication) -> Non
 def pixel_font(pixel_size: int) -> QFont:
     font = QFont()
     font.setPixelSize(pixel_size)
+
     return font
 
 

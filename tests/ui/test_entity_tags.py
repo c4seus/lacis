@@ -25,18 +25,21 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
         builder.mandate(
             person, builder.company("DUPONT SERVICES", date(2019, 4, 2), identifier=DUPONT)
         )
+
     return library
 
 
 @pytest.fixture
 def window(window: MainWindow) -> MainWindow:
     window.investigation_page.show_entity(ACME, "")
+
     return window
 
 
 def tag_editor(window: MainWindow) -> TagEditor:
     editor = window.investigation_page.details_panel.entity_sheet.tag_editor
     assert editor is not None
+
     return editor
 
 

@@ -92,6 +92,7 @@ class Theme:
 
     def with_text_scale(self, factor: float) -> "Theme":
         font_sizes = FontSizes().scaled(factor)
+
         return self if font_sizes == self.font_sizes else replace(self, font_sizes=font_sizes)
 
 

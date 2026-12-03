@@ -17,10 +17,11 @@ SPACED = "def written(rows):\n    total = 0\n\n    for row in rows:\n        tot
         "with open(rows) as handle:\n        pass\n",
         "try:\n        pass\n    except ValueError:\n        pass\n",
         "match rows:\n        case []:\n            pass\n",
+        "return rows\n",
     ],
-    ids=["for", "while", "if", "with", "try", "match"],
+    ids=["for", "while", "if", "with", "try", "match", "return"],
 )
-def test_every_kind_of_block_needs_a_blank_line_after_a_statement(block: str) -> None:
+def test_every_block_and_return_needs_a_blank_line_after_a_statement(block: str) -> None:
     # GIVEN
     source = f"def written(rows):\n    total = 0\n    {block}"
 
@@ -69,6 +70,28 @@ def test_blocks_are_checked_at_every_level(source: str) -> None:
     assert len(found) == 1
 
 
+def test_a_return_after_a_block_needs_a_blank_line() -> None:
+    # GIVEN
+    source = "def written(rows):\n    for row in rows:\n        pass\n    return rows\n"
+
+    # WHEN
+    found = list(findings_in(source))
+
+    # THEN
+    assert found == [4]
+
+
+def test_a_return_that_opens_its_block_is_accepted() -> None:
+    # GIVEN
+    source = "def written(rows):\n    if rows:\n        return rows\n\n    return []\n"
+
+    # WHEN
+    found = list(findings_in(source))
+
+    # THEN
+    assert found == []
+
+
 def test_a_comment_between_a_statement_and_a_block_does_not_replace_the_blank_line() -> None:
     # GIVEN
     source = "def written(rows):\n    total = 0\n    # WHEN\n    for row in rows:\n        pass\n"
@@ -82,7 +105,7 @@ def test_a_comment_between_a_statement_and_a_block_does_not_replace_the_blank_li
 
 def test_a_statement_after_a_block_needs_no_blank_line() -> None:
     # GIVEN
-    source = "def written(rows):\n    for row in rows:\n        pass\n    return rows\n"
+    source = "def written(rows):\n    for row in rows:\n        pass\n    rows.clear()\n"
 
     # WHEN
     found = list(findings_in(source))
@@ -117,6 +140,7 @@ def write_module(root: Path, folder: str, source: str) -> Path:
     directory.mkdir(parents=True, exist_ok=True)
     path = directory / "module.py"
     path.write_text(source, encoding="utf-8")
+
     return path
 
 
@@ -134,8 +158,10 @@ def test_main_checks_the_scripts_the_source_and_the_tests(
     printed = capsys.readouterr().out.splitlines()
     assert status == 1
     path = Path(folder, "module.py")
-    assert printed[0] == f"{path}:3: a block follows a statement without a blank line"
-    assert printed[-1].startswith("1 block(s) without a blank line before them.")
+    assert printed[0] == (
+        f"{path}:3: a block or a return follows a statement without a blank line"
+    )
+    assert printed[-1].startswith("1 block(s) or return(s) without a blank line before them.")
 
 
 def test_main_passes_on_spaced_code(tmp_path: Path) -> None:

@@ -38,6 +38,7 @@ def library(tmp_path: Path) -> InvestigationLibrary:
         investigation = library.create(name, question)
         modified_at = datetime(2026, month, day, 12, tzinfo=UTC).timestamp()
         os.utime(investigation.directory / DATABASE_FILE_NAME, (modified_at, modified_at))
+
     return library
 
 
@@ -50,6 +51,7 @@ def open_home_screen(
     home_screen.show()
     home_screen.activateWindow()
     qtbot.waitUntil(home_screen.isActiveWindow)
+
     return home_screen
 
 
@@ -524,6 +526,7 @@ def test_a_release_without_a_press_does_not_open_a_card(
 def opened_investigations(home_screen: HomeScreen) -> list[str]:
     opened: list[str] = []
     home_screen.investigation_opened.connect(opened.append)
+
     return opened
 
 
@@ -633,9 +636,11 @@ def answer_deletion(monkeypatch: pytest.MonkeyPatch, confirmed: bool) -> list[Qu
             else QMessageBox.ButtonRole.RejectRole
         )
         next(button for button in box.buttons() if box.buttonRole(button) == role).click()
+
         return 0
 
     monkeypatch.setattr(QMessageBox, "exec", answered)
+
     return questions
 
 
@@ -649,6 +654,7 @@ def trashing_library(library: InvestigationLibrary, trash: Path) -> Investigatio
     def move_to_trash(path: Path) -> bool:
         trash.mkdir(exist_ok=True)
         path.rename(trash / path.name)
+
         return True
 
     return InvestigationLibrary(library.root, move_to_trash=move_to_trash)

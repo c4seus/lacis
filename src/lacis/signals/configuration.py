@@ -79,6 +79,7 @@ def rule_tables(
                 f"[{RULES_TABLE}.{rule_name}]."
             )
         raw_settings[rule_name] = table
+
     return raw_settings
 
 
@@ -94,6 +95,7 @@ def checked_values(rule: Rule, values: Mapping[str, object], origin: str) -> dic
                 f"Réglages possibles\u00a0: {listed(list(accepted))}."
             )
         reject_invalid(rule.name, threshold, value, origin)
+
     return dict(values)
 
 
@@ -112,6 +114,7 @@ def complete_settings(rule: Rule, values: Mapping[str, object]) -> RuleSettings:
                 f"{DEFAULT_ORIGIN} ne donne pas {key_of(rule.name, threshold.name)}."
             )
     rule_threshold_names = {threshold.name for threshold in rule.thresholds}
+
     return RuleSettings(
         enabled=cast(bool, values[ENABLED.name]),
         severity=Severity(cast(str, values[SEVERITY.name])),
@@ -133,6 +136,7 @@ def read_user_text(path: Path) -> str | None:
 
 def checked_settings(text: str, rules: Mapping[str, Rule], origin: str) -> RawSettings:
     tables = rule_tables(parsed(text, origin), rules, origin)
+
     return {name: checked_values(rules[name], values, origin) for name, values in tables.items()}
 
 
@@ -155,4 +159,5 @@ def load_configuration(
 
         for name, values in overrides.items():
             merged[name] = {**merged.get(name, {}), **values}
+
     return {rule.name: complete_settings(rule, merged.get(rule.name, {})) for rule in rules}

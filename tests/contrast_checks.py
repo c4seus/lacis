@@ -48,11 +48,13 @@ def linear_channel(channel: int) -> float:
 
     if normalised_channel <= LINEAR_CHANNEL_THRESHOLD:
         return normalised_channel / LINEAR_CHANNEL_DIVISOR
+
     return float(((normalised_channel + GAMMA_OFFSET) / (1 + GAMMA_OFFSET)) ** GAMMA_EXPONENT)
 
 
 def relative_luminance(colour: str) -> float:
     red, green, blue = (int(colour[start : start + 2], 16) for start in (1, 3, 5))
+
     return (
         RED_WEIGHT * linear_channel(red)
         + GREEN_WEIGHT * linear_channel(green)
@@ -64,6 +66,7 @@ def contrast_ratio(first_colour: str, second_colour: str) -> float:
     lighter, darker = sorted(
         (relative_luminance(first_colour), relative_luminance(second_colour)), reverse=True
     )
+
     return (lighter + LUMINANCE_FLARE) / (darker + LUMINANCE_FLARE)
 
 
@@ -138,6 +141,7 @@ HIGH_CONTRAST_REQUIREMENTS = (*interface_requirements(("border",), SURFACES),)
 def requirements_for(theme: Theme) -> tuple[ContrastRequirement, ...]:
     if theme.high_contrast:
         return (*CONTRAST_REQUIREMENTS, *HIGH_CONTRAST_REQUIREMENTS)
+
     return CONTRAST_REQUIREMENTS
 
 
@@ -153,4 +157,5 @@ def contrast_failures(theme: Theme) -> list[ContrastFailure]:
 
         if ratio < minimum_ratio:
             failures.append(ContrastFailure(theme.name, requirement, ratio, minimum_ratio))
+
     return failures

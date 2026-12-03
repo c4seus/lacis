@@ -35,6 +35,7 @@ class DescribedWidget(QAccessibleWidget):
 
         if t is QAccessible.Text.Value and isinstance(widget, Valued):
             return widget.accessible_value()
+
         return super().text(t)
 
     @override
@@ -45,6 +46,7 @@ class DescribedWidget(QAccessibleWidget):
         if isinstance(widget, Expandable):
             state.expandable = True
             state.expanded = widget.accessible_expanded()
+
         return state
 
     @override
@@ -53,6 +55,7 @@ class DescribedWidget(QAccessibleWidget):
 
         if isinstance(self.widget(), Activatable):
             return [PRESS_ACTION, *names]
+
         return names
 
     @override
@@ -61,6 +64,7 @@ class DescribedWidget(QAccessibleWidget):
 
         if actionName == PRESS_ACTION and isinstance(widget, Activatable):
             widget.activate()
+
             return
         super().doAction(actionName)
 
@@ -70,6 +74,7 @@ def described_interface(key: str, accessible_object: QObject) -> QAccessibleInte
 
     if isinstance(role, QAccessible.Role) and isinstance(accessible_object, QWidget):
         return DescribedWidget(accessible_object, role)
+
     return None
 
 

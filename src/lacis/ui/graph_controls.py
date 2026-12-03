@@ -73,6 +73,7 @@ class ZoomToolbar(QFrame):
         layout = self.layout()
         assert layout is not None
         layout.addWidget(button)
+
         return button
 
     @property

@@ -23,6 +23,7 @@ def theme_controller(qapp: QApplication, settings: QSettings) -> Iterator[ThemeC
 def create_menu(qtbot: QtBot, theme_controller: ThemeController) -> ThemeMenu:
     menu = ThemeMenu(theme_controller)
     qtbot.addWidget(menu)
+
     return menu
 
 

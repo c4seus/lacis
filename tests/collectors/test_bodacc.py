@@ -134,6 +134,7 @@ def bodacc_factory(
             ),
         )
         http_clients.append(http_client)
+
         return Bodacc(http_client, **settings)
 
     yield create
@@ -156,6 +157,7 @@ def notice_page(records: list[dict[str, Any]], total_count: int | None = None) -
         "total_count": len(records) if total_count is None else total_count,
         "results": records,
     }
+
     return json.dumps(page).encode()
 
 
@@ -230,6 +232,7 @@ def test_an_empty_page_stops_the_fetching(bodacc_factory: BodaccFactory) -> None
 
     def answer_with_an_empty_page(request: httpx.Request) -> httpx.Response:
         requests.append(request)
+
         return httpx.Response(200, content=notice_page([], total_count=5))
 
     # WHEN
@@ -446,6 +449,7 @@ def raw_notice(family: str, **details: object) -> dict[str, Any]:
             for name, value in details.items()
         }
     )
+
     return record
 
 
@@ -754,6 +758,7 @@ def transfer_with_persons(descriptif: str, persons: object) -> object:
         modificationsgenerales={"descriptif": descriptif},
         listepersonnes={"personne": persons},
     )
+
     return notice_from(record, RESPONSE).office_transfer
 
 

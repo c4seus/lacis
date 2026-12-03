@@ -47,6 +47,7 @@ def graph_store(
     )
     graph_store.save_entity(CollectedEntity(JEAN, "Jean DUPONT"), response)
     graph_store.save_entity(CollectedEntity(JEAN_PIERRE, "Jean Pierre DUPONT"), response)
+
     return graph_store
 
 

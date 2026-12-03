@@ -40,6 +40,7 @@ def domiciled(
     for position, (creation_date, activity) in enumerate(companies):
         company = builder.company(f"SOCIETE {position:02d}", creation_date, activity)
         builder.registered_office(company, address)
+
     return address
 
 

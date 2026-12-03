@@ -43,6 +43,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
         for position, day in enumerate(BURST_DATES):
             builder.mandate(jean, builder.company(f"SOCIETE {position}", day))
         builder.same_person(jean, jean_pierre)
+
     return library
 
 
@@ -273,6 +274,7 @@ def shown_page(qtbot: QtBot, settings: QSettings, icon_factory: IconFactory) -> 
     qtbot.addWidget(page)
     page.resize(1440, 760)
     page.show()
+
     return page
 
 
@@ -933,6 +935,7 @@ def select_first_company(window: MainWindow) -> str:
         if node.kind is EntityKind.COMPANY
     )
     page.show_entity(company, "")
+
     return company
 
 
@@ -1168,6 +1171,7 @@ def test_the_entities_table_keeps_the_selection_after_a_refresh(window: MainWind
 def entity_rows_of(graph_list: GraphList) -> list[QModelIndex]:
     model = graph_list.model()
     groups = [model.index(row, 0) for row in range(model.rowCount())]
+
     return [model.index(row, 0, group) for group in groups for row in range(model.rowCount(group))]
 
 
@@ -1247,6 +1251,7 @@ def first_link_of_a_company(window: MainWindow) -> tuple[str, QModelIndex]:
     company = select_first_company(window)
     entity = graph_list.currentIndex()
     graph_list.expand(entity)
+
     return company, graph_list.model().index(0, 0, entity)
 
 

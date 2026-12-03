@@ -17,6 +17,7 @@ def editor(qtbot: QtBot) -> TagEditor:
     qtbot.addWidget(editor)
     editor.show()
     editor.activateWindow()
+
     return editor
 
 

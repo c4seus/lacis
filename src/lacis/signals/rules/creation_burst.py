@@ -69,11 +69,13 @@ def densest_burst(companies: list[Entity], limits: BurstLimits) -> Burst | None:
     if best is None:
         return None
     chosen = dated[best[0] : best[1] + 1]
+
     return Burst(tuple(company for _, company in chosen), chosen[0][0], chosen[-1][0])
 
 
 def counted_companies(companies: Iterable[Entity], settings: RuleSettings) -> list[Entity]:
     excluded = frozenset(settings.texts(EXCLUDED_LEGAL_FORMS.name))
+
     return [company for company in companies if legal_form(company) not in excluded]
 
 
@@ -88,6 +90,7 @@ def department_of(postcode: object) -> str | None:
 
     if text.startswith(OVERSEAS_PREFIXES):
         return text[:3]
+
     return text[:2]
 
 
@@ -99,12 +102,14 @@ def company_department(context: InvestigationContext, company: Entity) -> str | 
 
         if department is not None:
             return department
+
     return None
 
 
 def burst_strength(burst: Burst, limits: BurstLimits) -> float:
     volume = min(1.0, burst.count / (2 * limits.minimum_companies))
     density = 1.0 - min(burst.days, limits.window_days) / (limits.window_days + 1)
+
     return volume * (VOLUME_SHARE + DENSITY_SHARE * density)
 
 
@@ -117,6 +122,7 @@ def explanation_of(burst: Burst, where: str) -> str:
         period = (
             f"en {burst.days} jours, du {french_date(burst.first)} au {french_date(burst.last)},"
         )
+
     return f"{burst.count} entreprises créées {period} {where}\u00a0: {names}."
 
 
@@ -124,6 +130,7 @@ def finding_of(
     subject: str, burst: Burst, limits: BurstLimits, where: str, configured: Severity
 ) -> Finding:
     doubled = burst.count >= 2 * limits.minimum_companies
+
     return Finding(
         subject=subject,
         strength=burst_strength(burst, limits),
@@ -166,6 +173,7 @@ class CreationBurstRule:
                 settings.whole_number(ACTIVITY_WINDOW_DAYS.name),
             )
             findings.extend(self.activity_bursts(context, settings, activity_limits))
+
         return findings
 
     def director_bursts(
@@ -179,6 +187,7 @@ class CreationBurstRule:
             if burst is not None:
                 where = f"sous la direction de {directed.director.label}"
                 findings.append(finding_of(identity, burst, limits, where, settings.severity))
+
         return findings
 
     def address_bursts(
@@ -200,6 +209,7 @@ class CreationBurstRule:
                         address.identifier, burst, limits, "à cette adresse", settings.severity
                     )
                 )
+
         return findings
 
     def activity_bursts(
@@ -225,4 +235,5 @@ class CreationBurstRule:
                         burst.companies[0].identifier, burst, limits, where, settings.severity
                     )
                 )
+
         return findings

@@ -55,6 +55,7 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
     builder.notice(
         scenario.dupont_services, NoticeFamily.REMOVAL, date(2023, 1, 20), "Radiation *d'office*"
     )
+
     return scenario
 
 
@@ -66,6 +67,7 @@ def write_vault(
 ) -> Path:
     vault = ObsidianVault(builder.connection, phoenix_report(scenario), ExportScope(shown))
     vault.write(INVESTIGATION, destination, EXPORTED_AT)
+
     return destination
 
 

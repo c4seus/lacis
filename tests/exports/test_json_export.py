@@ -56,6 +56,7 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
     HomonymDecisionStore(connection).record(
         scenario.jean, scenario.jean_pierre, HomonymDecision.SAME_PERSON
     )
+
     return scenario
 
 
@@ -65,6 +66,7 @@ def exported(
     shown: frozenset[str] | None = None,
 ) -> Any:
     export = InvestigationExport(builder.connection, phoenix_report(scenario), ExportScope(shown))
+
     return json.loads(json.dumps(export.document(INVESTIGATION, EXPORTED_AT)))
 
 
@@ -72,6 +74,7 @@ def schema_errors(document: object) -> list[str]:
     schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema, format_checker=Draft202012Validator.FORMAT_CHECKER)
+
     return [error.message for error in validator.iter_errors(document)]
 
 

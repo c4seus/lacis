@@ -47,6 +47,7 @@ def table_names(database_path: Path) -> set[str]:
 
     try:
         rows = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+
         return {name for (name,) in rows}
     finally:
         connection.close()
@@ -223,6 +224,7 @@ def test_an_investigation_already_up_to_date_is_left_untouched(tmp_path: Path) -
 
 def revision_of(connection: sqlite3.Connection) -> int:
     revision: int = connection.execute("SELECT revision FROM investigation").fetchone()[0]
+
     return revision
 
 
@@ -251,6 +253,7 @@ def revisions_after_each_change(connection: sqlite3.Connection) -> list[int]:
     revisions.append(revision_of(connection))
     HomonymDecisionStore(connection).withdraw(director, other)
     revisions.append(revision_of(connection))
+
     return revisions
 
 
@@ -280,6 +283,7 @@ def bodacc_page(new_addresses: dict[str, str]) -> bytes:
         }
         for identifier, new_address in new_addresses.items()
     ]
+
     return json.dumps({"total_count": len(records), "results": records}).encode()
 
 

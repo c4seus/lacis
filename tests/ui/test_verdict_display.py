@@ -33,6 +33,7 @@ def builder(investigation_connection: sqlite3.Connection) -> InvestigationBuilde
     builder.company("ACME PLOMBERIE", identifier=ACME)
     builder.company("DUPONT SERVICES", identifier=DUPONT)
     VerdictStore(builder.connection).save(ACME, Verdict.SUSPECT, "")
+
     return builder
 
 
@@ -68,6 +69,7 @@ def test_the_verdict_badge_sits_on_its_entity(
 def blank_image() -> QImage:
     image = QImage(400, 400, QImage.Format.Format_ARGB32)
     image.fill(Qt.GlobalColor.transparent)
+
     return image
 
 
@@ -153,6 +155,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
         VerdictStore(opened.connection).save(DUPONT, Verdict.DISMISSED, "")
         TagStore(opened.connection).add(ACME, "Client")
         TagStore(opened.connection).add(DUPONT, "Client")
+
     return library
 
 
@@ -161,6 +164,7 @@ def shown_everywhere(window: MainWindow) -> tuple[list[str], list[str], list[str
     graph = sorted(page.graph_area.filter_chip.graph_filter.shown_identifiers(page.drawing))
     queue = [row.entity.identifier for row in page.queue_column.review_list.rows]
     table = sorted(page.details_panel.entities_tab.shown_identifiers())
+
     return graph, queue, table
 
 

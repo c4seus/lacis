@@ -17,6 +17,7 @@ class PersonGroups:
             return person
         root = self.representative(parent)
         self.parents[person] = root
+
         return root
 
     def join(self, first_person: str, second_person: str) -> None:
@@ -33,10 +34,12 @@ class PersonGroups:
     def group_of(self, person: str) -> frozenset[str]:
         root = self.representative(person)
         members = {member for member in self.parents if self.representative(member) == root}
+
         return frozenset({person, root, *members})
 
     def pair_of(self, first_person: str, second_person: str) -> tuple[str, str]:
         first, second = sorted(
             (self.representative(first_person), self.representative(second_person))
         )
+
         return first, second

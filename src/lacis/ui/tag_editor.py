@@ -79,6 +79,7 @@ class TagEditor(QWidget):
         button.setToolTip(removal_name(tag))
         button.clicked.connect(lambda: self.removed.emit(self.identifier, tag.key))
         self.chips_layout.addWidget(button)
+
         return button
 
     def add(self) -> None:

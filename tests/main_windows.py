@@ -23,11 +23,13 @@ def open_main_window(
     main_window.show()
     main_window.activateWindow()
     qtbot.waitUntil(main_window.isActiveWindow)
+
     return main_window
 
 
 def clear_filter_button(window: MainWindow) -> QPushButton | None:
     content = window.investigation_page.queue_column.review_list.content
+
     return next(
         (
             button

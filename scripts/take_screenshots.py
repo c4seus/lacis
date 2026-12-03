@@ -69,6 +69,7 @@ def whole_window(window: MainWindow) -> QWidget:
 def shortcuts_dialog(window: MainWindow) -> QWidget:
     if window.shortcuts_dialog is None:
         raise LookupError("The keyboard shortcuts dialog is not open")
+
     return window.shortcuts_dialog
 
 
@@ -87,6 +88,7 @@ def skip_waiting(_duration: float) -> None:
 
 def instant_demo_environment() -> CollectionEnvironment:
     timing = CollectorTiming(rate_limiters=RateLimiters(sleep=skip_waiting), sleep=skip_waiting)
+
     return replace(demo_collection_environment(), timing=timing)
 
 
@@ -95,6 +97,7 @@ def released_version(changelog: str) -> str:
 
     if not released:
         raise ValueError("The changelog has no released version yet")
+
     return released[0]
 
 
@@ -164,6 +167,7 @@ def add_the_plumbers(window: MainWindow) -> dict[str, str]:
         settle(window)
     window.register_search.close()
     window.header_bar.search_field.clear()
+
     return {row.result.title: row.result.identifier for row in rows}
 
 
@@ -280,6 +284,7 @@ def save_image(image: QImage, path: Path, quality: int = -1) -> Path:
 
     if not writer.write(image):
         raise OSError(f"Cannot write {path}: {writer.errorString()}")
+
     return path
 
 
@@ -287,6 +292,7 @@ def cropped(image: QImage, area: QRect | None) -> QImage:
     if area is None:
         return image
     scale = image.devicePixelRatio()
+
     return image.copy(
         round(area.x() * scale),
         round(area.y() * scale),
@@ -302,6 +308,7 @@ def readme_image(image: QImage) -> QImage:
         Qt.TransformationMode.SmoothTransformation,
     )
     readme.setDevicePixelRatio(1)
+
     return readme
 
 
@@ -320,6 +327,7 @@ def capture(window: MainWindow, themes: ThemeController, scene: Scene, root: Pat
             written.append(
                 save_image(readme_image(image), root / readme_screenshot(scene.readme_name, theme))
             )
+
     return written
 
 
@@ -334,6 +342,7 @@ def take_screenshots(
     for scene in SCENES:
         scene.prepare(window)
         written.extend(capture(window, themes, scene, root))
+
     return written
 
 
@@ -389,6 +398,7 @@ def main(root: Path) -> int:
 
     if not can_write_webp():
         print("Qt cannot write WebP images here: install the image format plugins of Qt")
+
         return 1
     flash_time = application.styleHints().cursorFlashTime()
     application.styleHints().setCursorFlashTime(STEADY_CURSOR)
@@ -409,6 +419,7 @@ def main(root: Path) -> int:
             application.styleHints().setColorScheme(Qt.ColorScheme.Unknown)
             application.setStyleSheet("")
             application.styleHints().setCursorFlashTime(flash_time)
+
     return 0
 
 

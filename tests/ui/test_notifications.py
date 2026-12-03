@@ -36,6 +36,7 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> list[Announcement]:
         messages.append((widget, message, politeness))
 
     monkeypatch.setattr(announcements, "announce", record)
+
     return messages
 
 
@@ -57,6 +58,7 @@ def host(qtbot: QtBot, icon_factory: IconFactory) -> Host:
     window.activateWindow()
     qtbot.waitUntil(window.isActiveWindow)
     window.field.setFocus()
+
     return window
 
 

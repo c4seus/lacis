@@ -25,6 +25,7 @@ def client() -> Iterator[httpx.Client]:
 def search(client: httpx.Client, **parameters: str) -> list[dict[str, Any]]:
     response = client.get(COMPANY_SEARCH_URL, params={"per_page": "25", **parameters})
     results: list[dict[str, Any]] = response.json()["results"]
+
     return results
 
 
@@ -38,6 +39,7 @@ def notices_of(client: httpx.Client, siren: str) -> list[dict[str, Any]]:
         params={"where": f'registre="{siren}"', "order_by": "dateparution desc"},
     )
     records: list[dict[str, Any]] = response.json()["results"]
+
     return records
 
 

@@ -50,6 +50,7 @@ def directed(
         )
         builder.mandate(director, company, role)
         companies.append(company)
+
     return companies
 
 
@@ -265,6 +266,7 @@ def two_records_of_jean_dupont(builder: InvestigationBuilder) -> tuple[str, str]
     other = builder.company("SOCIETE D", CREATED, closing_date=TWELVE_MONTHS)
     builder.mandate(second, other)
     builder.mandate(second, builder.company("SOCIETE E", CREATED))
+
     return first, second
 
 
