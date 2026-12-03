@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -14,6 +15,7 @@ from lacis.ui.journal_table import JournalTab, LogColumn
 
 REQUESTED_AT = datetime(2026, 11, 2, 8, 9, 31, tzinfo=UTC)
 ENDPOINT = "https://recherche-entreprises.api.gouv.fr/search"
+SPOKEN = Qt.ItemDataRole.AccessibleTextRole
 ROWS = (
     LogRow(
         1,
@@ -81,76 +83,194 @@ def cell(tab: JournalTab, row: int, column: LogColumn, role: int = 0) -> object:
 
 
 def test_the_log_shows_the_most_recent_requests_first(tab: JournalTab) -> None:
-    assert [cell(tab, row, LogColumn.STATUS) for row in range(4)] == [
-        "Échec",
-        "503",
-        NO_SCORE_TEXT,
-        "200",
-    ]
+    # WHEN
+    statuses = [cell(tab, row, LogColumn.STATUS) for row in range(4)]
+    # THEN
+    assert statuses == ["Échec", "503", NO_SCORE_TEXT, "200"]
     assert cell(tab, 3, LogColumn.REQUEST) == "Recherche · 111111111"
     assert cell(tab, 2, LogColumn.ORIGIN) == "cache"
     assert cell(tab, 3, LogColumn.TIME) == REQUESTED_AT.astimezone().strftime("%H:%M:%S")
     assert tab.summary_label.text() == "4 requêtes · 1 servie par le cache · 2 échecs"
+
+
+def test_the_log_can_be_sorted_by_request(tab: JournalTab) -> None:
+    # WHEN
     tab.table.sortByColumn(LogColumn.REQUEST, Qt.SortOrder.AscendingOrder)
+    # THEN
     assert cell(tab, 0, LogColumn.REQUEST) == "BODACC · /api/records"
 
 
-def test_each_cell_is_described_for_a_screen_reader(tab: JournalTab) -> None:
-    spoken = Qt.ItemDataRole.AccessibleTextRole
-    assert tab.table.accessibleName() == "Journal de collecte"
-    assert not tab.table.tabKeyNavigation()
-    assert cell(tab, 3, LogColumn.TIME, spoken) == ROWS[0].full_time
-    assert cell(tab, 3, LogColumn.STATUS, spoken) == "200, requête réussie"
-    assert cell(tab, 0, LogColumn.STATUS, spoken) == "Échec, requête en échec"
-    assert cell(tab, 2, LogColumn.ORIGIN, spoken) == "servie par le cache"
-    assert cell(tab, 3, LogColumn.REQUEST, spoken) == "Recherche · 111111111"
-    assert cell(tab, 3, LogColumn.REQUEST, Qt.ItemDataRole.ToolTipRole) == ROWS[0].description
-    assert cell(tab, 3, LogColumn.STATUS, TONE_ROLE) == "active"
-    assert cell(tab, 1, LogColumn.STATUS, TONE_ROLE) == "high"
-    assert cell(tab, 0, LogColumn.STATUS, TONE_ROLE) == "high"
-    assert cell(tab, 2, LogColumn.STATUS, TONE_ROLE) is None
-    assert cell(tab, 2, LogColumn.ORIGIN, TONE_ROLE) == "information"
-    assert cell(tab, 3, LogColumn.ORIGIN, TONE_ROLE) == "outline"
-    assert cell(tab, 3, LogColumn.REQUEST, TONE_ROLE) is None
-    assert cell(tab, 3, LogColumn.REQUEST, IDENTIFIER_ROLE) == 7
-    assert cell(tab, 3, LogColumn.REQUEST, Qt.ItemDataRole.DecorationRole) is None
-    model = tab.model
-    assert model.data(QModelIndex()) is None
-    assert model.rowCount(model.index(0, 0)) == 0
-    assert model.columnCount(model.index(0, 0)) == 0
-    assert [model.headerData(column, Qt.Orientation.Horizontal) for column in LogColumn] == [
-        "Heure",
-        "Requête",
-        "Statut",
-        "Origine",
-    ]
-    assert model.headerData(0, Qt.Orientation.Vertical) is None
-    tab.table.grab()
+def test_the_log_is_named_for_a_screen_reader(tab: JournalTab) -> None:
+    # WHEN
+    table = tab.table
+    # THEN
+    assert table.accessibleName() == "Journal de collecte"
+    assert not table.tabKeyNavigation()
 
 
-def test_the_raw_response_of_a_request_opens_from_the_keyboard(
-    qtbot: QtBot, tab: JournalTab
+@pytest.mark.parametrize(
+    ("row", "column", "role", "expected"),
+    [
+        (3, LogColumn.TIME, SPOKEN, ROWS[0].full_time),
+        (3, LogColumn.STATUS, SPOKEN, "200, requête réussie"),
+        (0, LogColumn.STATUS, SPOKEN, "Échec, requête en échec"),
+        (2, LogColumn.ORIGIN, SPOKEN, "servie par le cache"),
+        (3, LogColumn.REQUEST, SPOKEN, "Recherche · 111111111"),
+        (3, LogColumn.REQUEST, Qt.ItemDataRole.ToolTipRole, ROWS[0].description),
+    ],
+)
+def test_each_cell_is_described_for_a_screen_reader(
+    tab: JournalTab, row: int, column: LogColumn, role: int, expected: str
 ) -> None:
-    assert not tab.raw_button.isEnabled()
-    assert tab.raw_button.toolTip() == "Cette requête n'a pas enregistré de réponse."
+    # WHEN
+    described = cell(tab, row, column, role)
+    # THEN
+    assert described == expected
+
+
+@pytest.mark.parametrize(
+    ("row", "column", "tone"),
+    [
+        (3, LogColumn.STATUS, "active"),
+        (1, LogColumn.STATUS, "high"),
+        (0, LogColumn.STATUS, "high"),
+        (2, LogColumn.STATUS, None),
+        (2, LogColumn.ORIGIN, "information"),
+        (3, LogColumn.ORIGIN, "outline"),
+        (3, LogColumn.REQUEST, None),
+    ],
+)
+def test_each_cell_carries_its_tone(
+    tab: JournalTab, row: int, column: LogColumn, tone: str | None
+) -> None:
+    # WHEN
+    carried = cell(tab, row, column, TONE_ROLE)
+    # THEN
+    assert carried == tone
+
+
+@pytest.mark.parametrize(
+    ("role", "expected"), [(IDENTIFIER_ROLE, 7), (Qt.ItemDataRole.DecorationRole, None)]
+)
+def test_a_request_cell_holds_its_response_and_no_icon(
+    tab: JournalTab, role: int, expected: int | None
+) -> None:
+    # WHEN
+    held = cell(tab, 3, LogColumn.REQUEST, role)
+    # THEN
+    assert held == expected
+
+
+def test_the_cells_have_no_children(tab: JournalTab) -> None:
+    # GIVEN
+    model = tab.model
+    # WHEN
+    parent = model.index(0, 0)
+    # THEN
+    assert model.rowCount(parent) == 0
+    assert model.columnCount(parent) == 0
+
+
+def test_an_invalid_index_has_no_data(tab: JournalTab) -> None:
+    # WHEN
+    data = tab.model.data(QModelIndex())
+    # THEN
+    assert data is None
+
+
+def test_the_columns_have_headers_and_the_rows_none(tab: JournalTab) -> None:
+    # GIVEN
+    model = tab.model
+    # WHEN
+    headers = [model.headerData(column, Qt.Orientation.Horizontal) for column in LogColumn]
+    # THEN
+    assert headers == ["Heure", "Requête", "Statut", "Origine"]
+    assert model.headerData(0, Qt.Orientation.Vertical) is None
+
+
+def test_the_log_is_painted(tab: JournalTab) -> None:
+    # WHEN
+    picture = tab.table.grab()
+    # THEN
+    assert not picture.isNull()
+
+
+def test_the_raw_response_button_waits_for_a_request_with_a_response(tab: JournalTab) -> None:
+    # WHEN
+    button = tab.raw_button
+    # THEN
+    assert not button.isEnabled()
+    assert button.toolTip() == "Cette requête n'a pas enregistré de réponse."
+
+
+@pytest.mark.parametrize(
+    "open_raw_response",
+    [
+        lambda tab: tab.raw_button.click(),
+        lambda tab: tab.open_current(),
+        lambda tab: tab.table.activated.emit(tab.proxy.index(0, 0)),
+    ],
+    ids=["button", "current", "activation"],
+)
+def test_a_request_without_response_opens_nothing(
+    tab: JournalTab, open_raw_response: Callable[[JournalTab], object]
+) -> None:
+    # GIVEN
+    requested: list[int] = []
+    tab.raw_requested.connect(requested.append)
     tab.table.selectRow(0)
+    # WHEN
+    open_raw_response(tab)
+    # THEN
+    assert requested == []
     assert not tab.raw_button.isEnabled()
-    tab.raw_button.click()
-    tab.open_current()
-    with qtbot.assertNotEmitted(tab.raw_requested):
-        tab.table.activated.emit(tab.proxy.index(0, 0))
+
+
+def test_a_request_with_a_response_enables_the_button(tab: JournalTab) -> None:
+    # WHEN
     tab.table.selectRow(3)
+    # THEN
     assert tab.raw_button.isEnabled()
     assert tab.raw_button.toolTip() == ""
-    with qtbot.waitSignal(tab.raw_requested) as requested:
-        tab.raw_button.click()
-    assert requested.args == [7]
-    with qtbot.waitSignal(tab.raw_requested) as requested:
-        tab.table.activated.emit(tab.proxy.index(3, 0))
-    assert requested.args == [7]
+
+
+@pytest.mark.parametrize(
+    "open_raw_response",
+    [
+        lambda tab: tab.raw_button.click(),
+        lambda tab: tab.table.activated.emit(tab.proxy.index(3, 0)),
+    ],
+    ids=["button", "activation"],
+)
+def test_the_raw_response_of_a_request_is_asked_for(
+    tab: JournalTab, open_raw_response: Callable[[JournalTab], object]
+) -> None:
+    # GIVEN
+    requested: list[int] = []
+    tab.raw_requested.connect(requested.append)
+    tab.table.selectRow(3)
+    # WHEN
+    open_raw_response(tab)
+    # THEN
+    assert requested == [7]
+
+
+def test_the_keyboard_moves_to_the_previous_request(tab: JournalTab) -> None:
+    # GIVEN
+    tab.table.selectRow(3)
     tab.table.setFocus()
+    # WHEN
     QTest.keyClick(tab.table, Qt.Key.Key_Up)
+    # THEN
+    assert tab.table.currentIndex().row() == 2
     assert tab.current_response() == 7
+
+
+def test_an_empty_log_says_so_and_opens_nothing(tab: JournalTab) -> None:
+    # GIVEN
+    tab.table.selectRow(3)
+    # WHEN
     tab.show_rows(())
+    # THEN
     assert tab.summary_label.text() == "Aucune requête pour l'instant"
     assert not tab.raw_button.isEnabled()
