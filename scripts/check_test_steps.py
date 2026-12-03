@@ -6,7 +6,6 @@ from collections.abc import Iterator
 from pathlib import Path
 
 TESTS_DIRECTORY = "tests"
-CHECKED_FOLDERS = ("collectors", "design", "exports", "graph", "identity", "signals", "storage")
 STEPS = ("# GIVEN", "# WHEN", "# THEN")
 REQUIRED_STEPS = ("# WHEN", "# THEN")
 
@@ -72,10 +71,7 @@ def findings_in(source: str) -> Iterator[tuple[int, str, str]]:
 
 
 def checked_files(root: Path) -> Iterator[Path]:
-    tests = root / TESTS_DIRECTORY
-    yield from sorted(tests.glob("test_*.py"))
-    for folder in CHECKED_FOLDERS:
-        yield from sorted((tests / folder).rglob("test_*.py"))
+    yield from sorted((root / TESTS_DIRECTORY).rglob("test_*.py"))
 
 
 def main(root: Path) -> int:

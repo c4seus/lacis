@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from check_test_steps import CHECKED_FOLDERS, findings_in, main
+from check_test_steps import findings_in, main
 
 GIVEN = "    # GIVEN\n"
 WHEN = "    # WHEN\n"
@@ -114,11 +114,11 @@ def test_helpers_of_the_tests_are_not_checked() -> None:
     assert problems == []
 
 
-def test_main_checks_the_listed_folders_and_fails_on_a_problem(
+def test_main_checks_every_folder_of_the_tests_and_fails_on_a_problem(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     # GIVEN
-    folder = tmp_path / "tests" / CHECKED_FOLDERS[0] / "deeper"
+    folder = tmp_path / "tests" / "ui" / "deeper"
     folder.mkdir(parents=True)
     (folder / "test_module.py").write_text(written_test("    assert True\n"), encoding="utf-8")
     # WHEN
@@ -126,7 +126,7 @@ def test_main_checks_the_listed_folders_and_fails_on_a_problem(
     # THEN
     printed = capsys.readouterr().out.splitlines()
     assert status == 1
-    path = Path("tests", CHECKED_FOLDERS[0], "deeper", "test_module.py")
+    path = Path("tests", "ui", "deeper", "test_module.py")
     assert printed[0] == f"{path}:1: test_something: # WHEN is missing"
     assert printed[-1].startswith("2 problem(s) in the steps of the tests.")
 
@@ -149,7 +149,7 @@ def test_main_checks_the_tests_at_the_top_of_the_tests_folder(
 
 def test_main_passes_on_well_written_tests(tmp_path: Path) -> None:
     # GIVEN
-    folder = tmp_path / "tests" / CHECKED_FOLDERS[0]
+    folder = tmp_path / "tests" / "ui"
     folder.mkdir(parents=True)
     source = written_test(WHEN, "    total = 1\n", THEN, "    assert total\n")
     (folder / "test_module.py").write_text(source, encoding="utf-8")
@@ -159,11 +159,11 @@ def test_main_passes_on_well_written_tests(tmp_path: Path) -> None:
     assert status == 0
 
 
-def test_main_leaves_the_other_folders_alone(tmp_path: Path) -> None:
+def test_main_leaves_the_helpers_of_the_tests_alone(tmp_path: Path) -> None:
     # GIVEN
-    folder = tmp_path / "tests" / "unchecked"
+    folder = tmp_path / "tests" / "ui"
     folder.mkdir(parents=True)
-    (folder / "test_module.py").write_text(written_test("    assert True\n"), encoding="utf-8")
+    (folder / "helpers.py").write_text(written_test("    assert True\n"), encoding="utf-8")
     # WHEN
     status = main(tmp_path)
     # THEN
