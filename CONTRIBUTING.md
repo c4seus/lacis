@@ -38,7 +38,7 @@ cd lacis
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-ruff check . ; ruff format --check . ; vulture src ; pylint --disable=all --enable=duplicate-code --score=n src ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; python scripts/check_test_steps.py ; mypy ; pytest --numprocesses auto --cov
+ruff check . ; ruff format --check . ; vulture src ; pylint --disable=all --enable=duplicate-code --score=n src ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; python scripts/check_blank_lines.py ; python scripts/check_test_steps.py ; mypy ; pytest --numprocesses auto --cov
 ```
 
 The PDF report needs Pango, which Windows does not provide. Install [MSYS2](https://www.msys2.org/), then run `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-ntldd` in its shell: WeasyPrint finds Pango in `C:\msys64\ucrt64\bin`. Without it, the PDF tests are skipped and the installer cannot be built.
@@ -60,7 +60,7 @@ The demonstration serves the fictional companies of the « faux plombiers » sce
 | Target | What it does |
 |---|---|
 | `make install` | Installs Lacis in editable mode with the development tools |
-| `make lint` | Runs ruff, the format check, the dead and duplicated code checks, and the checks of comments, French typography and test steps |
+| `make lint` | Runs ruff, the format check, the dead and duplicated code checks, and the checks of comments, French typography, blank lines and test steps |
 | `make format` | Fixes lint issues and formats the code |
 | `make types` | Runs mypy in strict mode |
 | `make test` | Runs the tests on the offscreen Qt platform |
@@ -185,6 +185,24 @@ PEP 8 recommends 79 characters, and allows up to 99 when a team agrees on it. La
 Lacis code carries no comments and no docstrings. If a piece of code needs an explanation, rename it or extract it until it explains itself: a well-named function replaces a comment, and a well-named constant replaces a magic number.
 
 The only accepted comments are tool directives: `# type: ignore[...]`, `# noqa: ...` and `# pragma: no cover`, each with the narrowest scope possible, and the three steps of a test, `# GIVEN`, `# WHEN` and `# THEN` (see [Tests](#tests)). The `Lint` job of the CI runs `scripts/check_no_comments.py` and fails on any other comment.
+
+### Blank lines
+
+A blank line goes before every `for`, `while`, `if`, `with`, `try` and `match` that follows another statement in the same block, at every level, so that each block stands apart from the statements that prepare it:
+
+```python
+def total_of(amounts: list[int | None]) -> int:
+    total = 0
+
+    for amount in amounts:
+        counted = amount or 0
+
+        if counted > 0:
+            total += counted
+    return total
+```
+
+A block that opens its parent block needs no blank line, and neither does a statement that follows a block. ruff keeps these blank lines but does not add them: the `Lint` job of the CI runs `scripts/check_blank_lines.py`, which reads `src`, `scripts` and `tests`, and `python scripts/check_blank_lines.py --fix` puts the missing blank lines itself.
 
 ### French typography
 
