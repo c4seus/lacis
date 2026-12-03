@@ -40,6 +40,8 @@ jobs:
         run: python scripts/check_no_comments.py
       - name: French typography
         run: python scripts/check_french_typography.py
+      - name: Blank lines
+        run: python scripts/check_blank_lines.py
       - name: Test steps
         run: python scripts/check_test_steps.py
 
