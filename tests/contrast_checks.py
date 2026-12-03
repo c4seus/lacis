@@ -101,7 +101,6 @@ STATUS_COLOURS = (
     "information",
     "success",
     "closed",
-    "demonstration",
 )
 ENTITY_KIND_COLOURS = (
     "company",

@@ -3,17 +3,25 @@ from dataclasses import fields
 
 import pytest
 
+from lacis.design import tokens
 from lacis.design.tokens import (
     DARK_THEME,
     LIGHT_THEME,
-    THEMES,
     Colours,
     FontSizes,
     Spacing,
     Theme,
 )
+from themes import THEMES
 
 HEXADECIMAL_COLOUR = re.compile(r"#[0-9a-f]{6}")
+
+
+def test_the_tests_check_every_theme() -> None:
+    # WHEN
+    defined = [value for value in vars(tokens).values() if isinstance(value, Theme)]
+    # THEN
+    assert sorted(theme.name for theme in defined) == sorted(theme.name for theme in THEMES)
 
 
 @pytest.mark.parametrize("theme", THEMES, ids=lambda theme: theme.name)

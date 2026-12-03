@@ -20,10 +20,10 @@ from lacis.design.tokens import (
     HIGH_CONTRAST_DARK_THEME,
     HIGH_CONTRAST_LIGHT_THEME,
     LIGHT_THEME,
-    THEMES,
     Colours,
     Theme,
 )
+from themes import THEMES
 
 HIGH_CONTRAST_THEMES = (HIGH_CONTRAST_LIGHT_THEME, HIGH_CONTRAST_DARK_THEME)
 

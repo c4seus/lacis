@@ -8,7 +8,8 @@ from PySide6.QtWidgets import QLabel, QLineEdit, QPushButton, QWidget
 from pytestqt.qtbot import QtBot
 
 from lacis.design.style_sheet import build_style_sheet, font_family_list
-from lacis.design.tokens import LIGHT_THEME, THEMES, Theme
+from lacis.design.tokens import LIGHT_THEME, Theme
+from themes import THEMES
 
 HEXADECIMAL_COLOUR = re.compile(r"#[0-9a-fA-F]{6}\b")
 
