@@ -103,9 +103,11 @@ class SearchedName:
 
     def bears(self, director: NaturalPersonDirector) -> bool:
         last_name = shown(director.last_name)
+
         if last_name is None or person_name_key(last_name) != person_name_key(self.last_name):
             return False
         first_name_words = set(person_name_key(shown(director.first_names) or "").split())
+
         if not set(person_name_key(self.first_names).split()) <= first_name_words:
             return False
         birth_month = shown(director.birth_month)
@@ -148,6 +150,7 @@ COMPLETE_SEARCH_ATTRIBUTES: Attributes = {
 def truncated_search_of(entity: Entity | CollectedEntity) -> TruncatedSearch | None:
     read = entity.attributes.get(RESULTS_READ_ATTRIBUTE)
     found = entity.attributes.get(RESULTS_FOUND_ATTRIBUTE)
+
     if isinstance(read, int) and isinstance(found, int):
         return TruncatedSearch(entity.label, read, found)
     return None
@@ -192,6 +195,7 @@ class ExpansionReport:
         if not self.truncated_searches:
             return ""
         first = self.truncated_searches[0]
+
         if len(self.truncated_searches) == 1:
             return f"{first.reason} pour {first.label}, qui reste parmi les pistes."
         return (
@@ -220,10 +224,13 @@ def registered_at(company: Company, address: str) -> GraphFragment:
         if establishment is not None
     }
     fragments = [GraphFragment((company_entity(company),))]
+
     for establishment in establishments.values():
         fragment = establishment_fragment(company_entity_identifier, establishment)
+
         if any(entity.identifier == address for entity in fragment.entities):
             fragments.append(fragment)
+
             if establishment.is_head_office:
                 office_link = registered_office_link(company_entity_identifier, address)
                 fragments.append(GraphFragment(links=(office_link,)))
@@ -256,6 +263,7 @@ class GraphExpander:
     def expand_company(self, siren: str, *, refresh: bool = False) -> GraphChanges:
         digits = siren_of(siren)
         sourced_company = self.company_register.sourced_company(digits, refresh=refresh)
+
         if sourced_company is None:
             raise ExpansionError(unknown_company_message(digits))
         fragment = company_fragment(sourced_company.company)
@@ -270,6 +278,7 @@ class GraphExpander:
 
     def save_notices(self, company_notices: CompanyNotices) -> GraphChanges:
         new_notices = []
+
         for notice in company_notices.notices:
             if self.notice_store.notice(notice.identifier) is None:
                 new_notices.append(notice.identifier)
@@ -283,6 +292,7 @@ class GraphExpander:
                 replace(collected_notice, companies=known_companies), notice.response
             )
         withdrawn_notices: list[str] = []
+
         if company_notices.is_complete:
             withdrawn_notices = [
                 withdrawn.identifier
@@ -313,6 +323,7 @@ class GraphExpander:
         truncated = truncated_search_in(entity, search_pages)
         attributes = COMPLETE_SEARCH_ATTRIBUTES if truncated is None else truncated.attributes
         self.mark_expanded(entity, search_pages[-1].response, attributes)
+
         if truncated is not None:
             self.truncated_searches.append(truncated)
         return truncated
@@ -327,6 +338,7 @@ class GraphExpander:
 
     def entity_to_expand(self, identifier: str, kind: EntityKind) -> CollectedEntity:
         entity = self.graph_store.entity(identifier)
+
         if entity is None or entity.kind is not kind:
             raise ExpansionError(UNKNOWN_ENTITY_MESSAGE)
         return CollectedEntity(entity.identifier, entity.label, entity.attributes)
@@ -337,9 +349,11 @@ class GraphExpander:
         changes = []
         found: dict[str, tuple[CollectedEntity, ResponseSummary]] = {}
         search_pages = self.director_pages(searched_name, refresh)
+
         for search_page in search_pages:
             for company in search_page.companies:
                 fragment = searched_name.mandates_in(company)
+
                 if fragment.links:
                     changes.append(self.save_fragment(fragment, search_page.response))
                     found.update(
@@ -352,6 +366,7 @@ class GraphExpander:
             for namesake, found_entity in found.items()
             if self.graph_store.entity(namesake) is not None
         }
+
         if self.mark_searched(person, search_pages) is None:
             for entity, response in found.values():
                 self.mark_expanded(entity, response, COMPLETE_SEARCH_ATTRIBUTES)
@@ -375,6 +390,7 @@ class GraphExpander:
         self, search_page: Callable[[int], CompanySearchPage]
     ) -> list[CompanySearchPage]:
         search_pages = [search_page(1)]
+
         while search_pages[-1].has_next_page and len(search_pages) < MAXIMUM_SEARCH_PAGES:
             search_pages.append(search_page(search_pages[-1].page + 1))
         return search_pages
@@ -386,9 +402,11 @@ class GraphExpander:
             lambda page: self.company_register.search(text, page, refresh=refresh)
         )
         changes = []
+
         for search_page in search_pages:
             for company in search_page.companies:
                 fragment = registered_at(company, identifier)
+
                 if fragment.links:
                     changes.append(self.save_fragment(fragment, search_page.response))
         self.mark_searched(address, search_pages)
@@ -412,23 +430,30 @@ class GraphExpander:
 
     def save_fragment(self, fragment: GraphFragment, response: ResponseSummary) -> GraphChanges:
         new_entities: list[str] = []
+
         for entity in fragment.entities:
             is_new = self.graph_store.entity(entity.identifier) is None
+
             if is_new and not self.may_add_entity():
                 continue
             self.graph_store.save_entity(entity, response)
+
             if is_new:
                 new_entities.append(entity.identifier)
+
         if new_entities:
             self.entities_found(len(new_entities))
         new_links: list[str] = []
+
         for link in fragment.links:
             endpoints = (
                 self.graph_store.entity(link.source),
                 self.graph_store.entity(link.target),
             )
+
             if None in endpoints:
                 continue
+
             if self.graph_store.link(link.identifier) is None:
                 new_links.append(link.identifier)
             self.graph_store.save_link(link, response)
@@ -446,6 +471,7 @@ class GraphExpander:
     def may_add_entity(self) -> bool:
         if self.remaining_new_entities is None:
             return True
+
         if self.remaining_new_entities == 0:
             self.cap_reached = True
             return False
@@ -473,6 +499,7 @@ class GraphExpander:
         self.truncated_searches = []
         failures: list[str] = []
         cancelled = False
+
         try:
             self.expand_by_level(identifier, depth, refresh, failures)
         except CollectionCancelledError:
@@ -504,12 +531,15 @@ class GraphExpander:
     ) -> None:
         frontier = [identifier]
         visited: set[str] = set()
+
         for level in range(depth):
             visited.update(frontier)
             next_frontier: list[str] = []
+
             for current in frontier:
                 if self.cap_reached:
                     return
+
                 try:
                     self.expand_one(current, refresh=refresh)
                 except (ExpansionError, CollectionError) as failure:
@@ -517,6 +547,7 @@ class GraphExpander:
                         raise
                     failures.append(f"{self.label_of(current)}\u00a0: {failure}")
                     continue
+
                 for reached in (current, *self.namesakes.pop(current, ())):
                     next_frontier.extend(self.unexpanded_neighbours(reached, visited))
             frontier = list(dict.fromkeys(next_frontier))
@@ -528,24 +559,31 @@ class GraphExpander:
 
     def expand_one(self, identifier: str, *, refresh: bool) -> GraphChanges:
         kind = kind_of(identifier)
+
         if kind is EntityKind.COMPANY:
             self.entity_to_expand(identifier, EntityKind.COMPANY)
             return self.expand_company(identifier.split(":", 1)[1], refresh=refresh)
+
         if kind is EntityKind.PERSON:
             return self.expand_person(identifier, refresh=refresh)
+
         if kind is EntityKind.ADDRESS:
             return self.expand_address(identifier, refresh=refresh)
+
         if kind is EntityKind.ESTABLISHMENT:
             return self.expand_establishment(identifier, refresh=refresh)
         raise ExpansionError(UNKNOWN_ENTITY_MESSAGE)
 
     def unexpanded_neighbours(self, identifier: str, visited: set[str]) -> list[str]:
         neighbours = []
+
         for link in self.graph_store.links_of(identifier):
             neighbour = link.target if link.source == identifier else link.source
+
             if neighbour in visited or kind_of(neighbour) not in PIVOT_KINDS:
                 continue
             entity = self.graph_store.entity(neighbour)
+
             if entity is not None and EXPANDED_AT_ATTRIBUTE not in entity.attributes:
                 neighbours.append(neighbour)
         return neighbours

@@ -193,17 +193,20 @@ class GraphArea(QFrame):
 
     def show_list(self, shown: bool) -> None:
         self.list_chip.setChecked(shown)
+
         if shown == self.is_list_shown():
             return
         had_focus = self.shown_view().hasFocus()
         self.views.setCurrentWidget(self.list_page if shown else self.graph_view)
         self.show_controls()
+
         if had_focus:
             self.shown_view().setFocus()
         self.list_toggled.emit(shown)
 
     def reveal(self, identifier: str) -> bool:
         node = self.graph_view.drawing.node(identifier)
+
         if node is not None and not self.filter_chip.graph_filter.shows(node):
             self.filter_chip.show_everything()
         return self.graph_view.select(identifier)
@@ -257,6 +260,7 @@ class GraphArea(QFrame):
         self.progress_panel.move(
             self.width() - self.progress_panel.width() - OVERLAY_MARGIN, OVERLAY_MARGIN
         )
+
         for overlay in self.overlays():
             overlay.raise_()
 
@@ -283,6 +287,7 @@ class DetailsPanel(QFrame):
         self.entity_sheet = EntitySheet(icon_factory, self.tabs)
         self.tabs.addTab(self.entity_sheet, SHEET_TAB_TITLE)
         self.placeholders: list[QLabel] = []
+
         for title, empty_text in DETAILS_TABS:
             page = QWidget(self.tabs)
             page_layout = QVBoxLayout(page)

@@ -17,6 +17,7 @@ def staged_files(root: Path) -> dict[Path, Path]:
         METAINFO: SHARE_DIRECTORY / "metainfo" / METAINFO.name,
         MANUAL_PAGE: SHARE_DIRECTORY / "man" / "man1" / MANUAL_PAGE.name,
     }
+
     for icon in sorted((root / HICOLOR_DIRECTORY).rglob(f"{APPLICATION_ID}.*")):
         source = icon.relative_to(root)
         files[source] = SHARE_DIRECTORY / "icons" / source.relative_to(HICOLOR_DIRECTORY.parent)
@@ -25,6 +26,7 @@ def staged_files(root: Path) -> dict[Path, Path]:
 
 def stage(root: Path, destination: Path) -> list[Path]:
     staged = []
+
     for source, target in staged_files(root).items():
         (destination / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(root / source, destination / target)
@@ -36,6 +38,7 @@ def main(root: Path, arguments: list[str]) -> int:
     if len(arguments) != 1:
         print(USAGE)
         return 2
+
     for target in stage(root, Path(arguments[0])):
         print(target.as_posix())
     return 0

@@ -93,5 +93,6 @@ def read_overview(
     except SignalConfigurationError as refused:
         engine = None
         problem = str(refused)
+
     with library.open(name) as opened:
         return overview_of(opened.connection, engine, problem)

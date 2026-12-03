@@ -119,6 +119,7 @@ class ReportContent:
     def collection_dates(self) -> tuple[datetime, datetime] | None:
         firsts = [use.first_collected_at for use in self.sources if use.first_collected_at]
         lasts = [use.last_collected_at for use in self.sources if use.last_collected_at]
+
         if not firsts or not lasts:
             return None
         return min(firsts), max(lasts)
@@ -194,9 +195,11 @@ class ReportBuilder:
         entries = CollectionLog(self.connection).entries()
         summaries = ResponseStore(self.connection).summaries()
         uses = []
+
         for source in ResponseSource:
             requests = [entry.request for entry in entries if entry.request.source is source]
             collected = [summary.collected_at for summary in summaries if summary.source is source]
+
             if not requests and not collected:
                 continue
             failures = sum(request.status is RequestStatus.FAILED for request in requests)

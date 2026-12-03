@@ -118,6 +118,7 @@ class AboutDialog(QDialog):
         layout.addWidget(self.source_code_label)
         layout.addSpacing(8)
         layout.addWidget(self.bundled_assets_heading)
+
         for asset_label in self.bundled_asset_labels:
             layout.addWidget(asset_label)
         layout.addSpacing(8)

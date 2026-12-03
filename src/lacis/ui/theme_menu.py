@@ -19,6 +19,7 @@ class ThemeMenu(QMenu):
         self.preference_actions: dict[ThemePreference, QAction] = {}
         action_group = QActionGroup(self)
         action_group.setExclusive(True)
+
         for preference, label in THEME_MENU_ENTRIES.items():
             action = QAction(label, self)
             action.setCheckable(True)

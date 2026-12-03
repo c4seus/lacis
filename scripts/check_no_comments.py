@@ -23,14 +23,18 @@ def test_function_lines(source: str) -> set[int]:
 
 def comment_lines(source: str, steps_allowed: bool = False) -> Iterator[tuple[int, str]]:
     step_lines = test_function_lines(source) if steps_allowed else set()
+
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type != tokenize.COMMENT:
             continue
+
         if token.start[0] == 1 and token.string.startswith("#!"):
             continue
+
         if token.string.startswith(ALLOWED_DIRECTIVES):
             continue
         alone = not token.line[: token.start[1]].strip()
+
         if token.string in TEST_STEPS and alone and token.start[0] in step_lines:
             continue
         yield token.start[0], token.string
@@ -53,8 +57,10 @@ def main(root: Path) -> int:
             path.read_text(encoding="utf-8"), is_test_file(root, path)
         )
     ]
+
     for finding in findings:
         print(finding)
+
     if findings:
         print(
             f"{len(findings)} comment(s) found. Lacis code carries no comments: "

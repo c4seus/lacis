@@ -122,6 +122,7 @@ class GraphDrawing:
 
     def require_node(self, identifier: str) -> GraphNode:
         node = self.node(identifier)
+
         if node is None:
             raise KeyError(identifier)
         return node
@@ -131,9 +132,11 @@ def node_label(entity: Entity) -> str:
     if entity.kind is EntityKind.PERSON:
         birth_month = entity.attributes.get("birth_month")
         return f"{entity.label}\n{birth_month}" if birth_month else entity.label
+
     if entity.kind is EntityKind.ADDRESS:
         postcode = entity.attributes.get("postcode")
         separator = f" {postcode} "
+
         if postcode and separator in entity.label:
             street, _, city = entity.label.partition(separator)
             return f"{street}\n{postcode} {city}"
@@ -143,6 +146,7 @@ def node_label(entity: Entity) -> str:
 def is_closed(entity: Entity) -> bool:
     if entity.kind is EntityKind.COMPANY:
         return entity.attributes.get("is_active") is False
+
     if entity.kind is EntityKind.ESTABLISHMENT:
         return bool(entity.attributes.get("closing_date"))
     return False
@@ -151,6 +155,7 @@ def is_closed(entity: Entity) -> bool:
 def edge_kind(link: Link) -> EdgeKind:
     if link.kind is LinkKind.MANDATE:
         return EdgeKind.DIRECTS
+
     if link.kind is LinkKind.SAME_PERSON:
         return EdgeKind.IDENTITY
     return EdgeKind.STRUCTURE
@@ -159,6 +164,7 @@ def edge_kind(link: Link) -> EdgeKind:
 def edge_label(link: Link) -> str:
     if link.kind is LinkKind.MANDATE:
         return link.role
+
     if link.kind is LinkKind.SAME_PERSON:
         return IDENTITY_LABEL
     return ""
@@ -186,9 +192,11 @@ def graph_edges(links: list[Link]) -> list[GraphEdge]:
 
 def flagged_entities(report: SignalReport | None) -> dict[str, Severity]:
     severities: dict[str, Severity] = {}
+
     for signal in report.signals if report is not None else ():
         for identifier in (signal.subject, *signal.justifying_entities):
             known = severities.get(identifier)
+
             if known is None or signal.severity.rank > known.rank:
                 severities[identifier] = signal.severity
     return severities
@@ -274,6 +282,7 @@ def lay_out_investigation(
     known = stored_points(connection)
     connection.rollback()
     newcomers = {entity.identifier for entity in structure.entities} - set(known)
+
     if not newcomers:
         return 0
     positions = lay_out(structure.layout_request(known), pause)

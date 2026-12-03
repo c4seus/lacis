@@ -45,6 +45,7 @@ class VerdictStore:
             "SELECT verdict, reason, decided_at FROM entity_verdict WHERE entity_identifier = ?",
             (identifier,),
         ).fetchone()
+
         if row is None:
             return None
         verdict, reason, decided_at = row

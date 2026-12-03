@@ -178,6 +178,7 @@ class InvestigationCard(QFrame):
     @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         pressed, self.pressed = self.pressed, False
+
         if (
             pressed
             and event.button() is Qt.MouseButton.LeftButton
@@ -295,6 +296,7 @@ class HomeScreen(QScrollArea):
             card.hide()
             card.deleteLater()
         self.cards = []
+
         for position, summary in enumerate(self.library.summaries()):
             card = InvestigationCard(summary, self.icon_factory)
             card.open_requested.connect(self.investigation_opened)
@@ -303,9 +305,11 @@ class HomeScreen(QScrollArea):
             card.focused.connect(self.ensureWidgetVisible)
             row, column = divmod(position, CARD_COLUMNS)
             self.card_grid.addWidget(card, row, column)
+
             if self.isVisible():
                 card.show()
             self.cards.append(card)
+
         for column in range(CARD_COLUMNS):
             self.card_grid.setColumnStretch(column, 1)
         self.update_empty_state()
@@ -364,6 +368,7 @@ class HomeScreen(QScrollArea):
     def delete_investigation(self, name: str) -> None:
         if not self.confirm_deletion(name):
             return
+
         try:
             self.library.delete(name)
         except InvestigationError as problem:

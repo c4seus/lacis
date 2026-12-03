@@ -18,6 +18,7 @@ class InvestigationContext:
         self.entities = {entity.identifier: entity for entity in self.graph_store.entities()}
         self.links = self.graph_store.links()
         self.links_by_entity: dict[str, list[Link]] = {}
+
         for link in self.links:
             self.links_by_entity.setdefault(link.source, []).append(link)
             self.links_by_entity.setdefault(link.target, []).append(link)
@@ -42,8 +43,10 @@ class InvestigationContext:
         entity_kind: EntityKind | None = None,
     ) -> list[Entity]:
         found: dict[str, Entity] = {}
+
         for link in self.links_of(identifier, link_kind):
             other = self.entities.get(link.target if link.source == identifier else link.source)
+
             if other is not None and (entity_kind is None or other.kind is entity_kind):
                 found[other.identifier] = other
         return list(found.values())

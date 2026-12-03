@@ -111,10 +111,13 @@ def create_settings() -> QSettings:
 def main(command_line: Sequence[str] | None = None) -> int:
     arguments = list(sys.argv if command_line is None else command_line)
     options = parse_arguments(arguments[1:])
+
     if options.check_pdf is not None:
         return check_pdf(options.check_pdf)
+
     with ExitStack() as demo_resources:
         collection_environment = REAL_COLLECTION_ENVIRONMENT
+
         if options.demo:
             demo_directory = demo_resources.enter_context(
                 tempfile.TemporaryDirectory(
@@ -132,6 +135,7 @@ def run(arguments: Sequence[str], collection_environment: CollectionEnvironment)
     forward_qt_messages_to_the_log()
     logger = logging.getLogger(LOGGER_NAME)
     logger.info("Lacis %s started on %s, log file %s", __version__, platform.platform(), log_file)
+
     if collection_environment.demo:
         logger.info("Demonstration mode on the fake API, data directory %s", data_directory())
     settings = create_settings()

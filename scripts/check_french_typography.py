@@ -23,6 +23,7 @@ def is_raw(token: tokenize.TokenInfo) -> bool:
 
 def line_offsets(source: str) -> list[int]:
     offsets = [0]
+
     for line in source.splitlines(keepends=True):
         offsets.append(offsets[-1] + len(line))
     return offsets
@@ -31,6 +32,7 @@ def line_offsets(source: str) -> list[int]:
 def text_spans(source: str) -> Iterator[tuple[int, int]]:
     offsets = line_offsets(source)
     kinds = {tokenize.STRING, tokenize.FSTRING_MIDDLE}
+
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
         if token.type in kinds and not is_raw(token):
             start = offsets[token.start[0] - 1] + token.start[1]
@@ -58,6 +60,7 @@ def findings_in(source: str) -> Iterator[tuple[int, str]]:
     offsets = line_offsets(source)
     lines = source.splitlines()
     numbers = sorted({bisect_right(offsets, position) for position in positions_in(source)})
+
     for number in numbers:
         yield number, lines[number - 1].strip()
 
@@ -65,6 +68,7 @@ def findings_in(source: str) -> Iterator[tuple[int, str]]:
 def corrected(source: str) -> str:
     positions = positions_in(source)
     text = source
+
     for position in sorted(positions, reverse=True):
         text = text[:position] + NO_BREAK_ESCAPE + text[position + 1 :]
     return text
@@ -87,8 +91,10 @@ def main(root: Path, arguments: list[str]) -> int:
         for path in checked_files(root)
         for line, text in findings_in(path.read_text(encoding="utf-8"))
     ]
+
     for finding in findings:
         print(finding)
+
     if findings:
         print(
             f"{len(findings)} text(s) with a normal space around French punctuation. Put a "

@@ -86,9 +86,11 @@ def distribution_directory(root: Path) -> Path:
 def inno_setup_compiler(environment: Mapping[str, str]) -> Path | None:
     for variable, subdirectory in INSTALLATION_ROOTS:
         base = environment.get(variable)
+
         if not base:
             continue
         candidate = Path(base) / subdirectory / INNO_SETUP_DIRECTORY / INNO_SETUP_COMPILER
+
         if candidate.is_file():
             return candidate
     return None
@@ -158,11 +160,14 @@ def pango_is_installed(prefix: Path) -> bool:
 def dependencies_in(walker_output: str, library_directory: Path) -> list[str]:
     folder = PureWindowsPath(library_directory)
     names = set()
+
     for line in walker_output.splitlines():
         found = DEPENDENCY_LINE.match(line)
+
         if found is None:
             continue
         path = PureWindowsPath(found["path"])
+
         if str(path.parent).casefold() == str(folder).casefold():
             names.add(path.name)
     return sorted(names, key=str.casefold)
@@ -170,8 +175,10 @@ def dependencies_in(walker_output: str, library_directory: Path) -> list[str]:
 
 def owners_in(package_manager_output: str) -> dict[str, tuple[str, list[str]]]:
     owners: dict[str, tuple[str, list[str]]] = {}
+
     for line in package_manager_output.splitlines():
         found = OWNER_LINE.match(line.strip())
+
         if found is None:
             continue
         _version, libraries = owners.setdefault(found["package"], (found["version"], []))
@@ -181,6 +188,7 @@ def owners_in(package_manager_output: str) -> dict[str, tuple[str, list[str]]]:
 
 def license_index(owners: Mapping[str, tuple[str, Iterable[str]]]) -> str:
     lines = [LICENSE_INDEX_HEADER, ""]
+
     for package, (version, libraries) in sorted(owners.items()):
         lines.append(f"{package} {version}: {', '.join(sorted(libraries))}")
     return "\n".join(lines) + "\n"
@@ -193,6 +201,7 @@ def bundle_pango(distribution: Path, prefix: Path, read_output: OutputReader) ->
     libraries = sorted(
         {*WEASYPRINT_LIBRARIES, *dependencies_in(walked, library_directory)}, key=str.casefold
     )
+
     for name in libraries:
         shutil.copy2(library_directory / name, distribution / name)
     unix_paths = [f"/{prefix.name}/bin/{name}" for name in libraries]
@@ -200,8 +209,10 @@ def bundle_pango(distribution: Path, prefix: Path, read_output: OutputReader) ->
     owners = owners_in(owned)
     licenses = distribution / LICENSE_DIRECTORY
     licenses.mkdir(exist_ok=True)
+
     for package in owners:
         package_licenses = prefix / "share" / "licenses" / PACKAGE_PREFIX.sub("", package)
+
         if package_licenses.is_dir():
             shutil.copytree(package_licenses, licenses / package, dirs_exist_ok=True)
     (licenses / LICENSE_INDEX).write_text(license_index(owners), encoding="utf-8")
@@ -240,14 +251,17 @@ def main(
         print(USAGE)
         return 2
     version = arguments[0].removeprefix("v")
+
     if not is_valid_version(version):
         print(f"invalid version {version!r}: {INVALID_VERSION_HINT}")
         return 2
     compiler = inno_setup_compiler(environment)
+
     if compiler is None:
         print(MISSING_COMPILER_HINT)
         return 2
     prefix = pango_prefix(environment)
+
     if not pango_is_installed(prefix):
         print(MISSING_PANGO_HINT)
         return 2

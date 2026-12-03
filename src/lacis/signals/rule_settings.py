@@ -28,10 +28,13 @@ def quoted(text: str) -> str:
 def shown_value(value: object) -> str:
     if isinstance(value, bool):
         return TOML_TRUE if value else TOML_FALSE
+
     if isinstance(value, str):
         return quoted(value)
+
     if isinstance(value, list):
         return f"[{', '.join(shown_value(item) for item in value)}]"
+
     if isinstance(value, dict):
         return "une table"
     return str(value)
@@ -88,8 +91,10 @@ class Threshold:
     def bounds_text(self) -> str:
         if self.minimum is not None and self.maximum is not None:
             return f" entre {shown_number(self.minimum)} et {shown_number(self.maximum)}"
+
         if self.minimum is not None:
             return f" d'au moins {shown_number(self.minimum)}"
+
         if self.maximum is not None:
             return f" d'au plus {shown_number(self.maximum)}"
         return ""

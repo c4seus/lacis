@@ -77,6 +77,7 @@ class InvestigationHeader(QFrame):
         counter_layout = QHBoxLayout(self.counters)
         counter_layout.setContentsMargins(0, 0, 0, 0)
         counter_layout.setSpacing(14)
+
         for counter in self.all_counters():
             counter.setParent(self.counters)
             counter_layout.addWidget(counter)
@@ -159,6 +160,7 @@ class InvestigationPage(QWidget):
         self.columns.setObjectName("investigationColumns")
         self.columns.setChildrenCollapsible(False)
         self.columns.setHandleWidth(1)
+
         for column in (self.queue_column, self.graph_area, self.details_panel):
             self.columns.addWidget(column)
         self.columns.setStretchFactor(1, 1)
@@ -180,6 +182,7 @@ class InvestigationPage(QWidget):
 
     def restore_columns(self) -> None:
         state = self.settings.value(COLUMNS_SETTING)
+
         if not isinstance(state, QByteArray) or not self.columns.restoreState(state):
             self.columns.setSizes(list(DEFAULT_COLUMN_WIDTHS))
 
@@ -236,6 +239,7 @@ class InvestigationPage(QWidget):
     def show_overview(self, overview: InvestigationOverview) -> None:
         self.tags = overview.tags
         self.drawing = overview.drawing
+
         if self.tag not in {tag.key for tag in overview.tags}:
             self.tag = None
         self.queue_column.review_list.entity_filter = self.queue_filter()
@@ -270,11 +274,14 @@ class InvestigationPage(QWidget):
 
     def queue_filter(self) -> QueueFilter | None:
         parts = []
+
         if self.tag is not None:
             label = next(tag.label for tag in self.tags if tag.key == self.tag)
             parts.append(f"{TAG_FILTER_PREFIX}{label}")
+
         if self.verdict is not None:
             parts.append(f"{VERDICT_FILTER_PREFIX}{self.verdict.label}")
+
         if not parts:
             return None
         graph_filter = GraphFilter(tag=self.tag, verdict=self.verdict)

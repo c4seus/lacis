@@ -103,6 +103,7 @@ class RoleLabel(QLabel):
     @override
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
+
         if event.type() == QEvent.Type.FontChange:
             self.fit()
 
@@ -215,6 +216,7 @@ class SectionTitle(QWidget):
         layout.addWidget(self.title_label)
         layout.addWidget(self.count_label)
         layout.addWidget(rule, 1, Qt.AlignmentFlag.AlignVCenter)
+
         if action is not None:
             action.setParent(self)
             layout.addWidget(action)
@@ -249,6 +251,7 @@ class SignalCardView(QFrame):
         references = QWidget(self)
         references_layout = FlowLayout(references)
         self.chips = [sheet.reference_chip(reference, references) for reference in card.references]
+
         for chip in self.chips:
             references_layout.addWidget(chip)
         layout = QVBoxLayout(self)
@@ -283,6 +286,7 @@ class LinkRow(QWidget):
         head = FlowLayout(horizontal_spacing=8, vertical_spacing=2)
         head.addWidget(self.role_label)
         head.addWidget(self.chip)
+
         if line.closed:
             head.addWidget(badge("Fermé", "closed", self))
         toggle = indented_row()
@@ -298,6 +302,7 @@ class LinkRow(QWidget):
         self.decision_label.setVisible(bool(line.decided_on))
         provenance_layout.addWidget(self.decision_label)
         self.source_rows = [SourceRow(source, self.provenance) for source in line.sources]
+
         for row in self.source_rows:
             row.raw_requested.connect(sheet.raw_requested)
             provenance_layout.addWidget(row)
@@ -442,8 +447,10 @@ class EntitySheet(QScrollArea):
         if details is not None and self.only_annotations_differ(details):
             before = self.details
             self.details = details
+
             if before is not None and details.tags != before.tags:
                 self.show_tags(details.tags)
+
             if before is not None and details.verdict != before.verdict:
                 self.show_verdict(details.verdict)
             return
@@ -451,6 +458,7 @@ class EntitySheet(QScrollArea):
         self.flush_note()
         self.details = details
         previous = self.takeWidget()
+
         if previous is not None:
             previous.deleteLater()
         self.content = QWidget()
@@ -469,6 +477,7 @@ class EntitySheet(QScrollArea):
         self.note_editor = None
         self.tag_editor = None
         self.verdict_editor = None
+
         if details is None:
             self.empty_label = wrapped_label(EMPTY_TEXT, "faint", self.content)
             self.content_layout.addWidget(self.empty_label)
@@ -502,6 +511,7 @@ class EntitySheet(QScrollArea):
         self.badge_labels = [
             badge(item.text, item.tone.value, self.content) for item in details.badges
         ]
+
         for label in self.badge_labels:
             kicker.addWidget(label)
         self.content_layout.addLayout(kicker)
@@ -511,6 +521,7 @@ class EntitySheet(QScrollArea):
         self.facts = QWidget(self.content)
         facts_layout = FlowLayout(self.facts, horizontal_spacing=12, vertical_spacing=2)
         self.fact_labels = []
+
         for fact in details.facts:
             label = QLabel(fact, self.facts)
             label.setProperty("tone", "muted")
@@ -535,6 +546,7 @@ class EntitySheet(QScrollArea):
         self.expand_button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.depth_menu = QMenu(self.expand_button)
         self.depth_menu.setAccessibleName(DEPTH_MENU_ACCESSIBLE_NAME)
+
         for depth in range(MINIMUM_DEPTH, MAXIMUM_DEPTH + 1):
             action = self.depth_menu.addAction(DEPTH_TEXT.format(depth=depth))
             action.triggered.connect(lambda _checked=False, chosen=depth: self.expand(chosen))
@@ -554,6 +566,7 @@ class EntitySheet(QScrollArea):
         self.copy_button.setProperty("compact", True)
         self.copy_button.setProperty("variant", "subtle")
         self.copy_button.clicked.connect(self.copy)
+
         for widget in (self.expand_button, self.directory_button, self.copy_button):
             actions.addWidget(widget)
         self.content_layout.addLayout(actions)
@@ -567,6 +580,7 @@ class EntitySheet(QScrollArea):
         if not details.signals:
             return
         self.add_section_title(SIGNALS_TITLE, str(len(details.signals)))
+
         for card in details.signals:
             view = SignalCardView(card, self)
             self.signal_cards.append(view)
@@ -576,6 +590,7 @@ class EntitySheet(QScrollArea):
         self.add_section_title(NOTES_TITLE, note_count(details.note))
         self.note_title = self.section_titles[-1]
         self.note_editor = NoteEditor(details.identifier, details.name, details.note, self.content)
+
         if kept_text is not None:
             self.note_editor.keep_text(kept_text)
         self.note_editor.edited.connect(self.note_edited)
@@ -592,6 +607,7 @@ class EntitySheet(QScrollArea):
 
     def show_verdict(self, verdict: EntityVerdict | None) -> None:
         editor, title = self.verdict_editor, self.verdict_title
+
         if editor is not None and title is not None:
             editor.show_verdict(verdict)
             title.show_count(verdict_count(verdict))
@@ -615,6 +631,7 @@ class EntitySheet(QScrollArea):
 
     def show_tags(self, tags: tuple[Tag, ...]) -> None:
         editor, title = self.tag_editor, self.tag_title
+
         if editor is not None and title is not None:
             editor.show_tags(tags, self.known_tags)
             title.show_count(str(len(tags)))
@@ -622,11 +639,13 @@ class EntitySheet(QScrollArea):
 
     def show_known_tags(self, known: tuple[Tag, ...]) -> None:
         self.known_tags = known
+
         if self.details is not None:
             self.show_tags(self.details.tags)
 
     def kept_note_text(self, details: EntityDetails | None) -> str | None:
         editor = self.note_editor
+
         if details is None or editor is None or editor.identifier != details.identifier:
             return None
         return editor.text()
@@ -637,6 +656,7 @@ class EntitySheet(QScrollArea):
 
     def show_saved_note(self, identifier: str, note: EntityNote | None) -> None:
         editor, title = self.note_editor, self.note_title
+
         if editor is not None and title is not None and editor.identifier == identifier:
             editor.show_saved(note)
             title.show_count(note_count(note))
@@ -670,8 +690,10 @@ class EntitySheet(QScrollArea):
     def show_running(self, running: set[str]) -> None:
         self.running = set(running)
         busy = self.details is not None and self.details.identifier in self.running
+
         if self.details is not None:
             self.expand_button.setEnabled(not busy)
+
         if self.refresh_button is not None:
             self.refresh_button.setEnabled(not busy)
         self.expandable_changed.emit(self.can_expand())
@@ -685,6 +707,7 @@ class EntitySheet(QScrollArea):
         if not details.links:
             return
         self.add_section_title(LINKS_TITLE, str(len(details.links)))
+
         for line in details.links:
             row = LinkRow(line, self)
             self.link_rows.append(row)
@@ -694,6 +717,7 @@ class EntitySheet(QScrollArea):
         if not details.decisions:
             return
         self.add_section_title(DECISIONS_TITLE, str(len(details.decisions)))
+
         for line in details.decisions:
             row = DecisionRow(line, self)
             row.withdrawal_requested.connect(self.decision_withdrawal_requested)
@@ -704,6 +728,7 @@ class EntitySheet(QScrollArea):
         if not details.sources:
             return
         self.add_section_title(SOURCES_TITLE, counted(len(details.sources), "réponse", "réponses"))
+
         for line in details.sources:
             row = SourceRow(line, self.content)
             row.raw_requested.connect(self.raw_requested)

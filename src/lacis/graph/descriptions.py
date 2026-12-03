@@ -24,15 +24,20 @@ def edges_of(drawing: GraphDrawing, identifier: str) -> list[GraphEdge]:
 
 def entity_summary(drawing: GraphDrawing, node: GraphNode) -> str:
     parts = [spoken_label(node), node.kind_label]
+
     if node.closed:
         parts.append(CLOSED_WORDS[node.kind])
+
     if node.partial:
         parts.append(PARTIAL_WORDS)
     parts.append(counted(len(edges_of(drawing, node.identifier)), "lien", "liens"))
+
     if node.severity is not None:
         parts.append(f"signal de sévérité {node.severity.label.lower()}")
+
     if node.verdict is not None:
         parts.append(f"verdict\u00a0: {node.verdict.label.lower()}")
+
     if node.noted:
         parts.append(NOTED_WORDS)
     return ", ".join(parts)
@@ -41,8 +46,10 @@ def entity_summary(drawing: GraphDrawing, node: GraphNode) -> str:
 def link_description(drawing: GraphDrawing, edge: GraphEdge, identifier: str) -> str:
     other = drawing.require_node(edge.other_end(identifier))
     other_label = spoken_label(other)
+
     if edge.kind is EdgeKind.IDENTITY:
         return f"{edge.label} que {other_label}"
+
     if edge.kind is EdgeKind.DIRECTS:
         if edge.source == identifier:
             return f"{edge.label} de {other_label}"
@@ -52,6 +59,7 @@ def link_description(drawing: GraphDrawing, edge: GraphEdge, identifier: str) ->
 
 def entity_description(drawing: GraphDrawing, identifier: str) -> str:
     node = drawing.node(identifier)
+
     if node is None:
         return ""
     links = [link_description(drawing, edge, identifier) for edge in edges_of(drawing, identifier)]
@@ -71,6 +79,7 @@ def graph_summary(drawing: GraphDrawing) -> str:
 
 def graph_description(drawing: GraphDrawing, graph_filter: GraphFilter) -> str:
     summary = graph_summary(drawing)
+
     if graph_filter.is_active:
         return f"{summary}, {graph_filter.summary(drawing)}"
     return summary

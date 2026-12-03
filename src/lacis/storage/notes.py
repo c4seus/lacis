@@ -27,6 +27,7 @@ class NoteStore:
             "SELECT text, created_at, changed_at FROM entity_note WHERE entity_identifier = ?",
             (identifier,),
         ).fetchone()
+
         if row is None:
             return None
         text, created_at, changed_at = row

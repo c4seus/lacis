@@ -20,6 +20,7 @@ class TextSizeMenu(QMenu):
         self.size_actions: dict[int, QAction] = {}
         action_group = QActionGroup(self)
         action_group.setExclusive(True)
+
         for size in TEXT_SIZES:
             action = QAction(SIZE_LABELS[size], self)
             action.setCheckable(True)

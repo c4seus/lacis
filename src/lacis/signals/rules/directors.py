@@ -24,6 +24,7 @@ def excluded_roles(settings: RuleSettings) -> frozenset[DirectorRole]:
 def mandates(context: InvestigationContext, settings: RuleSettings) -> Iterator[Mandate]:
     identities = context.identities(include_probable=settings.switch(INCLUDE_PROBABLE.name))
     excluded = excluded_roles(settings)
+
     for link in context.links:
         if link.kind is not LinkKind.MANDATE or director_role(link.role) in excluded:
             continue
@@ -48,6 +49,7 @@ def directed_companies(
     context: InvestigationContext, settings: RuleSettings
 ) -> dict[str, DirectedCompanies]:
     directed: dict[str, DirectedCompanies] = {}
+
     for mandate in mandates(context, settings):
         director = context.entity(mandate.identity) or mandate.director
         found = directed.setdefault(mandate.identity, DirectedCompanies(director))

@@ -65,11 +65,13 @@ class GraphListModel(QStandardItemModel):
         self.items = {}
         self.clear()
         root = self.invisibleRootItem()
+
         for listed_kind in listing:
             kind = listed_kind.kind
             group = self.add_item(
                 root, ListRow(kind_key(kind), listed_kind.title, listed_kind.summary, kind)
             )
+
             for entity in listed_kind.entities:
                 entity_item = self.add_item(
                     group,
@@ -81,6 +83,7 @@ class GraphListModel(QStandardItemModel):
                         entity.identifier,
                     ),
                 )
+
                 for link in entity.links:
                     self.add_item(
                         entity_item,
@@ -149,10 +152,12 @@ class GraphList(QTreeView):
     def refresh(self) -> None:
         self.describe()
         listing = graph_listing(self.drawing, self.graph_filter)
+
         if listing == self.list_model.listing:
             return
         current = self.currentIndex().data(KEY_ROLE)
         self.following = True
+
         try:
             self.list_model.show_listing(listing)
             self.restore_expansion()
@@ -169,10 +174,12 @@ class GraphList(QTreeView):
 
     def remember_expansion(self, index: QModelIndex, expanded: bool) -> None:
         key = str(index.data(KEY_ROLE))
+
         if key.startswith(KIND_PREFIX):
             remembered, shown = self.collapsed_kinds, not expanded
         else:
             remembered, shown = self.expanded_entities, expanded
+
         if shown:
             remembered.add(key)
         else:
@@ -194,6 +201,7 @@ class GraphList(QTreeView):
         if identifier == self.selected_identifier():
             return
         self.following = True
+
         try:
             if identifier is None:
                 self.selectionModel().clearSelection()
@@ -209,5 +217,6 @@ class GraphList(QTreeView):
 
     def choose(self, index: QModelIndex) -> None:
         target = index.data(IDENTIFIER_ROLE)
+
         if target:
             self.entity_chosen.emit(target)

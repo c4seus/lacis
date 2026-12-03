@@ -137,6 +137,7 @@ class MainMenuBar(QMenuBar):
         self.details_menu.addActions([self.next_tab_action, self.previous_tab_action])
         self.details_menu.addSeparator()
         self.tab_actions: list[QAction] = []
+
         for position, text in enumerate(TAB_ACTION_TEXTS, start=1):
             action = QAction(text, self)
             action.setShortcut(QKeySequence(f"Alt+{position}"))
@@ -166,6 +167,7 @@ class MainMenuBar(QMenuBar):
     def show_investigation_actions(self, shown: bool) -> None:
         for action in self.investigation_actions:
             action.setEnabled(shown)
+
         if not shown:
             self.expand_action.setEnabled(False)
 
@@ -180,6 +182,7 @@ class MainMenuBar(QMenuBar):
 
     def show_history(self, history: InvestigationHistory | None) -> None:
         shown_history = history if history is not None else self.no_history
+
         if shown_history not in self.histories.stacks():
             self.histories.addStack(shown_history)
         self.histories.setActiveStack(shown_history)

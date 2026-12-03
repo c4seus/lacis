@@ -36,6 +36,7 @@ def main(arguments: list[str]) -> int:
     if len(arguments) != len(EXPECTED_ARGUMENTS):
         print(f"usage: check_tests_changed.py {' '.join(EXPECTED_ARGUMENTS)}")
         return USAGE_ERROR
+
     if missing_tests(changed_paths_between(*arguments), labels_from_environment()):
         print(
             f"This pull request changes {SOURCE_DIRECTORY} without changing {TESTS_DIRECTORY}. "

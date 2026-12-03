@@ -42,6 +42,7 @@ def build_source_archive(root: Path, directory: Path, version: str) -> None:
 
 def prepare(root: Path, version: str, build_archive: ArchiveBuilder) -> Path:
     directory = root / ARCH_DIRECTORY
+
     if directory.exists():
         shutil.rmtree(directory)
     directory.mkdir(parents=True)
@@ -58,6 +59,7 @@ def main(root: Path, arguments: list[str], build_archive: ArchiveBuilder) -> int
         print(USAGE)
         return 2
     version = arguments[0].removeprefix("v")
+
     if not is_valid_version(version):
         print(f"invalid version {version!r}: {INVALID_VERSION_HINT}")
         return 2

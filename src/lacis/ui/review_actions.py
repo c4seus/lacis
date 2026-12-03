@@ -95,6 +95,7 @@ class ReviewActions(QObject):
     def stop(self) -> None:
         for job in self.expansions.values():
             job.cancel()
+
         for job in self.expansions.values():
             job.wait()
         self.expansions = {}
@@ -116,6 +117,7 @@ class ReviewActions(QObject):
         if self.settings is None:
             return
         store = LibraryDecisionStore(self.settings.library, self.settings.investigation_name)
+
         try:
             command = RecordDecisionCommand(store, *people, decision)
             command.redo()
@@ -129,6 +131,7 @@ class ReviewActions(QObject):
         if self.settings is None:
             return
         store = LibraryDecisionStore(self.settings.library, self.settings.investigation_name)
+
         try:
             command = WithdrawDecisionCommand(store, *people)
             command.redo()
@@ -166,6 +169,7 @@ class ReviewActions(QObject):
         describe_cancelled: DescribeCancelled,
     ) -> None:
         identifier = collection.identifier
+
         if identifier in self.expansions:
             return
         job.progressed.connect(lambda progress: self.follow_progress(identifier, progress))
@@ -186,6 +190,7 @@ class ReviewActions(QObject):
 
     def follow_progress(self, identifier: str, progress: ExpansionProgress) -> None:
         collection = self.running.get(identifier)
+
         if collection is None:
             return
         self.running[identifier] = replace(collection, progress=progress)
@@ -193,6 +198,7 @@ class ReviewActions(QObject):
 
     def cancel(self, identifier: str) -> None:
         job = self.expansions.get(identifier)
+
         if job is None:
             return
         job.cancel()
@@ -201,6 +207,7 @@ class ReviewActions(QObject):
 
     def forget_expansion(self, identifier: str) -> bool:
         job = self.expansions.pop(identifier, None)
+
         if job is None:
             return False
         job.wait()
@@ -211,6 +218,7 @@ class ReviewActions(QObject):
     def finish_collection(self, identifier: str, report: object, describe: Describe) -> None:
         if not self.forget_expansion(identifier):
             return
+
         if isinstance(report, ExpansionReport):
             self.notify(describe(report), NotificationKind.SUCCESS)
         self.changed.emit()

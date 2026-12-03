@@ -38,18 +38,21 @@ class TagStore:
             "SELECT entity_identifier, tag_key FROM entity_tag"
         ).fetchall()
         keys: dict[str, set[str]] = {}
+
         for identifier, key in rows:
             keys.setdefault(identifier, set()).add(key)
         return {identifier: frozenset(found) for identifier, found in keys.items()}
 
     def add(self, identifier: str, text: str) -> Tag | None:
         key = tag_key(text)
+
         if not key:
             return None
         known = self.connection.execute(
             "SELECT label FROM entity_tag WHERE tag_key = ? LIMIT 1", (key,)
         ).fetchone()
         tag = Tag(key, written_tag(text) if known is None else known[0])
+
         with self.connection:
             self.connection.execute(
                 """

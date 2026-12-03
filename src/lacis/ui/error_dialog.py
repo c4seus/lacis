@@ -56,6 +56,7 @@ class UnexpectedErrorHandler:
         logging.getLogger(LOGGER_NAME).critical(
             UNHANDLED_EXCEPTION_LOG_MESSAGE, exc_info=(exception_type, exception, traceback)
         )
+
         if self.error_dialog is not None and self.error_dialog.isVisible():
             return
         self.error_dialog = ErrorDialog(self.log_file, self.parent)

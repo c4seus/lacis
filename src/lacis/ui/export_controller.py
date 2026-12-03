@@ -47,6 +47,7 @@ class ExportController(QObject):
 
     def shown_identifiers(self) -> frozenset[str] | None:
         graph_filter = self.page.graph_area.filter_chip.graph_filter
+
         if not graph_filter.is_active:
             return None
         return frozenset(graph_filter.shown_identifiers(self.page.drawing))
@@ -58,6 +59,7 @@ class ExportController(QObject):
         filtered: bool = False,
     ) -> None:
         name = self.current_investigation()
+
         if name is None:
             return
         shown = self.shown_identifiers()
@@ -70,6 +72,7 @@ class ExportController(QObject):
             filtered,
         )
         request = self.ask_export(offer)
+
         if request is None:
             return
         scope = ExportScope(shown if request.filtered else None, sections)
@@ -86,6 +89,7 @@ class ExportController(QObject):
             message = f"{EXPORT_FAILED_PREFIX}{problem.strerror or problem}"
             self.notification_area.notify(message, NotificationKind.ERROR)
             return
+
         if written is FAILED:
             return
         message = f"{EXPORTED_PREFIX}{request.destination.name}."
@@ -93,6 +97,7 @@ class ExportController(QObject):
 
     def ask_export(self, offer: ExportOffer) -> ExportRequest | None:
         dialog = ExportDialog(offer, self.window)
+
         if dialog.exec() != QDialog.DialogCode.Accepted:
             return None
         return dialog.request()
@@ -100,6 +105,7 @@ class ExportController(QObject):
     def show_report_preview(self) -> None:
         if self.current_investigation() is None:
             return
+
         if self.report_preview is None:
             preview = ReportPreview(self.window)
             preview.choice_changed.connect(self.refresh_report_preview)
@@ -112,6 +118,7 @@ class ExportController(QObject):
 
     def refresh_report_preview(self) -> None:
         preview = self.report_preview
+
         if preview is None or not preview.isVisible():
             return
         shown = self.shown_identifiers()
@@ -123,6 +130,7 @@ class ExportController(QObject):
             return builder.content(opened.investigation, datetime.now(UTC))
 
         content = self.on_current_investigation(build)
+
         if content is FAILED:
             return
         total = len(self.page.drawing.nodes)
@@ -130,12 +138,14 @@ class ExportController(QObject):
 
     def export_from_preview(self, key: str) -> None:
         preview = self.report_preview
+
         if preview is not None:
             self.export_investigation(key, preview.chosen_sections(), preview.filtered())
 
     def forget_report_preview(self) -> None:
         preview = self.report_preview
         self.report_preview = None
+
         if preview is not None:
             preview.close()
             preview.deleteLater()

@@ -39,8 +39,10 @@ def short_lived_of(
     context: InvestigationContext, companies: list[Entity], maximum_months: int
 ) -> list[ShortLived]:
     found = []
+
     for company in companies:
         months = lifetime_months(company)
+
         if months is not None and months < maximum_months:
             liquidated = mentions_liquidation(insolvency_notices(context, company))
             found.append(ShortLived(company, months, liquidated))
@@ -96,11 +98,14 @@ class ShortLivedCompaniesRule:
         minimum_short_lived = settings.whole_number(MINIMUM_SHORT_LIVED.name)
         maximum_months = settings.whole_number(MAXIMUM_LIFETIME_MONTHS.name)
         findings = []
+
         for identity, directed in sorted(directed_companies(context, settings).items()):
             companies = list(directed.companies.values())
+
             if len(companies) < minimum_companies:
                 continue
             short_lived = short_lived_of(context, companies, maximum_months)
+
             if len(short_lived) < minimum_short_lived:
                 continue
             liquidated = any(found.liquidated for found in short_lived)

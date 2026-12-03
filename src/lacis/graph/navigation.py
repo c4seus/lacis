@@ -31,13 +31,16 @@ def linked_towards(
 ) -> str | None:
     start = points[identifier]
     candidates = []
+
     for edge in drawing.edges:
         if not edge.touches(identifier):
             continue
         other = edge.other_end(identifier)
+
         if other not in shown or points[other] == start:
             continue
         angle = angle_from(direction, start, points[other])
+
         if angle <= WIDEST_ANGLE:
             distance = math.dist(start, points[other])
             candidates.append((distance * (1 + angle), other))
@@ -51,6 +54,7 @@ def starting_entity(
         node.identifier for node in drawing.nodes if node.identifier in shown and node.severity
     ]
     choices = flagged or [node.identifier for node in drawing.nodes if node.identifier in shown]
+
     if not choices:
         return None
     return min(choices, key=lambda identifier: (points[identifier][1], points[identifier][0]))

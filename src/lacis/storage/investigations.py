@@ -89,6 +89,7 @@ def current_time() -> datetime:
 
 def validate_question(question: str) -> str:
     cleaned_question = " ".join(question.split())
+
     if len(cleaned_question) > MAXIMUM_QUESTION_LENGTH:
         raise InvalidInvestigationQuestionError(TOO_LONG_QUESTION_MESSAGE)
     return cleaned_question
@@ -125,6 +126,7 @@ class InvestigationLibrary:
 
     def existing_directory_of(self, name: str) -> Path:
         directory = self.directory_of(name)
+
         if not (directory / DATABASE_FILE_NAME).is_file():
             raise InvestigationNotFoundError(name)
         return directory
@@ -141,10 +143,12 @@ class InvestigationLibrary:
     def name_problem(self, name: str, current_name: str | None = None) -> str:
         if name == current_name:
             return ""
+
         try:
             validated_name = validate_investigation_name(name)
         except InvalidInvestigationNameError as problem:
             return str(problem)
+
         if self.directory_of(validated_name).exists():
             return str(InvestigationAlreadyExistsError(validated_name))
         return ""
@@ -152,6 +156,7 @@ class InvestigationLibrary:
     def summary(self, name: str) -> InvestigationSummary:
         database_path = self.existing_directory_of(name) / DATABASE_FILE_NAME
         modified_at = datetime.fromtimestamp(database_path.stat().st_mtime, UTC)
+
         try:
             with self.open(name) as opened:
                 connection = opened.connection
@@ -172,6 +177,7 @@ class InvestigationLibrary:
     def open(self, name: str) -> OpenInvestigation:
         directory = self.existing_directory_of(name)
         connection = connect(directory / DATABASE_FILE_NAME)
+
         try:
             migrate(connection, self.migrations)
             question, created_at = connection.execute(
@@ -194,12 +200,14 @@ class InvestigationLibrary:
         directory = self.existing_directory_of(name)
         validated_new_name = validate_investigation_name(new_name)
         new_directory = self.directory_of(validated_new_name)
+
         if new_directory.exists():
             raise InvestigationAlreadyExistsError(validated_new_name)
         directory.rename(new_directory)
 
     def change_question(self, name: str, question: str) -> None:
         validated_question = validate_question(question)
+
         with self.open(name) as opened, opened.connection:
             opened.connection.execute(
                 "UPDATE investigation SET question = ?", (validated_question,)
@@ -207,6 +215,7 @@ class InvestigationLibrary:
 
     def delete(self, name: str) -> None:
         directory = self.existing_directory_of(name)
+
         if not self.move_to_trash(directory):
             raise InvestigationNotTrashedError(name)
 
@@ -214,14 +223,17 @@ class InvestigationLibrary:
         validated_name = validate_investigation_name(name)
         validated_question = validate_question(question)
         directory = self.directory_of(validated_name)
+
         if directory.exists():
             raise InvestigationAlreadyExistsError(validated_name)
         directory.mkdir(parents=True)
         created_at = current_time()
         investigation = Investigation(validated_name, validated_question, created_at, directory)
         connection = connect(investigation.database_path)
+
         try:
             migrate(connection, self.migrations)
+
             with connection:
                 connection.execute(
                     "INSERT INTO investigation (question, created_at) VALUES (?, ?)",

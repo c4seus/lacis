@@ -31,6 +31,7 @@ class HelpMenu(QMenu):
 
     def add_link(self, text: str, url: str, shortcut: QKeySequence | None = None) -> QAction:
         action = QAction(text, self)
+
         if shortcut is not None:
             action.setShortcut(shortcut)
         action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(url)))

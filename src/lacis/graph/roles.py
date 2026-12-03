@@ -73,8 +73,10 @@ ROLE_WORDS = (
 
 def director_role(quality: str | None) -> DirectorRole:
     words = {MASCULINE_WORDS.get(word, word) for word in normalise_text(quality or "").split()}
+
     if not words:
         return DirectorRole.UNSPECIFIED
+
     for required_words, role in ROLE_WORDS:
         if required_words <= words:
             return role

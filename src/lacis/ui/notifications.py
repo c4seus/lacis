@@ -71,6 +71,7 @@ class Notification(QFrame):
         self.expiry.setSingleShot(True)
         self.expiry.setInterval(duration_milliseconds)
         self.expiry.timeout.connect(self.dismiss)
+
         if kind is not NotificationKind.ERROR:
             self.expiry.start()
 
@@ -108,6 +109,7 @@ class NotificationArea(QWidget):
         notification.dismissed.connect(self.remove)
         self.stack.addWidget(notification)
         self.notifications.append(notification)
+
         while len(self.notifications) > MAXIMUM_NOTIFICATIONS:
             self.remove(self.notifications[0])
         politeness = (

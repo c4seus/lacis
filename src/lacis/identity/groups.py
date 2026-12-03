@@ -12,6 +12,7 @@ class PersonGroups:
 
     def representative(self, person: str) -> str:
         parent = self.parents.get(person, person)
+
         if parent == person:
             return person
         root = self.representative(parent)
@@ -21,6 +22,7 @@ class PersonGroups:
     def join(self, first_person: str, second_person: str) -> None:
         first_root = self.representative(first_person)
         second_root = self.representative(second_person)
+
         if first_root != second_root:
             low, high = sorted((first_root, second_root))
             self.parents[high] = low

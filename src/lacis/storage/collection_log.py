@@ -114,6 +114,7 @@ class CollectionLog:
             f"SELECT {COLLECTION_LOG_COLUMNS} FROM collection_log WHERE identifier = ?",
             (identifier,),
         ).fetchone()
+
         if row is None:
             raise KeyError(identifier)
         return entry_from_row(row)
@@ -123,9 +124,11 @@ class CollectionLog:
     ) -> list[CollectionLogEntry]:
         conditions: list[str] = []
         parameters: list[str] = []
+
         if source is not None:
             conditions.append("source = ?")
             parameters.append(source.value)
+
         if status is not None:
             conditions.append(STATUS_CONDITIONS[status])
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""

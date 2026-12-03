@@ -28,8 +28,10 @@ class RateLimiter:
     def wait(self) -> None:
         with self.lock:
             now = self.clock()
+
             if len(self.recent_request_times) == self.requests_per_second:
                 window_end = self.recent_request_times[0] + WINDOW_SECONDS
+
                 if now < window_end:
                     self.sleep(window_end - now)
                     now = window_end

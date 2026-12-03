@@ -39,6 +39,7 @@ def note_name(label: str) -> str:
 
 def tag_of(label: str) -> str:
     cleaned = FORBIDDEN_IN_TAGS.sub("-", label.strip()).strip("-/")
+
     if not cleaned or cleaned.isdigit():
         return f"tag-{cleaned}".rstrip("-")
     return cleaned
@@ -47,6 +48,7 @@ def tag_of(label: str) -> str:
 def yaml_scalar(value: Plain) -> str:
     if isinstance(value, bool):
         return "true" if value else "false"
+
     if isinstance(value, int | float):
         return str(value)
     return json.dumps(value, ensure_ascii=False)
@@ -54,10 +56,12 @@ def yaml_scalar(value: Plain) -> str:
 
 def front_matter(properties: list[tuple[str, Plain]]) -> list[str]:
     lines = ["---"]
+
     for key, value in properties:
         if value is None or value in ("", []):
             continue
         name = FORBIDDEN_IN_KEYS.sub("_", key)
+
         if isinstance(value, list) and all(isinstance(item, str) for item in value):
             lines.append(f"{name}:")
             lines += [f"  - {yaml_scalar(item)}" for item in value]
@@ -78,15 +82,19 @@ def unique_names(
 ) -> dict[str, str]:
     bases = {subject.identifier: clean(subject.label) for subject in subjects}
     counts: dict[str, int] = {}
+
     for base in [reserved, *bases.values()]:
         counts[base.casefold()] = counts.get(base.casefold(), 0) + 1
     names: dict[str, str] = {}
     taken = {reserved.casefold()}
+
     for subject in sorted(subjects, key=lambda subject: subject.identifier):
         candidate = bases[subject.identifier]
+
         if counts[candidate.casefold()] > 1:
             candidate = clean(f"{candidate} ({subject.distinction})")
         unique, number = candidate, 2
+
         while unique.casefold() in taken:
             unique, number = f"{candidate} {number}", number + 1
         taken.add(unique.casefold())
@@ -173,6 +181,7 @@ class ObsidianVault:
             " · ".join([details.kind_label, *(escaped(fact) for fact in details.facts)]),
             "",
         ]
+
         if verdict:
             reason = escaped(verdict.reason.strip())
             lines += [
@@ -181,6 +190,7 @@ class ObsidianVault:
             ]
         lines += self.links_section(details.links)
         lines += self.signals_section(details.signals)
+
         if details.note:
             lines += ["## Note", "", *quoted(details.note.text), ""]
         lines += self.notices_section(details)
@@ -190,9 +200,11 @@ class ObsidianVault:
 
     def links_section(self, links: tuple[LinkLine, ...]) -> list[str]:
         kept = [line for line in links if self.scope.keeps(line.reference.identifier)]
+
         if not kept:
             return []
         lines = ["## Liens", ""]
+
         for line in kept:
             target = self.link_to(line.reference.identifier, line.reference.label)
             text = (
@@ -200,8 +212,10 @@ class ObsidianVault:
                 if line.role.endswith(" de")
                 else f"{line.role}\u00a0: {target}"
             )
+
             if line.closed:
                 text += f" ({CLOSED_WORDS[line.reference.kind]})"
+
             if line.decided_on:
                 text += f", {line.decided_on.lower()}"
             lines.append(f"- {text}")
@@ -211,11 +225,13 @@ class ObsidianVault:
         if not signals:
             return []
         lines = ["## Signaux", ""]
+
         for signal in signals:
             severity = signal.severity.label.lower()
             parts = [
                 f"**{escaped(signal.title)}**, gravité {severity}, score {signal.score_value}."
             ]
+
             if signal.explanation:
                 parts.append(escaped(signal.explanation))
             others = [
@@ -223,6 +239,7 @@ class ObsidianVault:
                 for reference in signal.references
                 if self.scope.keeps(reference.identifier)
             ]
+
             if others:
                 parts.append(f"Entités en cause\u00a0: {', '.join(others)}.")
             lines.append(f"- {' '.join(parts)}")
@@ -232,8 +249,10 @@ class ObsidianVault:
         if not details.notices:
             return []
         lines = ["## Annonces BODACC", ""]
+
         for notice in details.notices:
             heading = f"{notice.written_date}, {notice.family_label}"
+
             if notice.summary:
                 heading += f"\u00a0: {escaped(notice.summary)}"
             lines.append(f"- {heading} ([annonce]({notice.url}))")
@@ -243,6 +262,7 @@ class ObsidianVault:
         if not details.sources:
             return []
         lines = ["## Sources", ""]
+
         for source in details.sources:
             lines.append(
                 f"- {source.source_name}, collecté le {source.written_date} "
@@ -288,11 +308,13 @@ class ObsidianVault:
             for signal in (self.report.signals if self.report else ())
             if self.scope.keeps(signal.subject)
         ]
+
         if not signals:
             return ["## Signaux", "", "Aucun signal.", ""]
         ordered = sorted(signals, key=lambda signal: (-signal.severity.rank, -signal.score))
         labels = {entity.identifier: entity.label for entity in self.entities}
         lines = ["## Signaux", ""]
+
         for signal in ordered:
             subject = self.link_to(signal.subject, labels[signal.subject])
             lines.append(
@@ -303,11 +325,13 @@ class ObsidianVault:
 
     def index_entities(self, details: list[EntityDetails]) -> list[str]:
         lines = ["## Entités", ""]
+
         for kind, folder in KIND_FILTER_LABELS.items():
             found = sorted(
                 (item for item in details if item.kind is kind),
                 key=lambda item: item.name.casefold(),
             )
+
             if not found:
                 continue
             lines += [f"### {folder} ({len(found)})", ""]
@@ -341,6 +365,7 @@ class ObsidianVault:
     ) -> None:
         notes = self.notes(investigation, exported_at)
         destination.mkdir(exist_ok=True)
+
         for note in notes:
             path = destination / note.path
             path.parent.mkdir(exist_ok=True)

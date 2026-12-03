@@ -30,5 +30,6 @@ class NewsAnnouncer(QObject):
     def flush(self) -> None:
         message = self.pending.message
         self.pending = ReviewNews()
+
         if message:
             announcements.announce(self.widget, message, announcements.POLITE)

@@ -11,6 +11,7 @@ DEMO_DIRECTORY_PREFIX = "lacis-demo-"
 
 def data_directory() -> Path:
     overridden_directory = os.environ.get(DATA_DIRECTORY_VARIABLE)
+
     if overridden_directory:
         return Path(overridden_directory)
     data_location = QStandardPaths.StandardLocation.AppLocalDataLocation
@@ -27,6 +28,7 @@ def use_data_directory(directory: Path) -> None:
 
 def configuration_directory() -> Path:
     overridden_directory = os.environ.get(CONFIGURATION_DIRECTORY_VARIABLE)
+
     if overridden_directory:
         return Path(overridden_directory)
     configuration_location = QStandardPaths.StandardLocation.AppConfigLocation

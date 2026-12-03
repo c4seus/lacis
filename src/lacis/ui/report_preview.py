@@ -57,6 +57,7 @@ class ReportPreview(QDialog):
         self.setWindowTitle(WINDOW_TITLE)
         self.open_url = open_url
         self.section_boxes: dict[ReportSection, QCheckBox] = {}
+
         for section in ReportSection:
             box = QCheckBox(SECTION_TEXTS[section], self)
             box.setChecked(True)
@@ -96,6 +97,7 @@ class ReportPreview(QDialog):
     def lay_out(self) -> None:
         sections = QGroupBox(SECTIONS_TITLE, self)
         sections_layout = QVBoxLayout(sections)
+
         for box in self.section_boxes.values():
             sections_layout.addWidget(box)
         sections_layout.addWidget(self.reserves_label)
@@ -138,6 +140,7 @@ class ReportPreview(QDialog):
         hint = NO_FILTER_TEXT if shown is None else ""
         self.filtered_button.setToolTip(hint)
         self.filtered_button.setAccessibleDescription(hint)
+
         if shown is None:
             self.whole_button.setChecked(True)
         blocker.unblock()

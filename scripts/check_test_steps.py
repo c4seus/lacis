@@ -37,34 +37,43 @@ def step_problems(
     column = function.body[0].col_offset
     body_end = function.end_lineno or function.lineno
     found: list[tuple[int, str]] = []
+
     for line in range(function.lineno, body_end + 1):
         if line not in comments or comments[line][1] not in STEPS:
             continue
+
         if comments[line][0] != column:
             yield f"{comments[line][1]} is not at the first level of the test"
             continue
         found.append((line, comments[line][1]))
     steps = [step for _line, step in found]
+
     for step in REQUIRED_STEPS:
         if step not in steps:
             yield f"{step} is missing"
+
     for step in STEPS:
         if steps.count(step) > 1:
             yield f"{step} appears more than once"
+
     if steps != sorted(steps, key=STEPS.index):
         yield "the steps are not in the order GIVEN, WHEN, THEN"
     marker_lines = [line for line, _step in found]
     statement_lines = [first_line(statement) for statement in function.body]
+
     if marker_lines and statement_lines[0] < marker_lines[0]:
         yield "code comes before the first step"
+
     for position, (line, step) in enumerate(found):
         following = marker_lines[position + 1] if position + 1 < len(found) else body_end + 1
+
         if not any(line < statement < following for statement in statement_lines):
             yield f"{step} has no code"
 
 
 def findings_in(source: str) -> Iterator[tuple[int, str, str]]:
     comments = comment_columns(source)
+
     for function in test_functions(ast.parse(source)):
         for problem in step_problems(function, comments):
             yield function.lineno, function.name, problem
@@ -80,8 +89,10 @@ def main(root: Path) -> int:
         for path in checked_files(root)
         for line, name, problem in findings_in(path.read_text(encoding="utf-8"))
     ]
+
     for finding in findings:
         print(finding)
+
     if findings:
         print(
             f"{len(findings)} problem(s) in the steps of the tests. Every test is written as "

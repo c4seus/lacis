@@ -31,12 +31,16 @@ type Plain = str | int | float | bool | list["Plain"] | dict[str, "Plain"] | Non
 def plain(value: object) -> Plain:
     if isinstance(value, Enum):
         return plain(value.value)
+
     if isinstance(value, datetime | date):
         return value.isoformat()
+
     if isinstance(value, dict):
         return {str(key): plain(item) for key, item in value.items()}
+
     if isinstance(value, list | tuple):
         return [plain(item) for item in value]
+
     if value is None or isinstance(value, str | int | float | bool):
         return value
     raise TypeError(type(value).__name__)
@@ -61,6 +65,7 @@ class Provenance:
 
     def cite(self, summaries: Iterable[ResponseSummary]) -> list[Plain]:
         cited: list[Plain] = []
+
         for summary in summaries:
             self.responses[summary.identifier] = summary
             cited.append(summary.identifier)

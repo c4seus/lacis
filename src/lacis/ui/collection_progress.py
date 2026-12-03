@@ -73,13 +73,16 @@ class CollectionProgressPanel(QFrame):
 
     def show_collections(self, collections: tuple[RunningCollection, ...]) -> None:
         shown = {collection.identifier for collection in collections}
+
         for identifier in [identifier for identifier in self.rows if identifier not in shown]:
             row = self.rows.pop(identifier)
             self.rows_layout.removeWidget(row)
             row.hide()
             row.deleteLater()
+
         for collection in collections:
             known = self.rows.get(collection.identifier)
+
             if known is not None:
                 known.show_collection(collection)
                 continue
@@ -94,6 +97,7 @@ class CollectionProgressPanel(QFrame):
 
     def reduce_motion(self, reduced: bool) -> None:
         self.reduced_motion = reduced
+
         for row in self.rows.values():
             row.bar.setVisible(not reduced)
         self.fit()

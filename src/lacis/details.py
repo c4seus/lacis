@@ -248,6 +248,7 @@ class EntityDetails:
 def written_day(text: object) -> str:
     if not isinstance(text, str) or not text:
         return ""
+
     try:
         return date.fromisoformat(text).strftime("%d/%m/%Y")
     except ValueError:
@@ -273,6 +274,7 @@ def text_of(attributes: Attributes, name: str) -> str:
 def withheld_directors(count: object) -> str:
     if not isinstance(count, int) or count < 1:
         return ""
+
     if count == 1:
         return "1 dirigeant non diffusible"
     return f"{count} dirigeants non diffusibles"
@@ -284,9 +286,11 @@ def spaced_siret(siret: str) -> str:
 
 def country_facts(attributes: Attributes) -> list[str]:
     country = text_of(attributes, "country")
+
     if not country:
         return []
     source = text_of(attributes, "country_source")
+
     if not source:
         return [f"Pays {country}"]
     return [f"Pays {country} ({source[0].lower()}{source[1:]})"]
@@ -352,18 +356,23 @@ FACTS = {
 def status_badges(graph_store: GraphStore, entity: Entity) -> list[Badge]:
     attributes = entity.attributes
     badges = []
+
     if entity.kind is EntityKind.COMPANY:
         if attributes.get("is_active") is True:
             badges.append(Badge(ACTIVE_TEXT, BadgeTone.ACTIVE))
         elif attributes.get("is_active") is False:
             badges.append(Badge(CLOSED_COMPANY_TEXT, BadgeTone.CLOSED))
+
         if attributes.get("is_under_foreign_law") is True:
             badges.append(Badge(FOREIGN_LAW_TEXT, BadgeTone.OUTLINE))
+
         if is_known_as_director_only(graph_store, entity):
             badges.append(Badge(DIRECTOR_ONLY_TEXT, BadgeTone.OUTLINE))
+
     if entity.kind is EntityKind.ESTABLISHMENT:
         if attributes.get("is_head_office") is True:
             badges.append(Badge(HEAD_OFFICE_TEXT, BadgeTone.OUTLINE))
+
         if is_closed(entity):
             badges.append(Badge(CLOSED_ESTABLISHMENT_TEXT, BadgeTone.CLOSED))
         elif attributes.get("is_open") is True:
@@ -374,8 +383,10 @@ def status_badges(graph_store: GraphStore, entity: Entity) -> list[Badge]:
 def copied(entity: Entity) -> tuple[str, str]:
     if entity.kind is EntityKind.COMPANY and text_of(entity.attributes, "siren"):
         return "Copier le SIREN", text_of(entity.attributes, "siren")
+
     if entity.kind is EntityKind.ESTABLISHMENT and text_of(entity.attributes, "siret"):
         return "Copier le SIRET", text_of(entity.attributes, "siret")
+
     if entity.kind is EntityKind.ADDRESS:
         return "Copier l'adresse", entity.label
     return "Copier le nom", entity.label
@@ -384,10 +395,13 @@ def copied(entity: Entity) -> tuple[str, str]:
 def directory_url(entity: Entity) -> str:
     siren = text_of(entity.attributes, "siren")
     siret = text_of(entity.attributes, "siret")
+
     if entity.kind is EntityKind.COMPANY and siren:
         return f"{DIRECTORY_ROOT}/entreprise/{siren}"
+
     if entity.kind is EntityKind.ESTABLISHMENT and siret:
         return f"{DIRECTORY_ROOT}/etablissement/{siret}"
+
     if entity.kind in {EntityKind.PERSON, EntityKind.ADDRESS}:
         return f"{DIRECTORY_ROOT}/rechercher?terme={quote(entity.label)}"
     return ""
@@ -414,6 +428,7 @@ def signal_cards(
     ]
     ordered = sorted(concerned, key=lambda signal: (-signal.severity.rank, -signal.score))
     cards = []
+
     for signal in ordered:
         others = [
             other
@@ -440,6 +455,7 @@ def link_role(link: Link, identifier: str) -> str:
         LinkKind.REGISTERED_OFFICE: ("Siège social", "Siège de"),
         LinkKind.SAME_PERSON: ("Même personne", "Même personne"),
     }
+
     if link.kind is LinkKind.MANDATE:
         return f"{link.role} de" if seen_from_source else link.role
     from_source, from_target = roles[link.kind]
@@ -454,6 +470,7 @@ def decided_on(link: Link) -> str:
 
 def link_lines(graph_store: GraphStore, identifier: str) -> list[LinkLine]:
     lines = []
+
     for link in graph_store.links_of(identifier):
         other = graph_store.require_entity(
             link.target if link.source == identifier else link.source
@@ -506,8 +523,10 @@ def notice_lines(connection: sqlite3.Connection, identifier: str) -> list[Notice
 def decision_lines(connection: sqlite3.Connection, identifier: str) -> list[DecisionLine]:
     references = References(GraphStore(connection))
     lines = []
+
     for recorded in HomonymDecisionStore(connection).decisions():
         people = (recorded.first_person, recorded.second_person)
+
         if identifier not in people:
             continue
         other = people[1] if people[0] == identifier else people[0]
@@ -527,6 +546,7 @@ def entity_details(
 ) -> EntityDetails | None:
     graph_store = GraphStore(connection)
     entity = graph_store.entity(identifier)
+
     if entity is None:
         return None
     copy_label, copy_value = copied(entity)
@@ -560,6 +580,7 @@ def entity_details(
 
 def raw_response(connection: sqlite3.Connection, response_identifier: int) -> str:
     body = ResponseStore(connection).read(response_identifier).body
+
     try:
         return json.dumps(json.loads(body), ensure_ascii=False, indent=2)
     except ValueError:

@@ -149,6 +149,7 @@ REVISING_EVENTS = ("INSERT", "UPDATE", "DELETE")
 
 def track_revisions_and_signals(connection: sqlite3.Connection) -> None:
     connection.execute("ALTER TABLE investigation ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
+
     for table in REVISED_TABLES:
         for event in REVISING_EVENTS:
             connection.execute(
@@ -308,13 +309,16 @@ def reread_office_transfers(connection: sqlite3.Connection) -> None:
         WHERE notice.office_transfer_effective_on IS NOT NULL
         """
     ).fetchall()
+
     for identifier, published_on, *stored_columns, body in rows:
         record = notice_record_in(body, identifier)
+
         if record is None:
             continue
         columns = office_transfer_columns(
             office_transfer_in(record, date.fromisoformat(published_on))
         )
+
         if list(columns) != stored_columns:
             connection.execute(
                 """
@@ -356,10 +360,13 @@ def schema_version(connection: sqlite3.Connection) -> int:
 
 def migrate(connection: sqlite3.Connection, migrations: Sequence[Migration] = MIGRATIONS) -> None:
     version = schema_version(connection)
+
     if version > len(migrations):
         raise NewerSchemaError(version, len(migrations))
+
     if version == len(migrations):
         return
+
     with connection:
         for migration in migrations[version:]:
             migration(connection)

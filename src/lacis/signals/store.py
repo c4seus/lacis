@@ -43,6 +43,7 @@ class SignalStore:
         computation = self.connection.execute(
             f"SELECT {COMPUTATION_COLUMNS} FROM signal_computation"
         ).fetchone()
+
         if computation is None:
             return None
         revision, computed_on, configuration, computed_at = computation

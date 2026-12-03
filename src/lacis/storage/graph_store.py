@@ -56,8 +56,10 @@ class GraphStore:
 
     def save_entity(self, collected_entity: CollectedEntity, response: ResponseSummary) -> Entity:
         collected_at = response.collected_at
+
         with self.connection:
             existing = self.entity(collected_entity.identifier)
+
             if existing is None:
                 self.connection.execute(
                     f"INSERT INTO entity ({ENTITY_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)",
@@ -114,6 +116,7 @@ class GraphStore:
 
     def require_entity(self, identifier: str) -> Entity:
         entity = self.entity(identifier)
+
         if entity is None:
             raise KeyError(identifier)
         return entity
@@ -132,8 +135,10 @@ class GraphStore:
 
     def save_link(self, collected_link: CollectedLink, response: ResponseSummary) -> Link:
         collected_at = response.collected_at
+
         with self.connection:
             existing = self.link(collected_link.identifier)
+
             if existing is None:
                 self.connection.execute(
                     f"INSERT INTO link ({LINK_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -176,6 +181,7 @@ class GraphStore:
 
     def require_link(self, identifier: str) -> Link:
         link = self.link(identifier)
+
         if link is None:
             raise KeyError(identifier)
         return link

@@ -110,10 +110,13 @@ class SignalMark:
 
 def strongest_marks(report: SignalReport | None) -> dict[str, SignalMark]:
     marks: dict[str, SignalMark] = {}
+
     for signal in report.signals if report is not None else ():
         mark = SignalMark(signal.severity, signal.score)
+
         for identifier in (signal.subject, *signal.justifying_entities):
             known = marks.get(identifier)
+
             if known is None or mark.strength > known.strength:
                 marks[identifier] = mark
     return marks
@@ -128,8 +131,10 @@ def director_only(entity: Entity, links: list[Link]) -> bool:
 def company_status(entity: Entity, links: list[Link]) -> EntityStatus | None:
     if entity.attributes.get("is_active") is True:
         return EntityStatus(ACTIVE_COMPANY_TEXT, BadgeTone.ACTIVE)
+
     if entity.attributes.get("is_active") is False:
         return EntityStatus(CLOSED_COMPANY_TEXT, BadgeTone.CLOSED)
+
     if director_only(entity, links):
         return EntityStatus(PARTIAL_COMPANY_TEXT, BadgeTone.OUTLINE)
     return None
@@ -138,6 +143,7 @@ def company_status(entity: Entity, links: list[Link]) -> EntityStatus | None:
 def establishment_status(entity: Entity) -> EntityStatus | None:
     if is_closed(entity):
         return EntityStatus(CLOSED_ESTABLISHMENT_TEXT, BadgeTone.CLOSED)
+
     if entity.attributes.get("is_open") is True:
         return EntityStatus(OPEN_ESTABLISHMENT_TEXT, BadgeTone.ACTIVE)
     return None
@@ -146,8 +152,10 @@ def establishment_status(entity: Entity) -> EntityStatus | None:
 def entity_status(entity: Entity, links: list[Link]) -> EntityStatus | None:
     if entity.kind is EntityKind.COMPANY:
         return company_status(entity, links)
+
     if entity.kind is EntityKind.ESTABLISHMENT:
         return establishment_status(entity)
+
     if entity.kind is EntityKind.FOREIGN_COMPANY:
         return EntityStatus(FOREIGN_COMPANY_TEXT, BadgeTone.OUTLINE)
     return None
@@ -156,6 +164,7 @@ def entity_status(entity: Entity, links: list[Link]) -> EntityStatus | None:
 def entity_rows(connection: sqlite3.Connection, report: SignalReport | None) -> list[EntityRow]:
     graph_store = GraphStore(connection)
     links_by_entity: dict[str, list[Link]] = defaultdict(list)
+
     for link in graph_store.links():
         links_by_entity[link.source].append(link)
         links_by_entity[link.target].append(link)
@@ -164,6 +173,7 @@ def entity_rows(connection: sqlite3.Connection, report: SignalReport | None) -> 
     tagged = TagStore(connection).tagged()
     verdicts = VerdictStore(connection).verdicts()
     rows = []
+
     for entity in graph_store.entities():
         links = links_by_entity[entity.identifier]
         mark = marks.get(entity.identifier)
@@ -213,6 +223,7 @@ class LogRow(LoggedRequest):
         asked = " ".join(
             value for name, value in self.parameters.items() if name not in PAGING_PARAMETERS
         )
+
         if not asked:
             asked = urlsplit(self.endpoint).path or self.endpoint
         return f"{self.source_name} · {asked}"
@@ -245,10 +256,13 @@ class LogRow(LoggedRequest):
             f"{self.full_time} · {SOURCE_NAMES[self.source]} · {self.written_duration}",
             self.endpoint,
         ]
+
         if self.parameters:
             lines.append(", ".join(f"{name}={value}" for name, value in self.parameters.items()))
+
         if self.fingerprint:
             lines.append(f"sha256:{self.fingerprint}")
+
         if self.error:
             lines.append(self.error)
         return "\n".join(lines)
@@ -258,6 +272,7 @@ def log_row(entry: CollectionLogEntry, response_store: ResponseStore) -> LogRow:
     request = entry.request
     parameters: dict[str, str] = {}
     fingerprint = ""
+
     if request.response_identifier is not None:
         summary = response_store.summary(request.response_identifier)
         parameters = summary.parameters
@@ -291,6 +306,7 @@ def log_summary(rows: tuple[LogRow, ...]) -> str:
         counted(len(rows), "requête", "requêtes"),
         f"{cached} servie{'s' if cached > 1 else ''} par le cache",
     ]
+
     if failed:
         parts.append(counted(failed, "échec", "échecs"))
     return " · ".join(parts)

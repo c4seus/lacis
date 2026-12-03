@@ -61,6 +61,7 @@ def existing_folder(parent: QWidget, title: str, path: str) -> str:
 def without_extension(path: Path, extension: str) -> Path:
     if not extension:
         return path
+
     if path.name.endswith(extension):
         return path.with_name(path.name[: -len(extension)])
     return path.with_suffix("")
@@ -101,6 +102,7 @@ class ExportDialog(QDialog):
         self.choose_folder = choose_folder
         total, shown, chosen_format = offer.total, offer.shown, offer.chosen_format
         self.format_box = QComboBox(self)
+
         for candidate in EXPORT_FORMATS:
             self.format_box.addItem(
                 f"{candidate.label}\u00a0: {candidate.description}", candidate.key
@@ -114,6 +116,7 @@ class ExportDialog(QDialog):
         self.whole_button.setChecked(True)
         self.filtered_button.setChecked(offer.filtered and shown is not None)
         self.filtered_button.setEnabled(shown is not None)
+
         if shown is None:
             self.filtered_button.setToolTip(NO_FILTER_TEXT)
             self.filtered_button.setAccessibleDescription(NO_FILTER_TEXT)
@@ -162,6 +165,7 @@ class ExportDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.addLayout(form)
         layout.addWidget(self.buttons)
+
         for button in (self.whole_button, self.filtered_button):
             button.setAccessibleName(f"{SCOPE_LABEL}\u00a0: {button.text().replace('&', '')}")
 
@@ -186,6 +190,7 @@ class ExportDialog(QDialog):
         previous, chosen_format = self.current_format, self.chosen_format()
         self.current_format = chosen_format
         destination = self.destination()
+
         if destination.name:
             base = without_extension(destination, previous.extension)
             self.path_field.setText(str(base.with_name(f"{base.name}{chosen_format.extension}")))
@@ -194,11 +199,13 @@ class ExportDialog(QDialog):
 
     def choose(self) -> None:
         chosen_format = self.chosen_format()
+
         if chosen_format.folder:
             chosen = self.choose_folder(self, WINDOW_TITLE, str(self.destination()))
         else:
             filters = f"{chosen_format.label} (*{chosen_format.extension})"
             chosen = self.choose_path(self, WINDOW_TITLE, str(self.destination()), filters)
+
         if chosen:
             self.path_field.setText(chosen)
 
@@ -212,13 +219,17 @@ class ExportDialog(QDialog):
     def destination_problem(self) -> tuple[str, bool]:
         if self.chosen_format().folder:
             return self.vault_problem()
+
         if not self.path_field.text().strip():
             return MISSING_PATH_TEXT, True
         destination = self.destination()
+
         if destination.is_dir():
             return FOLDER_GIVEN_TEXT, True
+
         if not destination.parent.is_dir():
             return MISSING_FOLDER_TEXT, True
+
         if destination.exists():
             return REPLACED_TEXT, False
         return "", False
@@ -227,12 +238,15 @@ class ExportDialog(QDialog):
         if not self.path_field.text().strip():
             return MISSING_VAULT_TEXT, True
         destination = self.destination()
+
         if destination.is_dir():
             if any(destination.iterdir()):
                 return NOT_EMPTY_TEXT, True
             return "", False
+
         if destination.exists():
             return FILE_GIVEN_TEXT, True
+
         if not destination.parent.is_dir():
             return MISSING_FOLDER_TEXT, True
         return NEW_FOLDER_TEXT, False

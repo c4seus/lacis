@@ -75,6 +75,7 @@ class KindIcons:
     def icon(self, kind: EntityKind) -> QIcon:
         colours = self.colours_provider()
         key = (kind, getattr(colours, kind.value))
+
         if key not in self.icons:
             self.icons[key] = kind_icon(colours, kind)
         return self.icons[key]
@@ -88,6 +89,7 @@ class BadgeDelegate(QStyledItemDelegate):
     @override
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
         tone = index.data(TONE_ROLE)
+
         if not tone:
             super().paint(painter, option, index)
             return
@@ -168,6 +170,7 @@ def configure_table(view: QTableView, accessible_name: str) -> None:
 
 def stretch_column(view: QTableView, stretched: int) -> None:
     header = view.horizontalHeader()
+
     for column in range(header.count()):
         mode = (
             QHeaderView.ResizeMode.Stretch
