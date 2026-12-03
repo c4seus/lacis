@@ -4,7 +4,6 @@ from itertools import pairwise
 from typing import override
 
 from PySide6.QtCore import (
-    QAbstractTableModel,
     QItemSelectionModel,
     QModelIndex,
     QObject,
@@ -36,6 +35,7 @@ from lacis.ui.data_table import (
     BadgeDelegate,
     Index,
     KindIcons,
+    RowTableModel,
     configure_table,
     stretch_column,
 )
@@ -150,24 +150,10 @@ def tone_of(row: EntityRow, column: EntityColumn) -> str | None:
     return None
 
 
-class EntityTableModel(QAbstractTableModel):
+class EntityTableModel(RowTableModel[EntityRow]):
     def __init__(self, colours_provider: ColoursProvider, parent: QObject | None = None) -> None:
-        super().__init__(parent)
+        super().__init__(tuple(COLUMN_TITLES[column] for column in EntityColumn), parent)
         self.kind_icons = KindIcons(colours_provider)
-        self.rows: tuple[EntityRow, ...] = ()
-
-    def show_rows(self, rows: tuple[EntityRow, ...]) -> None:
-        self.beginResetModel()
-        self.rows = rows
-        self.endResetModel()
-
-    @override
-    def rowCount(self, parent: Index | None = None) -> int:
-        return 0 if parent is not None and parent.isValid() else len(self.rows)
-
-    @override
-    def columnCount(self, parent: Index | None = None) -> int:
-        return 0 if parent is not None and parent.isValid() else len(EntityColumn)
 
     @override
     def data(self, index: Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
@@ -192,20 +178,6 @@ class EntityTableModel(QAbstractTableModel):
             return NUMERIC_ALIGNMENT
         value = values.get(role)
         return None if value is None else value()
-
-    @override
-    def headerData(
-        self,
-        section: int,
-        orientation: Qt.Orientation,
-        role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> object:
-        if orientation is Qt.Orientation.Horizontal and role in {
-            Qt.ItemDataRole.DisplayRole,
-            Qt.ItemDataRole.AccessibleTextRole,
-        }:
-            return COLUMN_TITLES[EntityColumn(section)]
-        return None
 
 
 class EntityFilter(QSortFilterProxyModel):

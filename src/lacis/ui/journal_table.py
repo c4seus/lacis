@@ -3,7 +3,6 @@ from enum import IntEnum
 from typing import override
 
 from PySide6.QtCore import (
-    QAbstractTableModel,
     QModelIndex,
     QObject,
     QSortFilterProxyModel,
@@ -20,6 +19,7 @@ from lacis.ui.data_table import (
     TONE_ROLE,
     BadgeDelegate,
     Index,
+    RowTableModel,
     configure_table,
     stretch_column,
 )
@@ -82,23 +82,9 @@ def tone_of(row: LogRow, column: LogColumn) -> str | None:
     return None
 
 
-class LogTableModel(QAbstractTableModel):
+class LogTableModel(RowTableModel[LogRow]):
     def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
-        self.rows: tuple[LogRow, ...] = ()
-
-    def show_rows(self, rows: tuple[LogRow, ...]) -> None:
-        self.beginResetModel()
-        self.rows = rows
-        self.endResetModel()
-
-    @override
-    def rowCount(self, parent: Index | None = None) -> int:
-        return 0 if parent is not None and parent.isValid() else len(self.rows)
-
-    @override
-    def columnCount(self, parent: Index | None = None) -> int:
-        return 0 if parent is not None and parent.isValid() else len(LogColumn)
+        super().__init__(tuple(COLUMN_TITLES[column] for column in LogColumn), parent)
 
     @override
     def data(self, index: Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
@@ -116,20 +102,6 @@ class LogTableModel(QAbstractTableModel):
         }
         value = values.get(role)
         return None if value is None else value()
-
-    @override
-    def headerData(
-        self,
-        section: int,
-        orientation: Qt.Orientation,
-        role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> object:
-        if orientation is Qt.Orientation.Horizontal and role in {
-            Qt.ItemDataRole.DisplayRole,
-            Qt.ItemDataRole.AccessibleTextRole,
-        }:
-            return COLUMN_TITLES[LogColumn(section)]
-        return None
 
 
 class JournalTab(QWidget):
