@@ -36,8 +36,6 @@ class Colours:
     soft_success: str
     closed: str
     soft_closed: str
-    demonstration: str
-    soft_demonstration: str
     company: str
     person: str
     address: str
@@ -54,19 +52,12 @@ class Spacing:
     step_1: int = 4
     step_2: int = 8
     step_3: int = 12
-    step_4: int = 16
-    step_5: int = 20
-    step_6: int = 24
-    step_8: int = 32
-    step_10: int = 40
-    step_12: int = 48
 
 
 @dataclass(frozen=True)
 class Radii:
     small: int = 4
     medium: int = 8
-    pill: int = 999
 
 
 @dataclass(frozen=True)
@@ -130,8 +121,6 @@ LIGHT_THEME = Theme(
         soft_success="#e4f4ec",
         closed="#5f6773",
         soft_closed="#eceef1",
-        demonstration="#6e4400",
-        soft_demonstration="#fff4dc",
         company="#3d63dd",
         person="#c9831b",
         address="#1f9a6e",
@@ -170,8 +159,6 @@ DARK_THEME = Theme(
         soft_success="#13301f",
         closed="#a3abb7",
         soft_closed="#262b33",
-        demonstration="#f3c46b",
-        soft_demonstration="#2e2510",
         company="#7c9cff",
         person="#f2b04e",
         address="#4cc79a",
@@ -211,8 +198,6 @@ HIGH_CONTRAST_LIGHT_THEME = Theme(
         soft_success="#e0f5ea",
         closed="#3d3d3d",
         soft_closed="#ebebeb",
-        demonstration="#5c3a00",
-        soft_demonstration="#fff2d6",
         company="#1f4fd1",
         person="#9a5200",
         address="#00704d",
@@ -252,8 +237,6 @@ HIGH_CONTRAST_DARK_THEME = Theme(
         soft_success="#002614",
         closed="#d9d9d9",
         soft_closed="#262626",
-        demonstration="#ffd27a",
-        soft_demonstration="#2e2200",
         company="#8fb3ff",
         person="#ffbf47",
         address="#4de0a8",
@@ -265,5 +248,3 @@ HIGH_CONTRAST_DARK_THEME = Theme(
         graph_edge="#b3b3b3",
     ),
 )
-
-THEMES = (LIGHT_THEME, DARK_THEME, HIGH_CONTRAST_LIGHT_THEME, HIGH_CONTRAST_DARK_THEME)

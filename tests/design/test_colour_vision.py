@@ -3,10 +3,11 @@ from PySide6.QtCore import Qt
 
 from colour_vision import ColourVision, simulated
 from contrast_checks import LARGE_TEXT_AND_INTERFACE_MINIMUM_RATIO, contrast_ratio
-from lacis.design.tokens import THEMES, Theme
+from lacis.design.tokens import Theme
 from lacis.graph.drawing import SHAPES, EdgeKind, GraphEdge
 from lacis.signals.signal import Severity
 from lacis.ui.graph_view import RING_COUNTS, edge_pen, ring_pen
+from themes import THEMES
 
 LINE_COLOURS = ("graph_edge", "high_severity", "medium_severity", "low_severity", "identity")
 SHAPE_COLOURS = ("company", "person", "address", "establishment", "foreign_company")
