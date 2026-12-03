@@ -78,11 +78,13 @@ def listed_entity(drawing: GraphDrawing, node: GraphNode) -> ListedEntity:
 def graph_listing(drawing: GraphDrawing, graph_filter: GraphFilter) -> tuple[ListedKind, ...]:
     shown = shown_drawing(drawing, graph_filter)
     listing = []
+
     for kind in KIND_FILTER_LABELS:
         nodes = sorted(
             (node for node in shown.nodes if node.kind is kind),
             key=lambda node: sortable(spoken_label(node)),
         )
+
         if nodes:
             listing.append(ListedKind(kind, tuple(listed_entity(shown, node) for node in nodes)))
     return tuple(listing)

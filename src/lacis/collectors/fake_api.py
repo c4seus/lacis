@@ -34,8 +34,10 @@ class InvalidParameterError(Exception):
 
 def whole_number(parameters: httpx.QueryParams, name: str, default: int, minimum: int) -> int:
     text = parameters.get(name)
+
     if text is None:
         return default
+
     if not text.isdigit() or int(text) < minimum:
         raise InvalidParameterError(f"Paramètre {name} invalide : {text}")
     return int(text)
@@ -69,9 +71,11 @@ class FakeApi:
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         route = (request.method, request.url.host, request.url.path)
+
         try:
             if route == ("GET", COMPANY_REGISTER_HOST, COMPANY_SEARCH_PATH):
                 return httpx.Response(200, json=self.search_companies(request.url.params))
+
             if route == ("GET", BODACC_HOST, BODACC_RECORDS_PATH):
                 return httpx.Response(200, json=self.search_notices(request.url.params))
         except InvalidParameterError as invalid_parameter:
@@ -95,18 +99,22 @@ class FakeApi:
     def search_companies(self, parameters: httpx.QueryParams) -> JsonObject:
         page = whole_number(parameters, "page", 1, 1)
         per_page = whole_number(parameters, "per_page", DEFAULT_COMPANIES_PER_PAGE, 1)
+
         if per_page > MAXIMUM_COMPANIES_PER_PAGE:
             raise InvalidParameterError(f"Paramètre per_page invalide : {per_page}")
         query = parameters.get("q", "").strip()
         last_name = parameters.get("nom_personne", "").strip()
         first_names = parameters.get("prenoms_personne", "").strip()
+
         if not query and not last_name:
             raise InvalidParameterError("Veuillez indiquer au moins un terme de recherche.")
         results: list[JsonObject] = []
+
         for company in self.scenario.companies:
             if last_name and not directed_by(company, last_name, first_names):
                 continue
             matching_establishments = self.matching_establishments(company, query)
+
             if matching_establishments is not None:
                 results.append(company.record(matching_establishments))
         first_result = (page - 1) * per_page
@@ -123,8 +131,10 @@ class FakeApi:
         company: FictionalCompany, query: str
     ) -> list[FictionalEstablishment] | None:
         digits = query.replace(" ", "")
+
         if digits.isdigit() and len(digits) == SIREN_LENGTH:
             return list(company.establishments) if company.siren == digits else None
+
         if digits.isdigit() and len(digits) == SIRET_LENGTH:
             found = [
                 establishment
@@ -142,11 +152,13 @@ class FakeApi:
 
     def search_notices(self, parameters: httpx.QueryParams) -> JsonObject:
         limit = whole_number(parameters, "limit", DEFAULT_NOTICES_PER_PAGE, 1)
+
         if limit > MAXIMUM_NOTICES_PER_PAGE:
             raise InvalidParameterError(f"Paramètre limit invalide : {limit}")
         offset = whole_number(parameters, "offset", 0, 0)
         notices = self.filtered_notices(parameters.get("where"))
         order = parameters.get("order_by")
+
         if order is not None:
             if order not in NOTICE_ORDERS:
                 raise InvalidParameterError(f"Tri non pris en charge : {order}")
@@ -160,6 +172,7 @@ class FakeApi:
         if where is None:
             return list(self.scenario.notices)
         register_filter = REGISTER_FILTER.match(where)
+
         if register_filter is None:
             raise InvalidParameterError(f"Filtre non pris en charge : {where}")
         siren = register_filter["siren"].replace(" ", "")

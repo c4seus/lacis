@@ -64,8 +64,10 @@ class PhoenixPair:
     @property
     def severity(self) -> Severity | None:
         clue = self.same_address or self.close_name
+
         if self.closed.liquidated and clue:
             return Severity.HIGH
+
         if self.closed.liquidated or clue:
             return Severity.MEDIUM
         return None
@@ -91,6 +93,7 @@ def name_words(label: str) -> set[str]:
 
 def names_are_close(first: str, second: str, overlap: float) -> bool:
     first_words, second_words = name_words(first), name_words(second)
+
     if not first_words or not second_words:
         return False
     shared = len(first_words & second_words)
@@ -102,6 +105,7 @@ def closed_after_insolvency(
 ) -> ClosedCompany | None:
     closed_on = closing_date(company)
     notices = insolvency_notices(context, company)
+
     if closed_on is None or not notices:
         return None
     return ClosedCompany(company, closed_on, mentions_liquidation(notices))
@@ -118,6 +122,7 @@ def registered_offices(context: InvestigationContext, company: Entity) -> set[st
 
 def delay_text(created_on: date, closed_on: date) -> str:
     months = round(months_between(created_on, closed_on))
+
     if months == 0:
         return "le même mois"
     return f"{months} mois {'plus tôt' if created_on < closed_on else 'plus tard'}"
@@ -152,6 +157,7 @@ def directors_by_company(
     context: InvestigationContext, settings: RuleSettings
 ) -> dict[str, DirectorsByIdentity]:
     directors: dict[str, DirectorsByIdentity] = {}
+
     for mandate in mandates(context, settings):
         by_identity = directors.setdefault(mandate.company.identifier, {})
         by_identity.setdefault(mandate.identity, []).append(mandate.director)
@@ -166,13 +172,17 @@ def phoenix_pairs(context: InvestigationContext, settings: RuleSettings) -> list
         context.entities_of(EntityKind.COMPANY), key=lambda company: company.identifier
     )
     pairs = []
+
     for company in companies:
         closed = closed_after_insolvency(context, company)
+
         if closed is None or activity(company) is None:
             continue
         closed_directors = directors.get(company.identifier, {})
+
         for successor in companies:
             created_on = creation_date(successor)
+
             if (
                 successor is company
                 or activity(successor) != activity(company)
@@ -183,6 +193,7 @@ def phoenix_pairs(context: InvestigationContext, settings: RuleSettings) -> list
                 continue
             successor_directors = directors.get(successor.identifier, {})
             shared = sorted(set(closed_directors) & set(successor_directors))
+
             if not shared:
                 continue
             pairs.append(

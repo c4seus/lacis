@@ -41,6 +41,7 @@ def theme_style() -> str:
 
 def placed_drawing(connection: sqlite3.Connection, report: SignalReport | None) -> GraphDrawing:
     drawing = graph_drawing(connection, report)
+
     if not drawing.needs_layout:
         return drawing
     structure = read_structure(connection)

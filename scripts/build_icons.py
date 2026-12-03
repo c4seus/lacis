@@ -57,6 +57,7 @@ def icon_file(icons: list[RenderedIcon]) -> bytes:
     images = [png_bytes(icon.image) for icon in icons]
     offset = ICON_DIRECTORY_HEADER.size + ICON_DIRECTORY_ENTRY.size * len(icons)
     entries = []
+
     for icon, image in zip(icons, images, strict=True):
         side = encoded_size(icon.size)
         entries.append(
@@ -72,6 +73,7 @@ def icon_file(icons: list[RenderedIcon]) -> bytes:
 def icon_images(data: bytes) -> list[RenderedIcon]:
     _reserved, _kind, count = ICON_DIRECTORY_HEADER.unpack_from(data)
     icons = []
+
     for position in range(count):
         width, _height, _colours, _reserved_byte, _planes, _bits, length, offset = (
             ICON_DIRECTORY_ENTRY.unpack_from(
@@ -87,6 +89,7 @@ def icon_images(data: bytes) -> list[RenderedIcon]:
 
 def build(root: Path) -> list[Path]:
     written = []
+
     for size in HICOLOR_SIZES:
         target = root / hicolor_icon(size)
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -118,6 +121,7 @@ def same_pixels(first: QImage, second: QImage) -> bool:
 
 def same_windows_icon(root: Path, data: bytes) -> bool:
     icons = icon_images(data)
+
     if [icon.size for icon in icons] != list(WINDOWS_SIZES):
         return False
     return all(same_pixels(icon.image, rendered_application_icon(icon.size)) for icon in icons)
@@ -131,9 +135,11 @@ def outdated(root: Path) -> list[Path]:
     ]
     scalable = root / scalable_icon()
     master = APPLICATION_ICON_DIRECTORY / LARGE_MASTER
+
     if not scalable.is_file() or scalable.read_bytes() != master.read_bytes():
         stale.append(scalable_icon())
     windows_icon = root / WINDOWS_ICON
+
     if not windows_icon.is_file() or not same_windows_icon(root, windows_icon.read_bytes()):
         stale.append(WINDOWS_ICON)
     return stale
@@ -142,11 +148,13 @@ def outdated(root: Path) -> list[Path]:
 def main(root: Path, arguments: list[str]) -> int:
     if arguments == ["--check"]:
         stale = outdated(root)
+
         for path in stale:
             print(
                 f"{path.as_posix()} does not match its master: run python scripts/build_icons.py"
             )
         return 1 if stale else 0
+
     for path in build(root):
         print(path.relative_to(root).as_posix())
     return 0

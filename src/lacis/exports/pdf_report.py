@@ -47,6 +47,7 @@ def css_string(text: str) -> str:
 
 def font_faces() -> str:
     faces = []
+
     for file_name, weight in FONT_FILES:
         data = base64.b64encode((FONT_DIRECTORY / file_name).read_bytes()).decode("ascii")
         faces.append(
@@ -72,8 +73,10 @@ def page_style(content: ReportContent) -> str:
 
 def report_body(text: str) -> str:
     converter = markdown.Markdown(extensions=[TableExtension()], output_format="html")
+
     for processor in RAW_HTML_PROCESSORS:
         converter.preprocessors.deregister(processor)
+
     for pattern in REMOTE_INLINE_PATTERNS:
         converter.inlinePatterns.deregister(pattern)
     tokenized = ANCHOR.sub(lambda found: f"⟦{found[1]}⟧", text)
@@ -102,6 +105,7 @@ def report_html(content: ReportContent) -> str:
 
 def bundled_library_settings(executable: Path, environment: Mapping[str, str]) -> dict[str, str]:
     directory = executable.parent
+
     if not (directory / BUNDLED_PANGO).is_file():
         return {}
     settings = {

@@ -75,8 +75,10 @@ class Block:
 
 def spread(desired: dict[str, float]) -> dict[str, float]:
     blocks: list[Block] = []
+
     for identifier, position in sorted(desired.items(), key=lambda item: (item[1], item[0])):
         block = Block([identifier], [position])
+
         while blocks and blocks[-1].end + MINIMUM_GAP > block.start:
             previous = blocks.pop()
             previous.absorb(block)
@@ -91,6 +93,7 @@ def spread(desired: dict[str, float]) -> dict[str, float]:
 
 def neighbourhoods(pairs: Iterable[Pair]) -> dict[str, list[str]]:
     neighbours: dict[str, list[str]] = {}
+
     for first, second in pairs:
         neighbours.setdefault(first, []).append(second)
         neighbours.setdefault(second, []).append(first)
@@ -100,8 +103,10 @@ def neighbourhoods(pairs: Iterable[Pair]) -> dict[str, list[str]]:
 def row_of(entity: Entity, director_only: set[str]) -> int:
     if entity.kind is EntityKind.COMPANY:
         return DIRECTOR_ROW if entity.identifier in director_only else COMPANY_ROW
+
     if entity.kind is EntityKind.ESTABLISHMENT:
         return ESTABLISHMENT_ROW
+
     if entity.kind is EntityKind.ADDRESS:
         return ADDRESS_ROW
     return DIRECTOR_ROW
@@ -112,13 +117,16 @@ def layered_positions(
 ) -> dict[str, Point]:
     neighbours = neighbourhoods(pairs)
     rows: dict[int, list[Entity]] = {row: [] for row in ROW_ORDER}
+
     for entity in entities:
         rows[row_of(entity, director_only)].append(entity)
     placed: dict[str, float] = {}
     positions: dict[str, Point] = {}
+
     for row in ROW_ORDER:
         members = sorted(rows[row], key=lambda entity: (entity.label, entity.identifier))
         desired = {}
+
         for index, entity in enumerate(members):
             around = [
                 placed[neighbour]
@@ -126,6 +134,7 @@ def layered_positions(
                 if neighbour in placed
             ]
             desired[entity.identifier] = fmean(around) if around else index * COLUMN_GAP
+
         for identifier, position in spread(desired).items():
             placed[identifier] = position
             positions[identifier] = (position, ROW_HEIGHTS[row])
@@ -157,6 +166,7 @@ def scattered_positions(identifiers: Iterable[str]) -> dict[str, Point]:
     ordered = sorted(identifiers)
     side = scattered_side(len(ordered))
     positions = {}
+
     for identifier in ordered:
         digest = hashlib.sha256(identifier.encode("utf-8")).digest()
         across = int.from_bytes(digest[:4], "big") / 2**32
@@ -183,21 +193,26 @@ def initial_positions(
     positions = {
         identifier: point for identifier, point in known.items() if identifier in identifiers
     }
+
     if not positions:
         return first_positions(entities, pairs, director_only)
     neighbours = neighbourhoods(pairs)
     pending = sorted(identifiers - set(positions))
+
     while pending:
         newcomers = {}
+
         for identifier in pending:
             around = [
                 positions[neighbour]
                 for neighbour in neighbours.get(identifier, [])
                 if neighbour in positions
             ]
+
             if around:
                 centre = (fmean(x for x, _ in around), fmean(y for _, y in around))
                 newcomers[identifier] = beside(centre, identifier, NEWCOMER_DISTANCE)
+
         if not newcomers:
             newcomers[pending[0]] = free_spot(positions)
         positions.update(newcomers)
@@ -211,6 +226,7 @@ def cell_of(point: Point) -> tuple[int, int]:
 
 def nearby(cells: dict[tuple[int, int], list[str]], point: Point) -> Iterable[str]:
     column, row = cell_of(point)
+
     for column_step in (-1, 0, 1):
         for row_step in (-1, 0, 1):
             yield from cells.get((column + column_step, row + row_step), ())
@@ -220,6 +236,7 @@ def separation(first: str, second: str, positions: dict[str, Point]) -> tuple[fl
     delta_x = positions[first][0] - positions[second][0]
     delta_y = positions[first][1] - positions[second][1]
     distance = math.hypot(delta_x, delta_y)
+
     if distance == 0:
         angle = direction_of(f"{first}|{second}")
         return math.cos(angle), math.sin(angle), 1.0
@@ -230,10 +247,12 @@ def repulsion(
     identifier: str, positions: dict[str, Point], cells: dict[tuple[int, int], list[str]]
 ) -> Point:
     push_x = push_y = 0.0
+
     for other in nearby(cells, positions[identifier]):
         if other == identifier:
             continue
         delta_x, delta_y, distance = separation(identifier, other, positions)
+
         if distance < REPULSION_REACH:
             strength = IDEAL_DISTANCE**2 / distance**2
             push_x += delta_x * strength
@@ -245,9 +264,11 @@ def attraction(moves: dict[str, Point], links: list[Pair], positions: dict[str, 
     for first, second in links:
         delta_x, delta_y, distance = separation(first, second, positions)
         strength = distance / IDEAL_DISTANCE
+
         if first in moves:
             move_x, move_y = moves[first]
             moves[first] = (move_x - delta_x * strength, move_y - delta_y * strength)
+
         if second in moves:
             move_x, move_y = moves[second]
             moves[second] = (move_x + delta_x * strength, move_y + delta_y * strength)
@@ -255,6 +276,7 @@ def attraction(moves: dict[str, Point], links: list[Pair], positions: dict[str, 
 
 def limited(move: Point, temperature: float) -> Point:
     length = math.hypot(*move)
+
     if length <= temperature:
         return move
     return (move[0] / length * temperature, move[1] / length * temperature)
@@ -269,10 +291,12 @@ def step(
     positions: dict[str, Point], links: list[Pair], free: list[str], temperature: float
 ) -> None:
     cells: dict[tuple[int, int], list[str]] = {}
+
     for identifier, point in positions.items():
         cells.setdefault(cell_of(point), []).append(identifier)
     moves = {identifier: repulsion(identifier, positions, cells) for identifier in free}
     attraction(moves, links, positions)
+
     for identifier, move in moves.items():
         move_x, move_y = limited(move, temperature)
         x, y = positions[identifier]
@@ -288,9 +312,11 @@ def relax(
 ) -> dict[str, Point]:
     positions = dict(positions)
     free = sorted(set(positions) - fixed)
+
     if not free:
         return positions
     links = [pair for pair in pairs if pair[0] in positions and pair[1] in positions]
+
     for iteration in range(cooling.iterations):
         step(
             positions,
@@ -308,8 +334,10 @@ def lay_out(request: LayoutRequest, pause: Callable[[], None] = no_pause) -> dic
         request.entities, request.layered_pairs, request.director_only, request.known
     )
     fixed = set(request.known) & set(positions)
+
     if fixed:
         return relax(positions, request.pairs, fixed, pause)
+
     if len(request.entities) <= LAYERED_LIMIT:
         return positions
     side = scattered_side(len(request.entities))

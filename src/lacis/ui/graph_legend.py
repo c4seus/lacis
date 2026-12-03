@@ -93,6 +93,7 @@ class LinkSwatch(QWidget):
         start = QPointF(1, middle)
         end = QPointF(self.width() - 1, middle)
         painter.setPen(edge_pen(colours, self.kind))
+
         if self.kind is EdgeKind.DIRECTS:
             arrow = arrow_head(end, start)
             painter.drawLine(QLineF(start, (arrow.at(1) + arrow.at(2)) / 2))
@@ -122,6 +123,7 @@ class RingSwatch(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(ring_pen(self.colours_provider(), self.severity))
         painter.setBrush(Qt.BrushStyle.NoBrush)
+
         for order in range(RING_COUNTS[self.severity]):
             inset = RING_WIDTH / 2 + order * (RING_WIDTH + RING_GAP)
             painter.drawEllipse(QRectF(self.rect()).adjusted(inset, inset, -inset, -inset))
@@ -173,9 +175,11 @@ class GraphLegend(QFrame):
         layout.setContentsMargins(10, 6, 10, 6)
         layout.setSpacing(6)
         kinds = self.add_row(layout)
+
         for kind, text in KIND_ENTRIES:
             self.add_entry(kinds, KindSwatch(kind, colours_provider, self), text, "legend")
         links = self.add_row(layout)
+
         for edge_kind, text in LINK_ENTRIES:
             self.add_entry(links, LinkSwatch(edge_kind, colours_provider, self), text, "legend")
         signals = self.add_row(layout)
@@ -183,6 +187,7 @@ class GraphLegend(QFrame):
         signal_label.setProperty("tone", "legend-signal")
         self.entry_labels.append(signal_label)
         signals.addWidget(signal_label)
+
         for severity, text in SEVERITY_ENTRIES:
             self.add_entry(signals, RingSwatch(severity, colours_provider, self), text, "legend")
         notes = self.add_row(layout)
@@ -191,6 +196,7 @@ class GraphLegend(QFrame):
         verdict_label.setProperty("tone", "legend-signal")
         self.entry_labels.append(verdict_label)
         notes.addWidget(verdict_label)
+
         for verdict in Verdict:
             swatch = VerdictSwatch(verdict, colours_provider, self)
             self.add_entry(notes, swatch, verdict.label.lower(), "legend")
@@ -216,6 +222,7 @@ class GraphLegend(QFrame):
 
     def fit(self, available_width: int) -> None:
         self.adjustSize()
+
         if self.width() > available_width:
             self.resize(available_width, self.heightForWidth(available_width))
 

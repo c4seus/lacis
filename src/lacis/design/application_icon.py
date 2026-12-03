@@ -33,6 +33,7 @@ def rendered_application_icon(size: int) -> QImage:
 
 def application_icon() -> QIcon:
     icon = QIcon()
+
     for size in WINDOW_ICON_SIZES:
         icon.addPixmap(QPixmap.fromImage(rendered_application_icon(size)))
     return icon

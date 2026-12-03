@@ -91,13 +91,17 @@ ANNOTATION_COLUMNS = (EntityColumn.NOTE, EntityColumn.VERDICT)
 def sort_value(row: EntityRow, column: EntityColumn) -> str | float:
     if column is EntityColumn.NAME:
         return sortable(row.label)
+
     if column is EntityColumn.KIND:
         return sortable(row.kind_label)
+
     if column is EntityColumn.STATUS:
         return sortable(row.status_text) or LAST_TEXT
+
     if column is EntityColumn.SCORE:
         rank, score = row.sort_score
         return rank * 10 + score
+
     if column in ANNOTATION_COLUMNS:
         return annotation_sort_value(row, column)
     return float(row.links)
@@ -125,12 +129,16 @@ def shown_text(row: EntityRow, column: EntityColumn) -> str:
 def spoken_text(row: EntityRow, column: EntityColumn) -> str:
     if column is EntityColumn.NAME:
         return f"{row.label}, {row.kind_label}"
+
     if column is EntityColumn.STATUS:
         return row.status_text or NO_STATUS_TEXT
+
     if column is EntityColumn.SCORE:
         return row.spoken_score
+
     if column is EntityColumn.LINKS:
         return f"{row.links} lien{'s' if row.links > 1 else ''}"
+
     if column in ANNOTATION_COLUMNS:
         return annotation_spoken_text(row, column)
     return shown_text(row, column)
@@ -145,6 +153,7 @@ def annotation_spoken_text(row: EntityRow, column: EntityColumn) -> str:
 def tone_of(row: EntityRow, column: EntityColumn) -> str | None:
     if column is EntityColumn.STATUS and row.status is not None:
         return row.status.tone.value
+
     if column is EntityColumn.SCORE and row.severity is not None:
         return row.severity.value
     return None
@@ -169,8 +178,10 @@ class EntityTableModel(RowTableModel[EntityRow]):
             IDENTIFIER_ROLE: lambda: row.identifier,
             TONE_ROLE: lambda: tone_of(row, column),
         }
+
         if role == Qt.ItemDataRole.DecorationRole and column is EntityColumn.NAME:
             return self.kind_icons.icon(row.kind)
+
         if role == Qt.ItemDataRole.TextAlignmentRole and column in {
             EntityColumn.SCORE,
             EntityColumn.LINKS,
@@ -215,10 +226,13 @@ class EntityFilter(QSortFilterProxyModel):
     @override
     def filterAcceptsRow(self, source_row: int, _source_parent: Index) -> bool:
         row = self.entity_model.rows[source_row]
+
         if self.flagged_only and not row.flagged:
             return False
+
         if self.tag is not None and self.tag not in row.tags:
             return False
+
         if self.verdict is not None and row.verdict is not self.verdict:
             return False
         return self.searched in row.label.casefold()
@@ -246,6 +260,7 @@ class EntitiesTab(QWidget):
         self.flagged_box.toggled.connect(self.proxy.show_flagged_only)
         self.sort_box = QComboBox(self)
         self.sort_box.setAccessibleName(SORT_ACCESSIBLE_NAME)
+
         for title, _column, _order in SORT_CHOICES:
             self.sort_box.addItem(title)
         self.sort_box.currentIndexChanged.connect(self.sort_by_choice)
@@ -286,6 +301,7 @@ class EntitiesTab(QWidget):
             self.verdict_box,
             self.table,
         )
+
         for first, second in pairwise(tab_order):
             self.setTabOrder(first, second)
         self.show_tags((), None)
@@ -300,6 +316,7 @@ class EntitiesTab(QWidget):
         verdict_box = QComboBox(self)
         verdict_box.setAccessibleName(VERDICT_ACCESSIBLE_NAME)
         verdict_box.addItem(EVERY_VERDICT_TEXT, "")
+
         for verdict in Verdict:
             verdict_box.addItem(verdict.label, verdict.value)
         verdict_box.currentIndexChanged.connect(self.follow_verdict_box)
@@ -324,6 +341,7 @@ class EntitiesTab(QWidget):
         blocked = self.tag_box.blockSignals(True)
         self.tag_box.clear()
         self.tag_box.addItem(EVERY_TAG_TEXT, None)
+
         for tag in tags:
             self.tag_box.addItem(tag.label, tag.key)
         self.tag_box.blockSignals(blocked)
@@ -370,8 +388,10 @@ class EntitiesTab(QWidget):
     def mark_selected(self, identifier: str | None) -> None:
         selection = self.table.selectionModel()
         self.following = True
+
         try:
             identifiers = self.shown_identifiers()
+
             if identifier in identifiers:
                 index = self.proxy.index(identifiers.index(identifier), 0)
                 selection.setCurrentIndex(

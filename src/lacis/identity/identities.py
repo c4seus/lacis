@@ -18,6 +18,7 @@ class PersonIdentities(PersonGroups):
         super().__init__()
         self.graph_store = graph_store
         self.join_decisions(decision_store)
+
         if include_probable:
             for proposal in homonym_proposals(graph_store, decision_store):
                 if proposal.confidence in PROPOSALS_TAKEN_AS_SAME:

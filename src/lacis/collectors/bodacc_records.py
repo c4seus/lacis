@@ -133,10 +133,13 @@ def valid_date(year: str, month: int | str, day: str) -> date | None:
 def dates_in_text(text: str) -> Iterator[date | None]:
     for match in WRITTEN_DATE.finditer(text):
         month = MONTH_OF_NAME.get(normalise_text(match[2]))
+
         if month is not None:
             yield valid_date(match[3], month, match[1])
+
     for match in NUMERIC_DATE.finditer(text):
         yield valid_date(match[3], match[2], match[1])
+
     for match in ISO_DATE.finditer(text):
         yield valid_date(match[1], match[2], match[3])
 
@@ -173,9 +176,11 @@ def new_addresses_in(texts: list[str]) -> list[str]:
 def country_in(new_address: str) -> str | None:
     for part in ADDRESS_PARTS.split(new_address):
         country = COUNTRY_OF_NORMALISED_NAME.get(normalise_text(part))
+
         if country is not None:
             return country
     words = f" {normalise_text(new_address)} "
+
     for normalised_country, country in COUNTRY_OF_NORMALISED_NAME.items():
         if any(f" {word} {normalised_country} " in words for word in DESTINATION_WORDS):
             return country
@@ -190,10 +195,13 @@ def is_abroad(new_address: str) -> bool:
 def effective_date_in(details: list[object], texts: list[str]) -> date | None:
     for detail in details:
         stated = date_in_text(first_value(detail, EFFECTIVE_DATE_KEYS))
+
         if stated is not None:
             return stated
+
     for text in texts:
         found = date_in_text(text)
+
         if found is not None:
             return found
     return None
@@ -203,12 +211,15 @@ def office_transfer_in(record: dict[str, Any], published_on: date) -> OfficeTran
     details = [decoded(record.get(field_name)) for field_name in TRANSFER_FIELDS]
     texts = [text for detail in details for text in strings_in(detail)]
     new_addresses = new_addresses_in(texts)
+
     if not new_addresses:
         return None
     persons = decoded(record.get("listepersonnes"))
     stated = stated_country([*details, *objects_of(persons, OFFICE_ADDRESS_KEY)])
+
     if stated is None:
         country = next(filter(None, map(country_in, new_addresses)), None)
+
         if country is None and not any(map(is_abroad, new_addresses)):
             return None
     elif normalise_text(stated) == DOMESTIC_COUNTRY:
@@ -216,6 +227,7 @@ def office_transfer_in(record: dict[str, Any], published_on: date) -> OfficeTran
     else:
         country = COUNTRY_OF_NORMALISED_NAME.get(normalise_text(stated), stated)
     effective_on = effective_date_in(details, texts)
+
     if effective_on is None:
         return OfficeTransfer(country, published_on, effective_date_stated=False)
     return OfficeTransfer(country, effective_on, effective_date_stated=True)
@@ -226,6 +238,7 @@ def notice_record_in(body: bytes | str, identifier: str) -> dict[str, Any] | Non
         records = json.loads(body)["results"]
     except (KeyError, TypeError, ValueError):
         return None
+
     if not isinstance(records, list):
         return None
     return next(

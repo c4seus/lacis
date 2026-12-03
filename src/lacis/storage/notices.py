@@ -153,6 +153,7 @@ class NoticeStore:
         with self.connection:
             existing = self.notice(collected_notice.identifier)
             is_newest = existing is None or response.collected_at >= existing.last_collected_at
+
             if existing is None:
                 self.insert_notice(collected_notice, response)
             elif is_newest:
@@ -211,6 +212,7 @@ class NoticeStore:
 
     def save_roles(self, collected_notice: CollectedNotice, replace_known_roles: bool) -> None:
         conflict_action = REPLACE_ROLE if replace_known_roles else KEEP_ROLE
+
         for company_identifier, role in collected_notice.companies.items():
             self.connection.execute(
                 f"""
@@ -229,6 +231,7 @@ class NoticeStore:
 
     def require_notice(self, identifier: str) -> Notice:
         notice = self.notice(identifier)
+
         if notice is None:
             raise KeyError(identifier)
         return notice
@@ -248,6 +251,7 @@ class NoticeStore:
             (company_identifier,),
         ).fetchall()
         notices_by_family: dict[NoticeFamily, list[CompanyNotice]] = {}
+
         for *notice_row, role in rows:
             notice = notice_from_row(tuple(notice_row))
             notices_by_family.setdefault(notice.family, []).append(
@@ -263,6 +267,7 @@ class NoticeStore:
     ) -> list[Notice]:
         refreshed_at = response.collected_at.isoformat()
         returned = set(returned_notice_identifiers)
+
         with self.connection:
             candidates = self.connection.execute(
                 """

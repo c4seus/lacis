@@ -95,6 +95,7 @@ class EntityLabels:
         self, identifier: str, explanation: str, score: float | None, fallback_label: str = ""
     ) -> QueueEntity:
         node = self.nodes.get(identifier)
+
         if node is None:
             label = fallback_label or identifier
             return QueueEntity(identifier, kind_of(identifier), label, explanation, score)
@@ -110,12 +111,15 @@ def signal_group(rule: str, signals: list[Signal], labels: EntityLabels) -> Sign
     strongest = ordered[0]
     title = f"{strongest.title} · {strongest.severity.label.lower()}"
     entities: dict[str, QueueEntity] = {}
+
     for signal in ordered:
         entities.setdefault(
             signal.subject, labels.entity(signal.subject, signal.explanation, signal.score)
         )
+
     for signal in ordered:
         evidence = f"{EVIDENCE_PREFIX}{labels.label(signal.subject)}"
+
         for identifier in signal.justifying_entities:
             entities.setdefault(identifier, labels.entity(identifier, evidence, signal.score))
     return SignalGroup(rule, title, tuple(entities.values()))
@@ -127,6 +131,7 @@ def signal_groups(
     if overview.report is None:
         return ()
     by_rule: dict[str, list[Signal]] = {}
+
     for signal in overview.report.signals:
         by_rule.setdefault(signal.rule, []).append(signal)
     groups = [signal_group(rule, signals, labels) for rule, signals in by_rule.items()]
@@ -171,10 +176,13 @@ def expansion_message(label: str, report: ExpansionReport) -> str:
     added = len(report.changes.new_entities)
     found = counted(added, "entité ajoutée", "entités ajoutées") if added else "rien de nouveau"
     message = f"Extension de {label} terminée\u00a0: {found}"
+
     if report.cap_reached:
         message = f"{message}. {report.cap_message}"
+
     if report.truncated_searches:
         message = f"{message}. {report.truncation_message}"
+
     if report.failures:
         failures = counted(len(report.failures), "source en échec", "sources en échec")
         message = f"{message} ({failures})"
@@ -185,8 +193,10 @@ def notices_message(label: str, report: ExpansionReport) -> str:
     new = len(report.changes.new_notices)
     withdrawn = len(report.changes.withdrawn_notices)
     parts = []
+
     if new:
         parts.append(counted(new, "nouvelle annonce", "nouvelles annonces"))
+
     if withdrawn:
         parts.append(counted(withdrawn, "annonce retirée", "annonces retirées"))
     found = ", ".join(parts) if parts else "rien de nouveau"
@@ -195,6 +205,7 @@ def notices_message(label: str, report: ExpansionReport) -> str:
 
 def expansion_cancelled_message(label: str, report: ExpansionReport | None) -> str:
     added = 0 if report is None else len(report.changes.new_entities)
+
     if not added:
         return f"Extension de {label} annulée\u00a0: rien n'a été ajouté"
     found = counted(added, "entité ajoutée", "entités ajoutées")
@@ -216,6 +227,7 @@ class RunningCollection:
     def status_text(self) -> str:
         if self.cancelling:
             return CANCELLING_TEXT
+
         if self.progress == ExpansionProgress():
             return STARTING_TEXT
         return self.progress.summary
@@ -239,10 +251,12 @@ class ReviewNews:
     @property
     def message(self) -> str:
         parts = []
+
         if self.signals:
             parts.append(
                 counted(len(self.signals), "nouveau signal d'alerte", "nouveaux signaux d'alerte")
             )
+
         if self.homonyms:
             parts.append(
                 counted(

@@ -101,6 +101,7 @@ def graph_snapshot(
     verdicts = VerdictStore(connection)
     tags = TagStore(connection)
     nodes = []
+
     for entity in entities:
         verdict = verdicts.verdict(entity.identifier)
         nodes.append(

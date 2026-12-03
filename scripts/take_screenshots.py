@@ -92,6 +92,7 @@ def instant_demo_environment() -> CollectionEnvironment:
 
 def released_version(changelog: str) -> str:
     released = [section.name for section in changelog_sections(changelog) if section.date]
+
     if not released:
         raise ValueError("The changelog has no released version yet")
     return released[0]
@@ -113,6 +114,7 @@ def pause(milliseconds: int) -> None:
 
 def wait_until(condition: Callable[[], bool], description: str) -> None:
     deadline = time.monotonic() + SCENE_TIMEOUT_SECONDS
+
     while not condition():
         if time.monotonic() > deadline:
             raise TimeoutError(f"The demo mode did not {description} in time")
@@ -156,6 +158,7 @@ def search_the_address_of_the_plumbers(window: MainWindow) -> None:
 
 def add_the_plumbers(window: MainWindow) -> dict[str, str]:
     rows = [row for row in window.search_popup.rows if row.result.title in PLUMBERS]
+
     for row in rows:
         window.register_search.choose(row)
         settle(window)
@@ -169,6 +172,7 @@ def confirm_the_homonym(window: MainWindow) -> None:
     same_person = [
         button for button in buttons if button.text() == SAME_PERSON_TEXT and button.isVisible()
     ]
+
     if not same_person:
         raise LookupError("The demo mode proposed no homonym to confirm")
     same_person[0].click()
@@ -177,6 +181,7 @@ def confirm_the_homonym(window: MainWindow) -> None:
 
 def entity_identifier(window: MainWindow, label: str) -> str:
     node_items = window.investigation_page.graph_view.graph_scene.node_items
+
     for identifier, item in node_items.items():
         if item.node.label == label:
             return identifier
@@ -194,6 +199,7 @@ def keep_the_view(window: MainWindow) -> None:
 
 def expand_the_plumbers(window: MainWindow) -> None:
     companies = add_the_plumbers(window)
+
     for title, identifier in companies.items():
         window.review_actions.expand(identifier, title)
         settle(window)
@@ -216,6 +222,7 @@ def scroll_to_the_notices(window: MainWindow) -> None:
         for title in sheet.section_titles
         if title.title_label.text() == NOTICES_TITLE.upper()
     ]
+
     if not titles:
         raise LookupError("The demo mode showed no BODACC notice")
     sheet.verticalScrollBar().setValue(titles[0].y() - SECTION_MARGIN)
@@ -270,6 +277,7 @@ def save_image(image: QImage, path: Path, quality: int = -1) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     writer = QImageWriter(str(path))
     writer.setQuality(quality)
+
     if not writer.write(image):
         raise OSError(f"Cannot write {path}: {writer.errorString()}")
     return path
@@ -299,6 +307,7 @@ def readme_image(image: QImage) -> QImage:
 
 def capture(window: MainWindow, themes: ThemeController, scene: Scene, root: Path) -> list[Path]:
     written = []
+
     for theme in THEMES:
         themes.set_preference(theme)
         clear_the_view(window)
@@ -306,6 +315,7 @@ def capture(window: MainWindow, themes: ThemeController, scene: Scene, root: Pat
         written.append(
             save_image(image, root / site_screenshot(scene.name, theme), LOSSLESS_QUALITY)
         )
+
         if scene.readme_name is not None:
             written.append(
                 save_image(readme_image(image), root / readme_screenshot(scene.readme_name, theme))
@@ -320,6 +330,7 @@ def take_screenshots(
     window.resize(DEFAULT_SIZE)
     window.show()
     written = []
+
     for scene in SCENES:
         scene.prepare(window)
         written.extend(capture(window, themes, scene, root))
@@ -361,6 +372,7 @@ def isolated_demo() -> Iterator[QSettings]:
             DATA_DIRECTORY_VARIABLE: str(isolated / "data"),
             CONFIGURATION_DIRECTORY_VARIABLE: str(isolated / "configuration"),
         }
+
         with patch.dict(os.environ, variables), frozen_clock(), time_zone(TIME_ZONE):
             yield QSettings(str(isolated / "settings.ini"), QSettings.Format.IniFormat)
 
@@ -371,16 +383,20 @@ def can_write_webp() -> bool:
 
 def main(root: Path) -> int:
     version = released_version((root / CHANGELOG).read_text(encoding="utf-8"))
+
     with patch.dict(os.environ, {"QT_QPA_PLATFORM": "offscreen", "QT_SCALE_FACTOR": SCALE_FACTOR}):
         application = create_application(["lacis"])
+
     if not can_write_webp():
         print("Qt cannot write WebP images here: install the image format plugins of Qt")
         return 1
     flash_time = application.styleHints().cursorFlashTime()
     application.styleHints().setCursorFlashTime(STEADY_CURSOR)
+
     with isolated_demo() as settings:
         themes = ThemeController(application, settings)
         window = MainWindow(settings, themes, instant_demo_environment())
+
         try:
             for path in take_screenshots(window, themes, version, root):
                 print(path.relative_to(root).as_posix())

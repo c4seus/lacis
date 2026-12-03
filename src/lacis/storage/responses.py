@@ -93,6 +93,7 @@ class ResponseStore:
             f"SELECT {RESPONSE_SUMMARY_COLUMNS} FROM response WHERE identifier = ?",
             (identifier,),
         ).fetchone()
+
         if row is None:
             raise KeyError(identifier)
         return summary_from_row(row)
@@ -104,6 +105,7 @@ class ResponseStore:
         ).fetchone()
         body = stored_body.encode("utf-8") if isinstance(stored_body, str) else bytes(stored_body)
         actual_fingerprint = fingerprint(body)
+
         if actual_fingerprint != summary.fingerprint:
             raise TamperedResponseError(identifier, summary.fingerprint, actual_fingerprint)
         return StoredResponse(summary, body)
@@ -127,6 +129,7 @@ class ResponseStore:
         recent_summaries = [
             summary for summary in map(summary_from_row, rows) if summary.collected_at > since
         ]
+
         if not recent_summaries:
             return None
         latest = max(recent_summaries, key=collection_order)

@@ -32,6 +32,7 @@ class VerdictEditor(QWidget):
         self.choice = QComboBox(self)
         self.choice.setAccessibleName(f"{CHOICE_ACCESSIBLE_PREFIX}{entity_name}")
         self.choice.addItem(NO_VERDICT_TEXT, "")
+
         for choice in Verdict:
             self.choice.addItem(choice.label, choice.value)
         self.reason = QLineEdit(self)
@@ -64,6 +65,7 @@ class VerdictEditor(QWidget):
         value = "" if verdict is None else verdict.verdict.value
         self.choice.setCurrentIndex(self.choice.findData(value))
         self.choice.blockSignals(blocked)
+
         if not self.reason.hasFocus():
             self.reason.setText("" if verdict is None else verdict.reason)
         self.reason.setEnabled(verdict is not None)
@@ -74,8 +76,10 @@ class VerdictEditor(QWidget):
         reason = self.reason.text().strip() if chosen is not None else ""
         self.reason.setEnabled(chosen is not None)
         saved = self.saved
+
         if saved is None and chosen is None:
             return
+
         if saved is not None and (saved.verdict, saved.reason) == (chosen, reason):
             return
         self.changed.emit(self.identifier, chosen, reason)

@@ -62,9 +62,11 @@ def first_name_relation(
 ) -> FirstNameRelation | None:
     if not first or not second:
         return FirstNameRelation.UNKNOWN
+
     if first == second:
         return FirstNameRelation.SAME
     shorter, longer = sorted((first, second), key=len)
+
     if longer[: len(shorter)] == shorter:
         return FirstNameRelation.COMPOUND
     return None
@@ -79,9 +81,11 @@ def births_agree(first: PersonIdentity, second: PersonIdentity) -> bool:
 def homonym_pair(first: PersonIdentity, second: PersonIdentity) -> HomonymPair | None:
     if not first.last_name or first.last_name != second.last_name:
         return None
+
     if not births_agree(first, second):
         return None
     relation = first_name_relation(first.first_names, second.first_names)
+
     if relation is None:
         return None
     ordered = sorted((first, second), key=lambda person: (person.label, person.identifier))
@@ -90,6 +94,7 @@ def homonym_pair(first: PersonIdentity, second: PersonIdentity) -> HomonymPair |
 
 def homonym_pairs(graph_store: GraphStore) -> list[HomonymPair]:
     people_by_last_name: dict[str, list[PersonIdentity]] = defaultdict(list)
+
     for entity in graph_store.entities():
         if entity.kind is EntityKind.PERSON:
             person = PersonIdentity.of(entity)
@@ -127,6 +132,7 @@ def written_month(birth_month: str) -> str:
 
 def identity_reasons(pair: HomonymPair) -> list[str]:
     reasons = ["Même nom de famille"]
+
     if pair.first_name_relation is FirstNameRelation.SAME:
         reasons.append("Mêmes prénoms")
     elif pair.first_name_relation is FirstNameRelation.COMPOUND:
@@ -134,6 +140,7 @@ def identity_reasons(pair: HomonymPair) -> list[str]:
         reasons.append(f"Prénom composé\u00a0: {names[0]} / {names[1]}")
     else:
         reasons.append("Prénoms inconnus d'un côté")
+
     if pair.first.birth_month is not None and pair.same_birth_month:
         reasons.append(f"Même mois de naissance ({written_month(pair.first.birth_month)})")
     else:
@@ -173,6 +180,7 @@ class Corroboration:
             f"Dirigeants tous deux de {self.label(company)}"
             for company in sorted(first_companies & second_companies)
         ]
+
         for director, directed in (
             (first_companies, second_companies),
             (second_companies, first_companies),
@@ -195,6 +203,7 @@ def confidence_of(pair: HomonymPair, corroborations: list[str]) -> Confidence:
         pair.first_name_relation is not FirstNameRelation.UNKNOWN
     )
     well_corroborated = len(corroborations) >= STRONG_CORROBORATION
+
     if identity_known:
         return Confidence.CERTAIN if well_corroborated else Confidence.PROBABLE
     return Confidence.PROBABLE if well_corroborated else Confidence.WEAK
@@ -205,8 +214,10 @@ def one_per_pair_of_groups(
 ) -> list[HomonymProposal]:
     proposed: set[tuple[str, str]] = set()
     kept = []
+
     for proposal in proposals:
         pair_of_groups = groups.pair_of(*proposal.pair.people)
+
         if pair_of_groups not in proposed:
             proposed.add(pair_of_groups)
             kept.append(proposal)
@@ -225,6 +236,7 @@ def homonym_proposals(
         if recorded.decision is HomonymDecision.DIFFERENT_PERSON
     }
     proposals = []
+
     for pair in homonym_pairs(graph_store):
         if groups.same_person(*pair.people) or groups.pair_of(*pair.people) in different_groups:
             continue

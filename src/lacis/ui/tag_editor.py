@@ -58,6 +58,7 @@ class TagEditor(QWidget):
 
     def show_tags(self, tags: tuple[Tag, ...], known: tuple[Tag, ...]) -> None:
         focused = QApplication.focusWidget() in self.buttons
+
         for button in self.buttons:
             self.chips_layout.removeWidget(button)
             button.setParent(None)
@@ -67,6 +68,7 @@ class TagEditor(QWidget):
         self.chips.setVisible(bool(tags))
         own = {tag.key for tag in tags}
         self.completions.setStringList([tag.label for tag in known if tag.key not in own])
+
         if focused:
             self.field.setFocus(Qt.FocusReason.OtherFocusReason)
 
@@ -82,5 +84,6 @@ class TagEditor(QWidget):
     def add(self) -> None:
         text = self.field.text()
         self.field.clear()
+
         if text.strip():
             self.added.emit(self.identifier, text)

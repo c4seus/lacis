@@ -48,9 +48,11 @@ class AppStreamRelease:
 
 def changelog_sections(changelog: str) -> list[ChangelogSection]:
     sections: list[ChangelogSection] = []
+
     for block in SECTION_START.split(changelog):
         heading, _, body = block.partition("\n")
         found = SECTION_HEADING.fullmatch(heading.strip())
+
         if found is None:
             continue
         lines = [line for line in body.splitlines() if not LINK_DEFINITION.fullmatch(line)]
@@ -64,6 +66,7 @@ def section_named(sections: list[ChangelogSection], name: str) -> ChangelogSecti
 
 def latest_appstream_release(metainfo: str) -> AppStreamRelease | None:
     release = ElementTree.fromstring(metainfo).find("releases/release")
+
     if release is None:
         return None
     return AppStreamRelease(
@@ -74,6 +77,7 @@ def latest_appstream_release(metainfo: str) -> AppStreamRelease | None:
 def is_iso_date(text: str | None) -> bool:
     if text is None or ISO_DATE.fullmatch(text) is None:
         return False
+
     try:
         date.fromisoformat(text)
     except ValueError:
@@ -83,6 +87,7 @@ def is_iso_date(text: str | None) -> bool:
 
 def pre_release_problems(tag: str, sections: list[ChangelogSection]) -> list[str]:
     section = section_named(sections, UNRELEASED)
+
     if section is None or not section.notes:
         return [f"CHANGELOG.md needs a non-empty [{UNRELEASED}] section for the pre-release {tag}"]
     return []
@@ -92,20 +97,26 @@ def final_release_problems(
     release: str, sections: list[ChangelogSection], appstream: AppStreamRelease | None
 ) -> list[str]:
     section = section_named(sections, release)
+
     if section is None:
         return [MISSING_SECTION.format(release=release)]
     problems: list[str] = []
+
     if not is_iso_date(section.date):
         problems.append(f"the [{release}] section of CHANGELOG.md needs a date: YYYY-MM-DD")
+
     if not section.notes:
         problems.append(f"the [{release}] section of CHANGELOG.md is empty")
+
     if appstream is None or appstream.version != release:
         problems.append(f"the latest release of the AppStream metadata must be {release}")
         return problems
+
     if is_iso_date(section.date) and appstream.date != section.date:
         problems.append(
             f"the AppStream release {release} must have the date of CHANGELOG.md, {section.date}"
         )
+
     if appstream.kind != STABLE:
         problems.append(
             f'the AppStream release {release} must have the type "{STABLE}", '
@@ -121,14 +132,17 @@ def release_problems(
     appstream: AppStreamRelease | None,
 ) -> list[str]:
     found = RELEASE_TAG.fullmatch(tag)
+
     if found is None:
         return [NOT_A_RELEASE_TAG.format(tag=tag)]
     problems: list[str] = []
+
     if version != found["version"]:
         problems.append(
             f"the tag {tag} does not match the version of the package, {version}: tag the "
             "commit that is built, from a clean checkout"
         )
+
     if found["candidate"]:
         return problems + pre_release_problems(tag, sections)
     return problems + final_release_problems(found["release"], sections, appstream)
@@ -173,8 +187,10 @@ def main(root: Path, arguments: list[str]) -> int:
     sections = changelog_sections((root / CHANGELOG).read_text(encoding="utf-8"))
     appstream = latest_appstream_release((root / METAINFO).read_text(encoding="utf-8"))
     problems = release_problems(tag, version, sections, appstream)
+
     for problem in problems:
         print(problem)
+
     if problems:
         return 1
     target = root / notes

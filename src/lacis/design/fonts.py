@@ -16,9 +16,11 @@ class FontLoadingError(RuntimeError):
 
 def load_bundled_fonts() -> set[str]:
     loaded_families: set[str] = set()
+
     for font_file in BUNDLED_FONT_FILES:
         font_path = FONT_DIRECTORY / font_file
         font_identifier = QFontDatabase.addApplicationFont(str(font_path))
+
         if font_identifier == FONT_LOADING_FAILURE:
             raise FontLoadingError(f"Cannot load the bundled font {font_path}")
         loaded_families.update(QFontDatabase.applicationFontFamilies(font_identifier))

@@ -66,8 +66,10 @@ class ForeignOfficeTransferRule:
     def evaluate(self, context: InvestigationContext, settings: RuleSettings) -> list[Finding]:
         cutoff = years_before(context.today, settings.whole_number(RECENT_YEARS.name))
         findings = []
+
         for company in context.entities_of(EntityKind.COMPANY):
             transfers = transfers_of(context, company)
+
             if not transfers:
                 continue
             recent = transfers[0].transfer.effective_on >= cutoff

@@ -53,8 +53,10 @@ class GraphFragment:
 
 def merged_entities(entities: Iterable[CollectedEntity]) -> tuple[CollectedEntity, ...]:
     merged: dict[str, CollectedEntity] = {}
+
     for entity in entities:
         known = merged.get(entity.identifier)
+
         if known is None:
             merged[entity.identifier] = entity
         else:
@@ -69,6 +71,7 @@ def merged_entities(entities: Iterable[CollectedEntity]) -> tuple[CollectedEntit
 def combined(fragments: Iterable[GraphFragment]) -> GraphFragment:
     every_fragment = list(fragments)
     links: dict[str, CollectedLink] = {}
+
     for fragment in every_fragment:
         for link in fragment.links:
             links.setdefault(link.identifier, link)
@@ -113,6 +116,7 @@ def company_entity(company: Company) -> CollectedEntity:
 
 def address_entity(address: Address) -> CollectedEntity | None:
     text = shown(address.full_text)
+
     if text is None or address.street_withheld:
         return None
     return CollectedEntity(
@@ -158,6 +162,7 @@ def establishment_fragment(company: str, establishment: Establishment) -> GraphF
     links = [establishment_of_link(entity.identifier, company)]
     entities = [entity]
     address = address_entity(establishment.address) if establishment.diffusible else None
+
     if address is not None:
         entities.append(address)
         links.append(located_at_link(entity.identifier, address.identifier))
@@ -166,6 +171,7 @@ def establishment_fragment(company: str, establishment: Establishment) -> GraphF
 
 def registered_office_fragment(company: Company) -> GraphFragment:
     head_office = company.head_office
+
     if head_office is None:
         return GraphFragment()
     company_entity_identifier = company_identifier(company.siren)
@@ -173,6 +179,7 @@ def registered_office_fragment(company: Company) -> GraphFragment:
     address = next(
         (entity for entity in fragment.entities if entity.kind is EntityKind.ADDRESS), None
     )
+
     if address is None:
         return fragment
     office_link = registered_office_link(company_entity_identifier, address.identifier)
@@ -181,10 +188,12 @@ def registered_office_fragment(company: Company) -> GraphFragment:
 
 def person_entity(director: NaturalPersonDirector, siren: str) -> CollectedEntity | None:
     last_name = shown(director.last_name)
+
     if last_name is None or not director.diffusible:
         return None
     first_names = shown(director.first_names) or ""
     birth_month = shown(director.birth_month)
+
     if birth_month is not None and not MONTH_OF_BIRTH_PATTERN.fullmatch(birth_month):
         birth_month = None
     label = " ".join(part for part in (first_names, last_name.upper()) if part)
@@ -202,12 +211,14 @@ def person_entity(director: NaturalPersonDirector, siren: str) -> CollectedEntit
 
 def legal_person_entity(director: LegalPersonDirector) -> CollectedEntity | None:
     name = shown(director.name)
+
     if director.siren is not None:
         return CollectedEntity(
             company_identifier(director.siren),
             name or spaced_siren(director.siren),
             {"siren": director.siren, "name": name},
         )
+
     if name is None:
         return None
     foreign_country = country_of_legal_form(name)
@@ -231,6 +242,7 @@ def director_entity(director: Director, siren: str) -> CollectedEntity | None:
 def director_fragment(siren: str, director: Director) -> GraphFragment:
     company = company_identifier(siren)
     entity = director_entity(director, siren)
+
     if entity is None or entity.identifier == company:
         return GraphFragment()
     role = director_role(director.role).value

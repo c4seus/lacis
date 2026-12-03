@@ -59,17 +59,20 @@ def rule_tables(
                 f"Les réglages se placent dans des tables [{RULES_TABLE}.<règle>]."
             )
     tables = document.get(RULES_TABLE, {})
+
     if not isinstance(tables, dict):
         raise SignalConfigurationError(
             f"{origin}\u00a0: {quoted(RULES_TABLE)} doit être une table de règles."
         )
     raw_settings: RawSettings = {}
+
     for rule_name, table in tables.items():
         if rule_name not in rules:
             raise SignalConfigurationError(
                 f"{origin}\u00a0: la règle {quoted(rule_name)} n'existe pas. "
                 f"Règles connues\u00a0: {listed(list(rules))}."
             )
+
         if not isinstance(table, dict):
             raise SignalConfigurationError(
                 f"{origin}\u00a0: {key_of(rule_name)} doit être une table "
@@ -81,8 +84,10 @@ def rule_tables(
 
 def checked_values(rule: Rule, values: Mapping[str, object], origin: str) -> dict[str, object]:
     accepted = {threshold.name: threshold for threshold in (*COMMON_SETTINGS, *rule.thresholds)}
+
     for name, value in values.items():
         threshold = accepted.get(name)
+
         if threshold is None:
             raise SignalConfigurationError(
                 f"{origin}\u00a0: {key_of(rule.name, name)} n'est pas un réglage de cette règle. "
@@ -144,8 +149,10 @@ def load_configuration(
     )
     merged = checked_settings(text, rules_by_name, DEFAULT_ORIGIN)
     user_text = read_user_text(user_path) if user_path is not None else None
+
     if user_path is not None and user_text is not None:
         overrides = checked_settings(user_text, rules_by_name, origin_of(user_path))
+
         for name, values in overrides.items():
             merged[name] = {**merged.get(name, {}), **values}
     return {rule.name: complete_settings(rule, merged.get(rule.name, {})) for rule in rules}

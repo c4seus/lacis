@@ -28,12 +28,16 @@ def is_known_as_director_only(graph_store: GraphStore, company: Entity) -> bool:
 
 def reason_for(graph_store: GraphStore, entity: Entity) -> str:
     truncated = truncated_search_of(entity)
+
     if truncated is not None:
         return truncated.reason
+
     if entity.kind is EntityKind.PERSON:
         return OTHER_MANDATES_POSSIBLE
+
     if entity.kind is EntityKind.ADDRESS:
         return OTHER_COMPANIES_POSSIBLE
+
     if is_known_as_director_only(graph_store, entity):
         return KNOWN_AS_DIRECTOR_ONLY
     return COMPANY_DETAILS_NOT_FETCHED

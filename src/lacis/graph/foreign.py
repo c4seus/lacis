@@ -40,6 +40,7 @@ class ForeignCountry:
 def joined_initials(words: list[str]) -> tuple[str, ...]:
     joined: list[str] = []
     in_initials = False
+
     for word in words:
         if len(word) == 1 and in_initials:
             joined[-1] += word
@@ -51,6 +52,7 @@ def joined_initials(words: list[str]) -> tuple[str, ...]:
 
 def country_of_legal_form(name: str) -> ForeignCountry | None:
     words = joined_initials(normalise_text(name).split())
+
     for legal_form, country in COUNTRY_OF_LEGAL_FORM.items():
         if words[-len(legal_form) :] == legal_form:
             return ForeignCountry(

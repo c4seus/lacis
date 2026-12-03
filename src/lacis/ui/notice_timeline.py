@@ -83,6 +83,7 @@ class NoticeItem(QFrame):
         layout.setSpacing(2)
         layout.addLayout(when)
         layout.addWidget(self.summary_label)
+
         for note in self.notes:
             layout.addWidget(note)
         layout.addWidget(self.court_label)
@@ -91,6 +92,7 @@ class NoticeItem(QFrame):
         links.addWidget(self.raw_button)
         layout.addLayout(links)
         parts = [notice.written_date, notice.family_label, notice.summary]
+
         if notice.is_withdrawn:
             parts.append(WITHDRAWN_TEXT.lower())
         self.setAccessibleName(", ".join(part for part in parts if part))
@@ -116,10 +118,12 @@ class NoticeTimeline(QWidget):
         layout.setSpacing(0)
         self.items: list[NoticeItem] = []
         self.empty_label: QLabel | None = None
+
         if not notices:
             self.empty_label = tone_label(NO_NOTICE_TEXT, "faint", self, wrapped=True)
             layout.setContentsMargins(0, 0, 0, 0)
             layout.addWidget(self.empty_label)
+
         for notice in notices:
             item = NoticeItem(notice, self)
             item.link_requested.connect(self.link_requested)
@@ -140,11 +144,13 @@ class NoticeTimeline(QWidget):
         centres = self.dot_centres()
         painter.setPen(QPen(QColor(colours.strong_border), LINE_WIDTH))
         painter.drawLine(centres[0], QPointF(LINE_X, self.height()))
+
         for item, centre in zip(self.items, centres, strict=True):
             alert = item.notice.is_alert and not item.notice.is_withdrawn
             border = colours.high_severity if alert else colours.strong_border
             fill = colours.soft_high_severity if alert else colours.surface
             pen = QPen(QColor(border), LINE_WIDTH)
+
             if item.notice.is_withdrawn:
                 pen.setStyle(Qt.PenStyle.DotLine)
             painter.setPen(pen)

@@ -87,6 +87,7 @@ class RegisterSearchResults:
     @property
     def count_text(self) -> str:
         total = self.page.total_results
+
         if total == 0:
             return "Aucun résultat dans le registre national"
         noun = "résultat" if total == 1 else "résultats"

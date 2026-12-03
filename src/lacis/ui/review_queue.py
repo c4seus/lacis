@@ -135,6 +135,7 @@ class QueueRow(QFrame):
         if beside_title == self.corner_beside_title:
             return
         self.corner_beside_title = beside_title
+
         if beside_title:
             self.corner_line.removeWidget(self.corner)
             self.first_line.addWidget(self.corner, 0, Qt.AlignmentFlag.AlignTop)
@@ -149,6 +150,7 @@ class QueueRow(QFrame):
 
     def describe(self) -> None:
         parts = [self.title_label.text(), KIND_LABELS[self.entity.kind]]
+
         if self.entity.score is not None:
             parts.append(f"{SCORE_PREFIX}{self.entity.written_score}")
         self.setAccessibleName(", ".join(parts))
@@ -157,6 +159,7 @@ class QueueRow(QFrame):
     def add_actions(self, buttons: list[QPushButton]) -> None:
         actions = FlowLayout(horizontal_spacing=6, vertical_spacing=6)
         actions.setContentsMargins(0, 4, 0, 0)
+
         for button in buttons:
             actions.addWidget(button)
         self.row_layout.addLayout(actions)
@@ -242,6 +245,7 @@ class ReviewQueueList(QScrollArea):
         focus = self.queue_focus()
         self.queue = queue
         previous = self.takeWidget()
+
         if previous is not None:
             previous.deleteLater()
         self.content = QWidget()
@@ -256,6 +260,7 @@ class ReviewQueueList(QScrollArea):
         self.group_labels = []
         self.empty_labels = []
         shown = queue
+
         if self.entity_filter is not None:
             shown = queue.keeping(self.entity_filter.identifiers)
             self.add_filter_line(self.entity_filter)
@@ -289,16 +294,20 @@ class ReviewQueueList(QScrollArea):
     def neighbour(self, focus: QueueFocus) -> QueueRow:
         section = self.section_rows(focus.section)
         same = [row for row in section if row.entity.identifier == focus.identifier]
+
         if same:
             return same[0]
+
         if section:
             return section[min(focus.section_index, len(section) - 1)]
         return self.rows[min(focus.row_index, len(self.rows) - 1)]
 
     def queue_focus(self) -> QueueFocus | None:
         focused = QApplication.focusWidget()
+
         for row_index, row in enumerate(self.rows):
             targets = focus_targets(row)
+
             if focused in targets:
                 return QueueFocus(
                     row.section,
@@ -315,12 +324,14 @@ class ReviewQueueList(QScrollArea):
     def restore_focus(self, focus: QueueFocus | None) -> None:
         if focus is None:
             return
+
         if not self.rows:
             self.setFocus(Qt.FocusReason.OtherFocusReason)
             return
         row = self.neighbour(focus)
         targets = focus_targets(row)
         target = targets[focus.widget_index] if focus.widget_index < len(targets) else row
+
         if not target.isEnabled():
             target = row
         target.setFocus(Qt.FocusReason.OtherFocusReason)
@@ -349,18 +360,23 @@ class ReviewQueueList(QScrollArea):
             self.add_group_title(UNAVAILABLE_SIGNALS_PREFIX.removesuffix("\u00a0: "))
             self.add_empty_text(queue.signal_problem)
             return
+
         if not queue.signal_groups:
             self.add_group_title(NO_SIGNAL_TEXT)
             return
+
         for group in queue.signal_groups:
             self.add_group_title(group.title)
+
             for entity in group.entities:
                 self.add_row(entity, group.title)
 
     def add_homonyms(self, queue: ReviewQueue) -> None:
         self.add_group_title(HOMONYMS_TITLE)
+
         if not queue.homonyms:
             self.add_empty_text(NO_HOMONYM_TEXT)
+
         for entry in queue.homonyms:
             self.add_homonym(entry)
 
@@ -389,8 +405,10 @@ class ReviewQueueList(QScrollArea):
 
     def add_leads(self, queue: ReviewQueue) -> None:
         self.add_group_title(LEADS_TITLE)
+
         if not queue.leads:
             self.add_empty_text(NO_LEAD_TEXT)
+
         for lead in queue.leads:
             row = self.add_row(lead, LEADS_TITLE)
             button = action_button(EXPAND_TEXT, f"{EXPAND_TEXT} {lead.label}", row)
@@ -406,8 +424,10 @@ class ReviewQueueList(QScrollArea):
 
     def show_expanding(self, expanding: set[str]) -> None:
         self.expanding = set(expanding)
+
         for identifier, button in self.expand_buttons.items():
             running = identifier in self.expanding
+
             if running and button.hasFocus():
                 self.lead_rows[identifier].setFocus(Qt.FocusReason.OtherFocusReason)
             button.setEnabled(not running)
@@ -415,5 +435,6 @@ class ReviewQueueList(QScrollArea):
 
     def mark_selected(self, identifier: str | None) -> None:
         self.selected_identifier = identifier
+
         for row in self.rows:
             row.set_selected(row.entity.identifier == identifier)

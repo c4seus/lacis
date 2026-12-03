@@ -34,6 +34,7 @@ def maltego_rows(snapshot: GraphSnapshot) -> list[list[str]]:
         *placed: tuple[SnapshotNode, int], link: str = "", link_sources: str = ""
     ) -> list[str]:
         cells = [""] * (2 * len(columns))
+
         for node, end in placed:
             position = 2 * columns.index((node.kind, end))
             cells[position] = node.name

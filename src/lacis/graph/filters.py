@@ -31,8 +31,10 @@ class GraphFilter:
     def shows(self, node: GraphNode) -> bool:
         if node.kind in self.hidden_kinds:
             return False
+
         if self.tag is not None and self.tag not in node.tags:
             return False
+
         if self.verdict is not None and node.verdict is not self.verdict:
             return False
         return node.severity is not None or not self.flagged_only

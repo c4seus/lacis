@@ -172,6 +172,7 @@ class MainWindow(QMainWindow):
         sheet.expandable_changed.connect(self.follow_expandable)
         self.main_menu_bar.next_tab_action.triggered.connect(details_panel.show_next_tab)
         self.main_menu_bar.previous_tab_action.triggered.connect(details_panel.show_previous_tab)
+
         for index, action in enumerate(self.main_menu_bar.tab_actions):
             action.triggered.connect(lambda _checked, index=index: details_panel.show_tab(index))
 
@@ -251,9 +252,11 @@ class MainWindow(QMainWindow):
     def finish_layout(self) -> None:
         job = self.layout_job
         self.layout_job = None
+
         if job is None:
             return
         job.wait()
+
         if job.settings.investigation_name == self.current_investigation:
             self.refresh_overview()
 
@@ -264,6 +267,7 @@ class MainWindow(QMainWindow):
     def stop_layout(self) -> None:
         job = self.layout_job
         self.layout_job = None
+
         if job is not None:
             job.cancel()
             job.wait()
@@ -280,6 +284,7 @@ class MainWindow(QMainWindow):
 
     def forget_move(self, job: BackgroundJob) -> None:
         job.wait()
+
         if job in self.move_jobs:
             self.move_jobs.remove(job)
 
@@ -304,6 +309,7 @@ class MainWindow(QMainWindow):
     ) -> T | Literal[Failure.FAILED]:
         if self.current_investigation is None:
             return FAILED
+
         try:
             with self.library.open(self.current_investigation) as opened:
                 return action(opened)
@@ -314,18 +320,21 @@ class MainWindow(QMainWindow):
     def refresh_overview(self) -> None:
         if self.current_investigation is None:
             return
+
         try:
             overview = read_overview(self.library, self.current_investigation)
         except STORAGE_PROBLEMS as problem:
             self.show_failure(storage_problem_message(problem))
             return
         self.report = overview.report
+
         if self.previous_overview is not None:
             self.news.add(review_news(self.previous_overview, overview))
         self.previous_overview = overview
         self.investigation_page.show_overview(overview)
         self.show_details(self.investigation_page.selected_entity or "")
         self.exports.refresh_report_preview()
+
         if overview.drawing.needs_layout:
             self.start_layout()
 
@@ -336,6 +345,7 @@ class MainWindow(QMainWindow):
         details = self.on_current_investigation(
             lambda opened: entity_details(opened.connection, identifier, self.report)
         )
+
         if details is FAILED:
             return
         self.investigation_page.details_panel.show_details(details)
@@ -347,10 +357,12 @@ class MainWindow(QMainWindow):
             return had_note, store.save(identifier, text)
 
         saved = self.on_current_investigation(save)
+
         if saved is FAILED:
             return
         had_note, note = saved
         self.investigation_page.details_panel.entity_sheet.show_saved_note(identifier, note)
+
         if had_note is (note is None):
             QTimer.singleShot(0, self.refresh_overview)
         else:
@@ -360,6 +372,7 @@ class MainWindow(QMainWindow):
         saved = self.on_current_investigation(
             lambda opened: VerdictStore(opened.connection).save(identifier, verdict, reason)
         )
+
         if saved is not FAILED:
             self.refresh_overview()
 
@@ -371,6 +384,7 @@ class MainWindow(QMainWindow):
 
     def change_tags(self, change: Callable[[TagStore], object]) -> None:
         changed = self.on_current_investigation(lambda opened: change(TagStore(opened.connection)))
+
         if changed is not FAILED:
             self.refresh_overview()
 
@@ -378,6 +392,7 @@ class MainWindow(QMainWindow):
         text = self.on_current_investigation(
             lambda opened: raw_response(opened.connection, response_identifier)
         )
+
         if text is FAILED:
             return
         dialog = RawResponseDialog(response_identifier, text, self)
@@ -385,6 +400,7 @@ class MainWindow(QMainWindow):
 
     def focus_search(self) -> None:
         field = self.header_bar.search_field
+
         if field.isEnabled():
             field.setFocus(Qt.FocusReason.ShortcutFocusReason)
             field.selectAll()
@@ -436,12 +452,14 @@ class MainWindow(QMainWindow):
     @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
+
         if self.search_popup.isVisible():
             self.search_popup.reveal()
         self.notification_area.place()
 
     def restore_saved_geometry(self) -> None:
         saved_geometry = self.settings.value(GEOMETRY_SETTING_KEY)
+
         if isinstance(saved_geometry, QByteArray) and self.restoreGeometry(saved_geometry):
             return
         self.resize(DEFAULT_SIZE)

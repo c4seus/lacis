@@ -125,6 +125,7 @@ class ShortcutsDialog(QDialog):
         self.tree.header().setStretchLastSection(False)
         self.group_items: list[QTreeWidgetItem] = []
         self.line_items: list[tuple[QTreeWidgetItem, QTreeWidgetItem]] = []
+
         for group in groups:
             self.add_group(group)
         self.tree.expandAll()
@@ -145,6 +146,7 @@ class ShortcutsDialog(QDialog):
         font.setBold(True)
         group_item.setFont(0, font)
         group_item.setFirstColumnSpanned(True)
+
         for line in group.lines:
             item = QTreeWidgetItem(group_item, [line.description, line.keys])
             item.setFlags(Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable)

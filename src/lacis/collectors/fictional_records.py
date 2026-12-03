@@ -233,6 +233,7 @@ class FictionalEstablishment:
             "longitude": address.longitude,
             "coordonnees": f"{address.latitude},{address.longitude}",
         }
+
         if not diffusible:
             street_details = {
                 "numero_voie": NON_DIFFUSIBLE,

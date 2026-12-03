@@ -38,6 +38,7 @@ def theme_for_colour_scheme(
     colour_scheme: Qt.ColorScheme, *, high_contrast: bool = False
 ) -> Theme:
     dark = colour_scheme == Qt.ColorScheme.Dark
+
     if high_contrast:
         return HIGH_CONTRAST_DARK_THEME if dark else HIGH_CONTRAST_LIGHT_THEME
     return DARK_THEME if dark else LIGHT_THEME
@@ -45,6 +46,7 @@ def theme_for_colour_scheme(
 
 def read_theme_preference(settings: QSettings) -> ThemePreference:
     stored_preference = settings.value(THEME_PREFERENCE_SETTING_KEY)
+
     try:
         return ThemePreference(stored_preference)
     except ValueError:
@@ -53,6 +55,7 @@ def read_theme_preference(settings: QSettings) -> ThemePreference:
 
 def read_text_size(settings: QSettings) -> int:
     stored_size = settings.value(TEXT_SIZE_SETTING_KEY, DEFAULT_TEXT_SIZE)
+
     try:
         size = int(str(stored_size))
     except ValueError:
@@ -72,6 +75,7 @@ class SystemContrast(QObject):
         accessibility = getattr(style_hints, "accessibility", None)
         self.hints: Any = None if accessibility is None else accessibility()
         self.high_contrast = False
+
         if self.hints is not None:
             self.high_contrast = is_high_contrast(self.hints.contrastPreference())
             self.hints.contrastPreferenceChanged.connect(self.follow)
@@ -134,6 +138,7 @@ class ThemeController(QObject):
 
     def apply_preference(self) -> None:
         forced_colour_scheme = FORCED_COLOUR_SCHEMES.get(self.preference)
+
         if forced_colour_scheme is None:
             self.style_hints.setColorScheme(Qt.ColorScheme.Unknown)
             self.follow_system_colour_scheme(self.style_hints.colorScheme())
@@ -150,6 +155,7 @@ class ThemeController(QObject):
 
     def follow_system_colour_scheme(self, colour_scheme: Qt.ColorScheme) -> None:
         self.colour_scheme = colour_scheme
+
         if self.preference not in FORCED_COLOUR_SCHEMES:
             self.apply_theme(
                 theme_for_colour_scheme(colour_scheme, high_contrast=self.high_contrast)

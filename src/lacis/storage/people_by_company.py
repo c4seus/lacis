@@ -69,6 +69,7 @@ def copy_sources(
             (mandate.identifier,),
         )
     }
+
     if not responses:
         responses = {
             response
@@ -113,12 +114,15 @@ def move_mandate(connection: sqlite3.Connection, new_person: str, mandate: Forme
 def split_person(connection: sqlite3.Connection, person: FormerPerson) -> list[str]:
     mandates = mandates_of(connection, person.identifier)
     companies = sorted({mandate.company for mandate in mandates})
+
     try:
         new_people = [identifier_in(person, company) for company in companies]
     except InvalidIdentifierError:
         return []
+
     if new_people == [person.identifier]:
         return []
+
     for company, new_person in zip(companies, new_people, strict=True):
         company_mandates = [mandate for mandate in mandates if mandate.company == company]
         connection.execute(
@@ -137,8 +141,10 @@ def split_person(connection: sqlite3.Connection, person: FormerPerson) -> list[s
             ),
         )
         copy_sources(connection, person.identifier, new_person, company_mandates)
+
         for mandate in company_mandates:
             move_mandate(connection, new_person, mandate)
+
     if new_people:
         connection.execute(
             "UPDATE entity_position SET entity_identifier = ? WHERE entity_identifier = ?",
@@ -152,6 +158,7 @@ def kept_pairs(
 ) -> list[tuple[str, str]]:
     if decision is HomonymDecision.DIFFERENT_PERSON:
         return [(first, second) for first in first_people for second in second_people]
+
     if len(first_people) == 1 and len(second_people) == 1:
         return [(first_people[0], second_people[0])]
     return []
@@ -171,6 +178,7 @@ def record_decision(
         """,
         (first, second, decision.value, decided_at),
     )
+
     if decision is HomonymDecision.SAME_PERSON:
         connection.execute(
             """
@@ -193,10 +201,12 @@ def move_decisions(connection: sqlite3.Connection, new_people: dict[str, list[st
     rows = connection.execute(
         "SELECT first_person, second_person, decision, decided_at FROM homonym_decision"
     ).fetchall()
+
     for first, second, decision, decided_at in rows:
         if first not in new_people and second not in new_people:
             continue
         recorded = HomonymDecision(decision)
+
         for pair in kept_pairs(
             new_people.get(first, [first]), new_people.get(second, [second]), recorded
         ):
@@ -226,11 +236,14 @@ def split_people_by_company(connection: sqlite3.Connection) -> None:
         (EntityKind.PERSON.value,),
     ).fetchall()
     new_people: dict[str, list[str]] = {}
+
     for row in rows:
         person = FormerPerson(*row)
         split = split_person(connection, person)
+
         if split:
             new_people[person.identifier] = split
     move_decisions(connection, new_people)
+
     for former in new_people:
         remove_person(connection, former)

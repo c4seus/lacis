@@ -24,6 +24,7 @@ class UnknownIconError(KeyError):
 
 def read_icon_source(name: str) -> str:
     icon_path = ICON_DIRECTORY / f"{name}.svg"
+
     if not icon_path.is_file():
         raise UnknownIconError(name)
     return icon_path.read_text(encoding="utf-8")
@@ -32,8 +33,10 @@ def read_icon_source(name: str) -> str:
 def icon_colour(colours: Colours, mode: QIcon.Mode, state: QIcon.State) -> str:
     if mode == QIcon.Mode.Disabled:
         return colours.faint_text
+
     if state == QIcon.State.On:
         return colours.accent
+
     if mode in (QIcon.Mode.Active, QIcon.Mode.Selected):
         return colours.text
     return colours.muted_text
@@ -77,6 +80,7 @@ class ThemedSvgIconEngine(QIconEngine):
         pixmap.setDevicePixelRatio(scale)
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
+
         try:
             render_svg(
                 self.render_source(mode, state),

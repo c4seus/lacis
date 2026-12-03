@@ -95,6 +95,7 @@ class FilterChip(QToolButton):
         self.drawing = GraphDrawing()
         self.choices = QMenu(self)
         self.kind_actions: dict[EntityKind, QAction] = {}
+
         for kind in KIND_FILTER_LABELS:
             action = self.choices.addAction(KIND_FILTER_LABELS[kind])
             action.setCheckable(True)
@@ -119,6 +120,7 @@ class FilterChip(QToolButton):
         self.verdict_actions: dict[Verdict | None, QAction] = {}
         verdict_choices: list[tuple[Verdict | None, str]] = [(None, EVERY_VERDICT_TEXT)]
         verdict_choices.extend((verdict, verdict.label) for verdict in Verdict)
+
         for verdict, label in verdict_choices:
             action = self.verdict_menu.addAction(label)
             action.setCheckable(True)
@@ -146,6 +148,7 @@ class FilterChip(QToolButton):
         self.tag_menu.setEnabled(bool(tags))
         choices: list[tuple[str | None, str]] = [(None, EVERY_TAG_TEXT)]
         choices.extend((tag.key, tag.label) for tag in tags)
+
         for key, label in choices:
             action = self.tag_menu.addAction(label)
             action.setCheckable(True)
@@ -160,6 +163,7 @@ class FilterChip(QToolButton):
 
     def choose_annotations(self, key: str | None, verdict: Verdict | None) -> None:
         action = self.tag_actions.get(key)
+
         if action is not None:
             action.setChecked(True)
         self.verdict_actions[verdict].setChecked(True)
@@ -167,6 +171,7 @@ class FilterChip(QToolButton):
 
     def show_drawing(self, drawing: GraphDrawing) -> None:
         self.drawing = drawing
+
         for kind, action in self.kind_actions.items():
             action.setText(kind_choice_label(kind, drawing))
         self.flagged_action.setText(flagged_choice_label(drawing))
@@ -191,9 +196,11 @@ class FilterChip(QToolButton):
     def show_everything(self) -> None:
         for action in [*self.kind_actions.values(), self.flagged_action]:
             action.blockSignals(True)
+
         for action in self.kind_actions.values():
             action.setChecked(True)
         self.flagged_action.setChecked(False)
+
         for action in [*self.kind_actions.values(), self.flagged_action]:
             action.blockSignals(False)
         self.tag_actions[None].setChecked(True)

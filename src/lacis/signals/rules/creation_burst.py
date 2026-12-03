@@ -57,12 +57,15 @@ def densest_burst(companies: list[Entity], limits: BurstLimits) -> Burst | None:
     )
     best: tuple[int, int] | None = None
     start = 0
+
     for end in range(len(dated)):
         while (dated[end][0] - dated[start][0]).days >= limits.window_days:
             start += 1
         size = end - start + 1
+
         if size >= limits.minimum_companies and (best is None or size > best[1] - best[0] + 1):
             best = (start, end)
+
     if best is None:
         return None
     chosen = dated[best[0] : best[1] + 1]
@@ -76,10 +79,13 @@ def counted_companies(companies: Iterable[Entity], settings: RuleSettings) -> li
 
 def department_of(postcode: object) -> str | None:
     text = str(postcode or "")
+
     if len(text) != POSTCODE_LENGTH or not text.isdigit():
         return None
+
     if text.startswith(CORSICA_PREFIX):
         return "2A" if int(text) <= SOUTH_CORSICA_LAST_POSTCODE else "2B"
+
     if text.startswith(OVERSEAS_PREFIXES):
         return text[:3]
     return text[:2]
@@ -90,6 +96,7 @@ def company_department(context: InvestigationContext, company: Entity) -> str | 
         company.identifier, LinkKind.REGISTERED_OFFICE, EntityKind.ADDRESS
     ):
         department = department_of(address.attributes.get("postcode"))
+
         if department is not None:
             return department
     return None
@@ -103,6 +110,7 @@ def burst_strength(burst: Burst, limits: BurstLimits) -> float:
 
 def explanation_of(burst: Burst, where: str) -> str:
     names = ", ".join(company.label for company in burst.companies)
+
     if burst.first == burst.last:
         period = f"le même jour, le {french_date(burst.first)},"
     else:
@@ -151,6 +159,7 @@ class CreationBurstRule:
             *self.director_bursts(context, settings, limits),
             *self.address_bursts(context, settings, limits),
         ]
+
         if settings.switch(BY_ACTIVITY_AND_DEPARTMENT.name):
             activity_limits = BurstLimits(
                 settings.whole_number(ACTIVITY_MINIMUM_COMPANIES.name),
@@ -163,8 +172,10 @@ class CreationBurstRule:
         self, context: InvestigationContext, settings: RuleSettings, limits: BurstLimits
     ) -> list[Finding]:
         findings = []
+
         for identity, directed in sorted(directed_companies(context, settings).items()):
             burst = densest_burst(counted_companies(directed.companies.values(), settings), limits)
+
             if burst is not None:
                 where = f"sous la direction de {directed.director.label}"
                 findings.append(finding_of(identity, burst, limits, where, settings.severity))
@@ -174,6 +185,7 @@ class CreationBurstRule:
         self, context: InvestigationContext, settings: RuleSettings, limits: BurstLimits
     ) -> list[Finding]:
         findings = []
+
         for address in sorted(
             context.entities_of(EntityKind.ADDRESS), key=lambda address: address.identifier
         ):
@@ -181,6 +193,7 @@ class CreationBurstRule:
                 address.identifier, LinkKind.REGISTERED_OFFICE, EntityKind.COMPANY
             )
             burst = densest_burst(counted_companies(companies, settings), limits)
+
             if burst is not None:
                 findings.append(
                     finding_of(
@@ -193,14 +206,18 @@ class CreationBurstRule:
         self, context: InvestigationContext, settings: RuleSettings, limits: BurstLimits
     ) -> list[Finding]:
         groups: dict[tuple[str, str], list[Entity]] = {}
+
         for company in counted_companies(context.entities_of(EntityKind.COMPANY), settings):
             company_activity = activity(company)
             department = company_department(context, company)
+
             if company_activity is not None and department is not None:
                 groups.setdefault((company_activity, department), []).append(company)
         findings = []
+
         for (company_activity, department), companies in sorted(groups.items()):
             burst = densest_burst(companies, limits)
+
             if burst is not None:
                 where = f"dans l'activité {company_activity} du département {department}"
                 findings.append(

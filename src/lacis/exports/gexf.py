@@ -66,6 +66,7 @@ def node_values(node: SnapshotNode) -> dict[str, str]:
 
 def edge_values(edge: SnapshotEdge) -> dict[str, str]:
     values = {"kind": edge.kind.value, "identifier": edge.identifier}
+
     if edge.decided:
         return {**values, "sources": DECIDED_LINK_TEXT}
     return {**values, **provenance_values(edge.sources)}
@@ -84,6 +85,7 @@ def declare(
     graph: ElementTree.Element, kind: str, attributes: tuple[tuple[str, str, str], ...]
 ) -> None:
     declared = ElementTree.SubElement(graph, tag("attributes"), {"class": kind})
+
     for identifier, title, value_type in attributes:
         ElementTree.SubElement(
             declared, tag("attribute"), {"id": identifier, "title": title, "type": value_type}
@@ -92,6 +94,7 @@ def declare(
 
 def add_values(element: ElementTree.Element, values: dict[str, str]) -> None:
     holder = ElementTree.SubElement(element, tag("attvalues"))
+
     for identifier, value in values.items():
         if value:
             ElementTree.SubElement(holder, tag("attvalue"), {"for": identifier, "value": value})
@@ -120,6 +123,7 @@ def gexf_document(
     declare(graph, "edge", EDGE_ATTRIBUTES + PROVENANCE_ATTRIBUTES)
     colours = LIGHT_THEME.colours
     nodes = ElementTree.SubElement(graph, tag("nodes"))
+
     for node in snapshot.nodes:
         element = ElementTree.SubElement(
             nodes, tag("node"), {"id": node.identifier, "label": node.label}
@@ -136,6 +140,7 @@ def gexf_document(
             },
         )
     edges = ElementTree.SubElement(graph, tag("edges"))
+
     for edge in snapshot.edges:
         element = ElementTree.SubElement(
             edges,
@@ -157,8 +162,10 @@ def write_gexf(
     snapshot: GraphSnapshot, investigation: Investigation, destination: Path, exported_at: datetime
 ) -> None:
     tree = gexf_document(snapshot, investigation, exported_at)
+
     for prefix, namespace in PREFIXES:
         ElementTree.register_namespace(prefix, namespace)
+
     with destination.open("wb") as output:
         tree.write(output, encoding="UTF-8", xml_declaration=True)
         output.write(b"\n")

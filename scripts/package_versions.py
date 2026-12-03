@@ -18,6 +18,7 @@ def package_version(version: str) -> str:
 
 def build_date(environment: dict[str, str]) -> datetime:
     epoch = environment.get("SOURCE_DATE_EPOCH")
+
     if epoch:
         return datetime.fromtimestamp(int(epoch), UTC)
     return datetime.now(UTC)

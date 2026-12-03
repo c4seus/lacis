@@ -77,6 +77,7 @@ def collection_session(
             replace(settings.timing, sleep=interruptible_sleep(cancellation)),
             CollectionControl(request_made=tracker.request_made, cancellation=cancellation),
         )
+
         try:
             company_register = CompanyRegister(http_client)
             expander = GraphExpander(connection, company_register, Bodacc(http_client))
@@ -91,6 +92,7 @@ type CollectionTask = Callable[[CollectionSession], object]
 
 def investigation_lock(settings: CollectionSettings) -> threading.Lock:
     key = str(settings.library.directory_of(settings.investigation_name).resolve())
+
     with investigation_locks_guard:
         return investigation_locks.setdefault(key, threading.Lock())
 
@@ -100,9 +102,11 @@ def exclusive_access(
     settings: CollectionSettings, cancellation: threading.Event
 ) -> Iterator[None]:
     lock = investigation_lock(settings)
+
     while not lock.acquire(timeout=LOCK_POLL_SECONDS):
         if cancellation.is_set():
             raise CollectionCancelledError
+
     try:
         yield
     finally:
@@ -142,6 +146,7 @@ class BackgroundJob(QObject):
     def run(self) -> None:
         try:
             tracker = ProgressTracker(self.progressed.emit)
+
             with (
                 exclusive_access(self.settings, self.cancellation),
                 collection_session(self.settings, tracker, self.cancellation) as session,

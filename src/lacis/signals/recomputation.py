@@ -53,6 +53,7 @@ class InvestigationSignals:
 
     def current(self) -> SignalReport:
         report = self.store.report()
+
         if report is not None and self.is_current(report):
             return report
         return self.recompute()

@@ -58,9 +58,11 @@ def shown_text(row: LogRow, column: LogColumn) -> str:
 def spoken_text(row: LogRow, column: LogColumn) -> str:
     if column is LogColumn.TIME:
         return row.full_time
+
     if column is LogColumn.STATUS:
         state = "réussie" if row.succeeded else "en échec"
         return f"{row.status_text}, requête {state}"
+
     if column is LogColumn.ORIGIN:
         return f"servie par le {row.origin_text}"
     return shown_text(row, column)
@@ -75,8 +77,10 @@ def sort_value(row: LogRow, column: LogColumn) -> str | float:
 def tone_of(row: LogRow, column: LogColumn) -> str | None:
     if column is LogColumn.STATUS and row.http_status is not None:
         return "active" if row.succeeded else "high"
+
     if column is LogColumn.STATUS and not row.succeeded:
         return "high"
+
     if column is LogColumn.ORIGIN:
         return "information" if row.served_from_cache else "outline"
     return None
@@ -157,10 +161,12 @@ class JournalTab(QWidget):
 
     def open_row(self, index: QModelIndex) -> None:
         response = index.data(IDENTIFIER_ROLE)
+
         if response is not None:
             self.raw_requested.emit(response)
 
     def open_current(self) -> None:
         response = self.current_response()
+
         if response is not None:
             self.raw_requested.emit(response)

@@ -29,6 +29,7 @@ def written_dates(note: EntityNote | None) -> str:
     if note is None:
         return NO_NOTE_TEXT
     created = f"Créée le {written_moment(note.created_at)}"
+
     if note.changed_at == note.created_at:
         return created
     return f"{created} · modifiée le {written_moment(note.changed_at)}"
@@ -107,6 +108,7 @@ class NoteEditor(QWidget):
     def flush(self) -> None:
         self.timer.stop()
         text = self.text()
+
         if text == self.saved_text:
             return
         self.saved_text = text

@@ -64,9 +64,11 @@ def address_companies(
 
 def explanation_of(found: AddressCompanies, recent_years: int) -> str:
     details = []
+
     if found.recent_count:
         created = counted(found.recent_count, "créée", "créées")
         details.append(f"{created} depuis moins de {counted(recent_years, 'an', 'ans')}")
+
     if found.dominant_activity is not None and found.dominant_activity_count > 1:
         details.append(
             f"{found.dominant_activity_count} dans l'activité {found.dominant_activity}"
@@ -94,14 +96,17 @@ class MassDomiciliationRule:
         minimum_companies = settings.whole_number(MINIMUM_COMPANIES.name)
         recent_years = settings.whole_number(RECENT_YEARS.name)
         findings = []
+
         for address in context.entities_of(EntityKind.ADDRESS):
             found = address_companies(context, address, recent_years)
+
             if found.count < minimum_companies:
                 continue
             many_recent = found.recent_share >= settings.number(MINIMUM_RECENT_SHARE.name)
             same_activity = found.same_activity_share >= settings.number(
                 MINIMUM_SAME_ACTIVITY_SHARE.name
             )
+
             if not (many_recent or same_activity):
                 continue
             findings.append(

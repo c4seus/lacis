@@ -48,8 +48,10 @@ class SignalEngine:
 
     def signals(self, context: InvestigationContext) -> list[Signal]:
         signals: list[Signal] = []
+
         for rule in self.rules:
             settings = self.configuration[rule.name]
+
             if not settings.enabled:
                 continue
             signals.extend(
