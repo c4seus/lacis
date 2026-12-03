@@ -4,16 +4,7 @@ Lacis follows [semantic versioning](https://semver.org/): every version number i
 
 The version of the package is read from that tag. It is never written in the code.
 
-## Before 1.0.0
-
-Lacis is in its `0.y.z` phase: the interface, the investigation format and the rule configuration can still change.
-
-| Version | When | Example |
-|---|---|---|
-| `0.MINOR.0` | A milestone is complete. New capabilities, and breaking changes if needed | `v0.2.0` closes the « Accessibility » milestone |
-| `0.MINOR.PATCH` | Bug and security fixes only, without new capability and without change to the investigation schema | `v0.3.1` fixes a bug of `v0.3.0` |
-
-## From 1.0.0
+## Since 1.0.0
 
 | Version | When | Example |
 |---|---|---|
@@ -41,19 +32,19 @@ A pre-release lets users test a minor or major version before it is released. It
 
 | Tag | Package version |
 |---|---|
-| `v0.2.0rc1` | `0.2.0rc1` |
-| `v0.2.0rc2` | `0.2.0rc2` |
-| `v0.2.0` | `0.2.0` |
+| `v1.1.0rc1` | `1.1.0rc1` |
+| `v1.1.0rc2` | `1.1.0rc2` |
+| `v1.1.0` | `1.1.0` |
 
 Pre-releases are published as GitHub pre-releases, with the same packages as a release. They receive no fixes: the next pre-release or the release replaces them.
 
 ## Development versions
 
-Between two tags, the version of the package says how far it is from the last tag, for example `0.3.2.dev4+g1a2b3c4`: four commits after `v0.3.1`, at commit `1a2b3c4`. These versions are never published.
+Between two tags, the version of the package says how far it is from the last tag, for example `1.0.1.dev4+g1a2b3c4`: four commits after `v1.0.0`, at commit `1a2b3c4`. These versions are never published.
 
 ## Milestones
 
-Each minor version has a milestone on GitHub, named after it: `v0.2.0 - Accessibility`. A patch version only gets a milestone when several issues make it up.
+Each minor version has a milestone on GitHub, named after it: `v1.1.0 - Foreign bridges`. A patch version only gets a milestone when several issues make it up.
 
 ## Supported versions
 
@@ -63,13 +54,8 @@ Only the latest release receives fixes, including security fixes. A fix for an o
 
 Tags are annotated and created on `main` only. A pushed tag is never moved or deleted: a mistake in a release is fixed by the next version.
 
-## Criteria for 1.0.0
+## Before 1.0.0
 
-Version 1.0.0 is not tied to a date. It is released when all of these are true:
-
-- The investigation format has not changed for at least one minor version
-- The accessibility audit is complete, with no blocking issue left
-- Packages are published and tested for every supported platform
-- The user documentation covers every capability
+From 0.1.0 to 0.3.0, Lacis was in its `0.y.z` phase: the interface, the investigation format and the rule configuration could still change, and a minor version could break them.
 
 The release processes are described in the [contributing guide](../CONTRIBUTING.md#releases).

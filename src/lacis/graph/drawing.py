@@ -16,7 +16,10 @@ from lacis.signals.signal import Severity
 from lacis.signals.store import SignalReport
 from lacis.storage.entities import Entity, EntityKind, Link, LinkKind
 from lacis.storage.graph_store import GraphStore
+from lacis.storage.notes import NoteStore
 from lacis.storage.positions import Position, PositionStore
+from lacis.storage.tags import TagStore
+from lacis.storage.verdicts import Verdict, VerdictStore
 
 IDENTITY_LABEL = "même personne"
 
@@ -69,6 +72,9 @@ class GraphNode:
     y: float
     severity: Severity | None = None
     placed: bool = True
+    noted: bool = False
+    tags: frozenset[str] = frozenset()
+    verdict: Verdict | None = None
 
     @property
     def shape(self) -> NodeShape:
@@ -116,45 +122,58 @@ class GraphDrawing:
 
     def require_node(self, identifier: str) -> GraphNode:
         node = self.node(identifier)
+
         if node is None:
             raise KeyError(identifier)
+
         return node
 
 
 def node_label(entity: Entity) -> str:
     if entity.kind is EntityKind.PERSON:
         birth_month = entity.attributes.get("birth_month")
+
         return f"{entity.label}\n{birth_month}" if birth_month else entity.label
+
     if entity.kind is EntityKind.ADDRESS:
         postcode = entity.attributes.get("postcode")
         separator = f" {postcode} "
+
         if postcode and separator in entity.label:
             street, _, city = entity.label.partition(separator)
+
             return f"{street}\n{postcode} {city}"
+
     return entity.label
 
 
 def is_closed(entity: Entity) -> bool:
     if entity.kind is EntityKind.COMPANY:
         return entity.attributes.get("is_active") is False
+
     if entity.kind is EntityKind.ESTABLISHMENT:
         return bool(entity.attributes.get("closing_date"))
+
     return False
 
 
 def edge_kind(link: Link) -> EdgeKind:
     if link.kind is LinkKind.MANDATE:
         return EdgeKind.DIRECTS
+
     if link.kind is LinkKind.SAME_PERSON:
         return EdgeKind.IDENTITY
+
     return EdgeKind.STRUCTURE
 
 
 def edge_label(link: Link) -> str:
     if link.kind is LinkKind.MANDATE:
         return link.role
+
     if link.kind is LinkKind.SAME_PERSON:
         return IDENTITY_LABEL
+
     return ""
 
 
@@ -162,6 +181,7 @@ def offices_reached_through_establishments(links: list[Link]) -> set[tuple[str, 
     company_of_establishment = {
         link.source: link.target for link in links if link.kind is LinkKind.ESTABLISHMENT_OF
     }
+
     return {
         (company_of_establishment[link.source], link.target)
         for link in links
@@ -171,6 +191,7 @@ def offices_reached_through_establishments(links: list[Link]) -> set[tuple[str, 
 
 def graph_edges(links: list[Link]) -> list[GraphEdge]:
     reached = offices_reached_through_establishments(links)
+
     return [
         GraphEdge(link.identifier, edge_kind(link), link.source, link.target, edge_label(link))
         for link in links
@@ -180,11 +201,14 @@ def graph_edges(links: list[Link]) -> list[GraphEdge]:
 
 def flagged_entities(report: SignalReport | None) -> dict[str, Severity]:
     severities: dict[str, Severity] = {}
+
     for signal in report.signals if report is not None else ():
         for identifier in (signal.subject, *signal.justifying_entities):
             known = severities.get(identifier)
+
             if known is None or signal.severity.rank > known.rank:
                 severities[identifier] = signal.severity
+
     return severities
 
 
@@ -207,6 +231,11 @@ class GraphStructure:
     def initial_positions(self, known: dict[str, Point]) -> dict[str, Point]:
         return initial_positions(self.entities, self.layered_pairs, self.director_only, known)
 
+    def layout_request(self, known: dict[str, Point]) -> LayoutRequest:
+        return LayoutRequest(
+            self.entities, self.pairs, self.layered_pairs, self.director_only, known
+        )
+
 
 def read_structure(connection: sqlite3.Connection) -> GraphStructure:
     graph_store = GraphStore(connection)
@@ -216,6 +245,7 @@ def read_structure(connection: sqlite3.Connection) -> GraphStructure:
         for entity in entities
         if entity.kind is EntityKind.COMPANY and is_known_as_director_only(graph_store, entity)
     }
+
     return GraphStructure(entities, graph_edges(graph_store.links()), director_only)
 
 
@@ -233,6 +263,9 @@ def graph_drawing(
     known = stored_points(connection)
     positions = structure.initial_positions(known)
     severities = flagged_entities(report)
+    noted = NoteStore(connection).noted()
+    tagged = TagStore(connection).tagged()
+    verdicts = VerdictStore(connection).verdicts()
     nodes = tuple(
         GraphNode(
             identifier=entity.identifier,
@@ -244,9 +277,13 @@ def graph_drawing(
             y=positions[entity.identifier][1],
             severity=severities.get(entity.identifier),
             placed=entity.identifier in known,
+            noted=entity.identifier in noted,
+            tags=tagged.get(entity.identifier, frozenset()),
+            verdict=verdicts.get(entity.identifier),
         )
         for entity in structure.entities
     )
+
     return GraphDrawing(nodes, tuple(structure.edges))
 
 
@@ -257,22 +294,18 @@ def lay_out_investigation(
     known = stored_points(connection)
     connection.rollback()
     newcomers = {entity.identifier for entity in structure.entities} - set(known)
+
     if not newcomers:
         return 0
-    request = LayoutRequest(
-        structure.entities,
-        structure.pairs,
-        structure.layered_pairs,
-        structure.director_only,
-        known,
-    )
-    positions = lay_out(request, pause)
+    positions = lay_out(structure.layout_request(known), pause)
     PositionStore(connection).save(
         {identifier: Position(*positions[identifier]) for identifier in sorted(newcomers)}
     )
+
     return len(newcomers)
 
 
 def lay_out_again(connection: sqlite3.Connection, pause: Callable[[], None] = no_pause) -> int:
     PositionStore(connection).forget_computed()
+
     return lay_out_investigation(connection, pause)

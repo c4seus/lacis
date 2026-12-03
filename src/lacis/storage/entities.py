@@ -48,8 +48,10 @@ def identifier(kind: EntityKind, key: str) -> str:
 
 def valid_siren(siren: str) -> str:
     cleaned_siren = remove_spaces(siren)
+
     if not SIREN_PATTERN.fullmatch(cleaned_siren):
         raise InvalidIdentifierError(f"A SIREN has 9 digits, not {siren!r}")
+
     return cleaned_siren
 
 
@@ -59,8 +61,10 @@ def company_identifier(siren: str) -> str:
 
 def establishment_identifier(siret: str) -> str:
     cleaned_siret = remove_spaces(siret)
+
     if not SIRET_PATTERN.fullmatch(cleaned_siret):
         raise InvalidIdentifierError(f"A SIRET has 14 digits, not {siret!r}")
+
     return identifier(EntityKind.ESTABLISHMENT, cleaned_siret)
 
 
@@ -69,6 +73,7 @@ def person_identifier(
 ) -> str:
     if month_of_birth is not None and not MONTH_OF_BIRTH_PATTERN.fullmatch(month_of_birth):
         raise InvalidIdentifierError(f"A month of birth reads YYYY-MM, not {month_of_birth!r}")
+
     if not person_name_key(last_name):
         raise InvalidIdentifierError("A person needs a last name")
     key = KEY_SEPARATOR.join(
@@ -79,21 +84,26 @@ def person_identifier(
             valid_siren(siren),
         ]
     )
+
     return identifier(EntityKind.PERSON, digest(key))
 
 
 def address_identifier(address: str) -> str:
     normalised_address = address_key(address)
+
     if not normalised_address:
         raise InvalidIdentifierError("An address cannot be empty")
+
     return identifier(EntityKind.ADDRESS, digest(normalised_address))
 
 
 def foreign_company_identifier(name: str, country: str) -> str:
     normalised_name = company_name_key(name)
+
     if not normalised_name:
         raise InvalidIdentifierError("A foreign company needs a name")
     key = KEY_SEPARATOR.join([normalised_name, normalise_text(country)])
+
     return identifier(EntityKind.FOREIGN_COMPANY, digest(key))
 
 
@@ -157,19 +167,23 @@ class CollectedLink:
 
     def __post_init__(self) -> None:
         source_kinds, target_kinds = LINK_ENDPOINT_KINDS[self.kind]
+
         if kind_of(self.source) not in source_kinds or kind_of(self.target) not in target_kinds:
             raise InvalidLinkError(
                 f"A {self.kind} link cannot go from {kind_of(self.source)} "
                 f"to {kind_of(self.target)}"
             )
+
         if self.source == self.target:
             raise InvalidLinkError("A link needs two different entities")
+
         if (self.kind == LinkKind.MANDATE) != bool(self.role.strip()):
             raise InvalidLinkError("A mandate has a role, and only a mandate has one")
 
     @property
     def identifier(self) -> str:
         key = KEY_SEPARATOR.join([self.source, self.kind, self.target, normalise_text(self.role)])
+
         return f"{LINK_IDENTIFIER_PREFIX}{IDENTIFIER_SEPARATOR}{digest(key)}"
 
 
@@ -191,6 +205,7 @@ def establishment_of_link(establishment: str, company: str) -> CollectedLink:
 
 def same_person_link(first_person: str, second_person: str) -> CollectedLink:
     source, target = sorted([first_person, second_person])
+
     return CollectedLink(source, target, LinkKind.SAME_PERSON)
 
 

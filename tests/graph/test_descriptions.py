@@ -30,62 +30,118 @@ def summary_of(drawing: GraphDrawing, identifier: str) -> str:
     return entity_summary(drawing, drawing.require_node(identifier))
 
 
+@pytest.mark.parametrize(
+    ("entity", "summary"),
+    [
+        ("acme", "ACME PLOMBERIE, entreprise, 4 liens, signal de sévérité forte"),
+        (
+            "dupont_services",
+            "DUPONT SERVICES, entreprise, fermée, 2 liens, signal de sévérité forte",
+        ),
+        ("holding", "HOLDING DUPONT, entreprise, connue comme dirigeante seulement, 1 lien"),
+        ("dupont_office", "Siège — TOULOUSE, établissement, fermé, 2 liens"),
+        ("invest", "DUPONT INVEST LTD, entreprise étrangère, 1 lien"),
+        ("address", "12 RUE DES LILAS 31000 TOULOUSE, adresse, 2 liens"),
+    ],
+)
 def test_a_summary_gives_the_entity_its_kind_and_its_number_of_links(
-    drawing: GraphDrawing, scenario: PlumbersScenario
+    drawing: GraphDrawing, scenario: PlumbersScenario, entity: str, summary: str
 ) -> None:
-    assert summary_of(drawing, scenario.acme) == (
-        "ACME PLOMBERIE, entreprise, 4 liens, signal de sévérité forte"
-    )
-    assert summary_of(drawing, scenario.dupont_services) == (
-        "DUPONT SERVICES, entreprise, fermée, 2 liens, signal de sévérité forte"
-    )
-    assert summary_of(drawing, scenario.holding) == (
-        "HOLDING DUPONT, entreprise, connue comme dirigeante seulement, 1 lien"
-    )
-    assert summary_of(drawing, scenario.dupont_office) == (
-        "Siège — TOULOUSE, établissement, fermé, 2 liens"
-    )
-    assert summary_of(drawing, scenario.invest) == (
-        "DUPONT INVEST LTD, entreprise étrangère, 1 lien"
-    )
-    assert summary_of(drawing, scenario.address) == (
-        "12 RUE DES LILAS 31000 TOULOUSE, adresse, 2 liens"
-    )
+    # WHEN
+    found = summary_of(drawing, getattr(scenario, entity))
+
+    # THEN
+    assert found == summary
 
 
+@pytest.mark.parametrize(
+    ("entity", "description"),
+    [
+        (
+            "jean",
+            "Jean DUPONT (1980-05), personne, 2 liens, signal de sévérité forte. "
+            "Liens\u00a0: même personne que Jean Pierre DUPONT (1980-05)\u00a0; "
+            "Président de DUPONT SERVICES.",
+        ),
+        (
+            "dupont_services",
+            "DUPONT SERVICES, entreprise, fermée, 2 liens, signal de sévérité forte. "
+            "Liens\u00a0: établissement Siège — TOULOUSE\u00a0; "
+            "Président\u00a0: Jean DUPONT (1980-05).",
+        ),
+    ],
+)
 def test_a_description_lists_the_links_of_the_entity(
-    drawing: GraphDrawing, scenario: PlumbersScenario
+    drawing: GraphDrawing, scenario: PlumbersScenario, entity: str, description: str
 ) -> None:
-    assert entity_description(drawing, scenario.jean) == (
-        "Jean DUPONT (1980-05), personne, 2 liens, signal de sévérité forte. "
-        "Liens : même personne que Jean Pierre DUPONT (1980-05) ; "
-        "Président de DUPONT SERVICES."
-    )
-    assert entity_description(drawing, scenario.dupont_services) == (
-        "DUPONT SERVICES, entreprise, fermée, 2 liens, signal de sévérité forte. "
-        "Liens : établissement Siège — TOULOUSE ; Président : Jean DUPONT (1980-05)."
-    )
+    # WHEN
+    found = entity_description(drawing, getattr(scenario, entity))
+
+    # THEN
+    assert found == description
 
 
-def test_a_lonely_or_unknown_entity_is_described_without_links(
+def test_an_unknown_entity_has_no_description(
     investigation_connection: sqlite3.Connection,
 ) -> None:
-    builder = InvestigationBuilder(investigation_connection)
-    lonely = builder.company("ACME PLOMBERIE")
+    # GIVEN
     drawing = graph_drawing(investigation_connection)
-    assert entity_description(drawing, lonely) == "ACME PLOMBERIE, entreprise, 0 lien."
-    assert entity_description(drawing, "company:000000000") == ""
+
+    # WHEN
+    description = entity_description(drawing, "company:000000000")
+
+    # THEN
+    assert description == ""
+
+
+def test_a_lonely_entity_is_described_without_links(
+    investigation_connection: sqlite3.Connection,
+) -> None:
+    # GIVEN
+    lonely = InvestigationBuilder(investigation_connection).company("ACME PLOMBERIE")
+    drawing = graph_drawing(investigation_connection)
+
+    # WHEN
+    description = entity_description(drawing, lonely)
+
+    # THEN
+    assert description == "ACME PLOMBERIE, entreprise, 0 lien."
 
 
 def test_the_graph_summary_counts_entities_links_and_flagged_entities(
     drawing: GraphDrawing,
 ) -> None:
-    assert graph_summary(drawing) == "9 entités, 9 liens, 4 entités signalées"
-    assert graph_summary(GraphDrawing()) == "Graphe vide"
+    # WHEN
+    summary = graph_summary(drawing)
+
+    # THEN
+    assert summary == "9 entités, 9 liens, 4 entités signalées"
 
 
-def test_the_graph_description_adds_what_the_filter_hides(drawing: GraphDrawing) -> None:
-    assert graph_description(drawing, GraphFilter()) == "9 entités, 9 liens, 4 entités signalées"
-    assert graph_description(drawing, GraphFilter(flagged_only=True)) == (
-        "9 entités, 9 liens, 4 entités signalées, 5 entités masquées"
-    )
+def test_an_empty_graph_is_summarised_as_such() -> None:
+    # WHEN
+    summary = graph_summary(GraphDrawing())
+
+    # THEN
+    assert summary == "Graphe vide"
+
+
+@pytest.mark.parametrize(
+    ("graph_filter", "description"),
+    [
+        (GraphFilter(), "9 entités, 9 liens, 4 entités signalées"),
+        (
+            GraphFilter(flagged_only=True),
+            "9 entités, 9 liens, 4 entités signalées, 5 entités masquées",
+        ),
+    ],
+    ids=["no filter", "flagged only"],
+)
+def test_the_graph_description_adds_what_the_filter_hides(
+    drawing: GraphDrawing, graph_filter: GraphFilter, description: str
+) -> None:
+    # WHEN
+    found = graph_description(drawing, graph_filter)
+
+    # THEN
+    assert found == description

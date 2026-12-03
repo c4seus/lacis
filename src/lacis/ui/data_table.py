@@ -1,6 +1,13 @@
 from typing import override
 
-from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QRectF, Qt
+from PySide6.QtCore import (
+    QAbstractTableModel,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QRectF,
+    Qt,
+)
 from PySide6.QtGui import QBrush, QColor, QIcon, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -29,6 +36,7 @@ BADGE_VERTICAL_PADDING = 1
 BADGE_RADIUS = 4
 NUMERIC_ALIGNMENT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
 Index = QModelIndex | QPersistentModelIndex
+HEADER_ROLES = frozenset({Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole})
 
 
 def badge_colours(colours: Colours, tone: str) -> tuple[str | None, str | None, str]:
@@ -41,6 +49,7 @@ def badge_colours(colours: Colours, tone: str) -> tuple[str | None, str | None, 
         "low": (colours.soft_low_severity, None, colours.low_severity),
         "information": (colours.soft_information, None, colours.information),
     }
+
     return palette.get(tone, (None, colours.strong_border, colours.muted_text))
 
 
@@ -56,6 +65,7 @@ def kind_icon(colours: Colours, kind: EntityKind) -> QIcon:
     size = KIND_ICON_SIZE * (0.6 if kind is EntityKind.ESTABLISHMENT else 0.8)
     painter.drawPath(shape_path(SHAPES[kind], size))
     painter.end()
+
     return QIcon(pixmap)
 
 
@@ -67,8 +77,10 @@ class KindIcons:
     def icon(self, kind: EntityKind) -> QIcon:
         colours = self.colours_provider()
         key = (kind, getattr(colours, kind.value))
+
         if key not in self.icons:
             self.icons[key] = kind_icon(colours, kind)
+
         return self.icons[key]
 
 
@@ -80,8 +92,10 @@ class BadgeDelegate(QStyledItemDelegate):
     @override
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
         tone = index.data(TONE_ROLE)
+
         if not tone:
             super().paint(painter, option, index)
+
             return
         item_option = QStyleOptionViewItem(option)
         self.initStyleOption(item_option, index)
@@ -108,6 +122,38 @@ class BadgeDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+class RowTableModel[Row](QAbstractTableModel):
+    def __init__(self, titles: tuple[str, ...], parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.titles = titles
+        self.rows: tuple[Row, ...] = ()
+
+    def show_rows(self, rows: tuple[Row, ...]) -> None:
+        self.beginResetModel()
+        self.rows = rows
+        self.endResetModel()
+
+    @override
+    def rowCount(self, parent: Index | None = None) -> int:
+        return 0 if parent is not None and parent.isValid() else len(self.rows)
+
+    @override
+    def columnCount(self, parent: Index | None = None) -> int:
+        return 0 if parent is not None and parent.isValid() else len(self.titles)
+
+    @override
+    def headerData(
+        self,
+        section: int,
+        orientation: Qt.Orientation,
+        role: int = Qt.ItemDataRole.DisplayRole,
+    ) -> object:
+        if orientation is Qt.Orientation.Horizontal and role in HEADER_ROLES:
+            return self.titles[section]
+
+        return None
+
+
 def configure_table(view: QTableView, accessible_name: str) -> None:
     view.setAccessibleName(accessible_name)
     view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -129,6 +175,7 @@ def configure_table(view: QTableView, accessible_name: str) -> None:
 
 def stretch_column(view: QTableView, stretched: int) -> None:
     header = view.horizontalHeader()
+
     for column in range(header.count()):
         mode = (
             QHeaderView.ResizeMode.Stretch

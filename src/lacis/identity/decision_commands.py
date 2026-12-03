@@ -61,6 +61,7 @@ class WithdrawDecisionCommand(QUndoCommand):
     ) -> None:
         super().__init__(WITHDRAWAL_ACTION_NAME)
         withdrawn = decision_store.decision_between(first_person, second_person)
+
         if withdrawn is None:
             raise HomonymDecisionNotFoundError
         self.decision_store = decision_store

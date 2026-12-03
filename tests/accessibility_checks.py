@@ -6,11 +6,13 @@ from PySide6.QtWidgets import QAbstractButton, QWidget
 def is_interactive(widget: QWidget) -> bool:
     accepts_tab_focus = bool(widget.focusPolicy() & Qt.FocusPolicy.TabFocus)
     takes_focus_itself = accepts_tab_focus and widget.focusProxy() is None
+
     return takes_focus_itself or isinstance(widget, QAbstractButton)
 
 
 def accessible_name(widget: QWidget) -> str:
     interface = QAccessible.queryAccessibleInterface(widget)
+
     return interface.text(QAccessible.Text.Name).strip() if interface is not None else ""
 
 
@@ -38,16 +40,19 @@ def is_reachable_with_tab(widget: QWidget, window: QWidget) -> bool:
 def tab_order(window: QWidget) -> list[QWidget]:
     order: list[QWidget] = []
     widget = window.nextInFocusChain()
+
     while widget is not None and widget is not window:
         if is_reachable_with_tab(widget, window):
             order.append(widget)
         widget = widget.nextInFocusChain()
+
     return order
 
 
 def interface_of(widget: QWidget) -> QAccessibleInterface:
     interface = QAccessible.queryAccessibleInterface(widget)
     assert interface is not None
+
     return interface
 
 

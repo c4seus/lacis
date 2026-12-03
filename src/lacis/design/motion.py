@@ -23,6 +23,7 @@ def is_reduced_motion(preference: object) -> bool:
 def motion_hints_of(style_hints: object) -> Any:
     accessibility = getattr(style_hints, "accessibility", None)
     hints = None if accessibility is None else accessibility()
+
     return hints if hasattr(hints, "motionPreference") else None
 
 
@@ -39,6 +40,7 @@ class MotionController(QObject):
         self.style_hints = application.styleHints()
         self.hints = motion_hints_of(self.style_hints)
         self.system_reduced = False
+
         if self.hints is not None:
             self.system_reduced = is_reduced_motion(self.hints.motionPreference())
             self.hints.motionPreferenceChanged.connect(self.follow_system)
@@ -72,5 +74,6 @@ class MotionController(QObject):
         if self.hints is not None:
             self.hints.motionPreferenceChanged.disconnect(self.follow_system)
             self.hints = None
+
         for effect, enabled in self.default_effects.items():
             QApplication.setEffectEnabled(effect, enabled)

@@ -29,15 +29,19 @@ class ColourVision(StrEnum):
 
 def linear(channel: int) -> float:
     value = channel / 255
+
     if value <= LINEAR_THRESHOLD:
         return value / 12.92
+
     return float(((value + 0.055) / 1.055) ** 2.4)
 
 
 def encoded(value: float) -> int:
     clamped = min(max(value, 0.0), 1.0)
+
     if clamped <= ENCODED_THRESHOLD:
         return round(255 * 12.92 * clamped)
+
     return round(255 * (1.055 * float(clamped ** (1 / 2.4)) - 0.055))
 
 
@@ -45,4 +49,5 @@ def simulated(colour: str, vision: ColourVision) -> str:
     channels = [linear(int(colour[position : position + 2], 16)) for position in (1, 3, 5)]
     matrix = MATRICES[vision.value]
     seen = [encoded(sum(row[index] * channels[index] for index in range(3))) for row in matrix]
+
     return "#" + "".join(f"{channel:02x}" for channel in seen)

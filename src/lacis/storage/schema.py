@@ -149,6 +149,7 @@ REVISING_EVENTS = ("INSERT", "UPDATE", "DELETE")
 
 def track_revisions_and_signals(connection: sqlite3.Connection) -> None:
     connection.execute("ALTER TABLE investigation ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
+
     for table in REVISED_TABLES:
         for event in REVISING_EVENTS:
             connection.execute(
@@ -236,6 +237,69 @@ def create_entity_position_table(connection: sqlite3.Connection) -> None:
     )
 
 
+def create_entity_note_table(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE entity_note (
+            entity_identifier TEXT PRIMARY KEY
+                REFERENCES entity (identifier) ON DELETE CASCADE,
+            text TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            changed_at TEXT NOT NULL
+        )
+        """
+    )
+
+
+def create_entity_tag_table(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE entity_tag (
+            entity_identifier TEXT NOT NULL
+                REFERENCES entity (identifier) ON DELETE CASCADE,
+            tag_key TEXT NOT NULL,
+            label TEXT NOT NULL,
+            PRIMARY KEY (entity_identifier, tag_key)
+        )
+        """
+    )
+    connection.execute("CREATE INDEX entity_tag_by_key ON entity_tag (tag_key)")
+
+
+def create_entity_verdict_table(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE entity_verdict (
+            entity_identifier TEXT PRIMARY KEY
+                REFERENCES entity (identifier) ON DELETE CASCADE,
+            verdict TEXT NOT NULL
+                CHECK (verdict IN ('to_check', 'suspect', 'dismissed', 'confirmed')),
+            reason TEXT NOT NULL,
+            decided_at TEXT NOT NULL
+        )
+        """
+    )
+
+
+def create_expansion_log_table(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE expansion_log (
+            identifier INTEGER PRIMARY KEY AUTOINCREMENT,
+            started_at TEXT NOT NULL,
+            operation TEXT NOT NULL CHECK (operation IN ('added', 'expanded', 'refreshed')),
+            entity_identifier TEXT NOT NULL,
+            label TEXT NOT NULL,
+            depth INTEGER NOT NULL,
+            new_entities INTEGER NOT NULL,
+            cap INTEGER,
+            cancelled INTEGER NOT NULL,
+            failures INTEGER NOT NULL
+        )
+        """
+    )
+
+
 def reread_office_transfers(connection: sqlite3.Connection) -> None:
     rows = connection.execute(
         """
@@ -245,13 +309,16 @@ def reread_office_transfers(connection: sqlite3.Connection) -> None:
         WHERE notice.office_transfer_effective_on IS NOT NULL
         """
     ).fetchall()
+
     for identifier, published_on, *stored_columns, body in rows:
         record = notice_record_in(body, identifier)
+
         if record is None:
             continue
         columns = office_transfer_columns(
             office_transfer_in(record, date.fromisoformat(published_on))
         )
+
         if list(columns) != stored_columns:
             connection.execute(
                 """
@@ -279,19 +346,29 @@ MIGRATIONS: tuple[Migration, ...] = (
     create_entity_position_table,
     reread_office_transfers,
     split_people_by_company,
+    create_entity_note_table,
+    create_entity_tag_table,
+    create_entity_verdict_table,
+    create_expansion_log_table,
 )
 
 
 def schema_version(connection: sqlite3.Connection) -> int:
     version: int = connection.execute("PRAGMA user_version").fetchone()[0]
+
     return version
 
 
 def migrate(connection: sqlite3.Connection, migrations: Sequence[Migration] = MIGRATIONS) -> None:
     version = schema_version(connection)
+
     if version > len(migrations):
         raise NewerSchemaError(version, len(migrations))
-    for next_version, migration in enumerate(migrations[version:], start=version + 1):
-        with connection:
+
+    if version == len(migrations):
+        return
+
+    with connection:
+        for migration in migrations[version:]:
             migration(connection)
-            connection.execute(f"PRAGMA user_version = {next_version:d}")
+        connection.execute(f"PRAGMA user_version = {len(migrations):d}")

@@ -18,6 +18,7 @@ class Severity(StrEnum):
     @property
     def raised(self) -> "Severity":
         severities = list(Severity)
+
         return severities[min(self.rank + 1, len(severities) - 1)]
 
 

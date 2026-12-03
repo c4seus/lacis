@@ -30,74 +30,119 @@ def everything(drawing: GraphDrawing) -> set[str]:
     return {node.identifier for node in drawing.nodes}
 
 
+@pytest.mark.parametrize(
+    "move",
+    [
+        ("acme", Direction.DOWN, "acme_office"),
+        ("acme_office", Direction.UP, "acme"),
+        ("acme_office", Direction.DOWN, "address"),
+        ("address", Direction.RIGHT, "dupont_office"),
+        ("jean_pierre", Direction.RIGHT, "jean"),
+        ("jean", Direction.LEFT, "jean_pierre"),
+    ],
+)
 def test_the_arrows_follow_the_links_in_their_direction(
-    drawing: GraphDrawing, points: dict[str, Point], scenario: PlumbersScenario
+    drawing: GraphDrawing,
+    points: dict[str, Point],
+    scenario: PlumbersScenario,
+    move: tuple[str, Direction, str],
 ) -> None:
-    shown = everything(drawing)
-    assert linked_towards(drawing, points, scenario.acme, Direction.DOWN, shown) == (
-        scenario.acme_office
-    )
-    assert linked_towards(drawing, points, scenario.acme_office, Direction.UP, shown) == (
-        scenario.acme
-    )
-    assert linked_towards(drawing, points, scenario.acme_office, Direction.DOWN, shown) == (
-        scenario.address
-    )
-    assert linked_towards(drawing, points, scenario.address, Direction.RIGHT, shown) == (
-        scenario.dupont_office
-    )
-    assert linked_towards(drawing, points, scenario.jean_pierre, Direction.RIGHT, shown) == (
-        scenario.jean
-    )
-    assert linked_towards(drawing, points, scenario.jean, Direction.LEFT, shown) == (
-        scenario.jean_pierre
+    # GIVEN
+    start, direction, reached = move
+
+    # WHEN
+    found = linked_towards(
+        drawing, points, getattr(scenario, start), direction, everything(drawing)
     )
 
+    # THEN
+    assert found == getattr(scenario, reached)
 
+
+@pytest.mark.parametrize(
+    ("direction", "reached"), [(Direction.UP, "jean_pierre"), (Direction.LEFT, "holding")]
+)
 def test_the_closest_link_in_the_direction_wins(
-    drawing: GraphDrawing, scenario: PlumbersScenario
+    drawing: GraphDrawing, scenario: PlumbersScenario, direction: Direction, reached: str
 ) -> None:
+    # GIVEN
     points = {node.identifier: (0.0, 0.0) for node in drawing.nodes}
     points[scenario.holding] = (-200.0, -150.0)
     points[scenario.invest] = (-30.0, -300.0)
     points[scenario.jean_pierre] = (40.0, -150.0)
     points[scenario.acme_office] = (0.0, 200.0)
-    shown = everything(drawing)
-    assert linked_towards(drawing, points, scenario.acme, Direction.UP, shown) == (
-        scenario.jean_pierre
-    )
-    assert linked_towards(drawing, points, scenario.acme, Direction.LEFT, shown) == (
-        scenario.holding
-    )
+
+    # WHEN
+    found = linked_towards(drawing, points, scenario.acme, direction, everything(drawing))
+
+    # THEN
+    assert found == getattr(scenario, reached)
 
 
-def test_no_link_in_the_direction_or_hidden_means_no_move(
+def test_a_hidden_entity_is_not_reached(
     drawing: GraphDrawing, points: dict[str, Point], scenario: PlumbersScenario
 ) -> None:
-    shown = everything(drawing)
-    assert linked_towards(drawing, points, scenario.address, Direction.DOWN, shown) is None
-    without_office = shown - {scenario.acme_office}
-    assert linked_towards(drawing, points, scenario.acme, Direction.DOWN, without_office) is None
+    # GIVEN
+    without_office = everything(drawing) - {scenario.acme_office}
+
+    # WHEN
+    found = linked_towards(drawing, points, scenario.acme, Direction.DOWN, without_office)
+
+    # THEN
+    assert found is None
+
+
+def test_no_link_in_the_direction_means_no_move(
+    drawing: GraphDrawing, points: dict[str, Point], scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    found = linked_towards(drawing, points, scenario.address, Direction.DOWN, everything(drawing))
+
+    # THEN
+    assert found is None
 
 
 def test_the_first_arrow_starts_from_the_highest_flagged_entity(
     drawing: GraphDrawing, points: dict[str, Point], scenario: PlumbersScenario
 ) -> None:
-    shown = everything(drawing)
-    first = starting_entity(drawing, points, shown)
+    # WHEN
+    first = starting_entity(drawing, points, everything(drawing))
+
+    # THEN
     assert first in {scenario.jean, scenario.jean_pierre}
+
+
+def test_without_flagged_entity_the_first_arrow_starts_from_the_top(
+    drawing: GraphDrawing, points: dict[str, Point], scenario: PlumbersScenario
+) -> None:
+    # GIVEN
     flagged = {scenario.jean, scenario.jean_pierre, scenario.acme, scenario.dupont_services}
-    assert starting_entity(drawing, points, shown - flagged) in {
-        scenario.holding,
-        scenario.invest,
-    }
-    assert starting_entity(drawing, points, set()) is None
+
+    # WHEN
+    first = starting_entity(drawing, points, everything(drawing) - flagged)
+
+    # THEN
+    assert first in {scenario.holding, scenario.invest}
+
+
+def test_nothing_shown_gives_no_first_entity(
+    drawing: GraphDrawing, points: dict[str, Point]
+) -> None:
+    # WHEN
+    first = starting_entity(drawing, points, set())
+
+    # THEN
+    assert first is None
 
 
 def test_an_entity_on_top_of_another_is_not_a_direction(
     drawing: GraphDrawing, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     points = {node.identifier: (0.0, 0.0) for node in drawing.nodes}
-    assert (
-        linked_towards(drawing, points, scenario.acme, Direction.UP, everything(drawing)) is None
-    )
+
+    # WHEN
+    found = linked_towards(drawing, points, scenario.acme, Direction.UP, everything(drawing))
+
+    # THEN
+    assert found is None

@@ -41,6 +41,7 @@ QUESTION_STRETCH = 16
 
 def writing_failure_message(problem: OSError) -> str:
     reason = problem.strerror or str(problem)
+
     return f"Lacis n'a pas pu écrire dans le dossier des enquêtes ({reason})."
 
 
@@ -84,6 +85,7 @@ class ValidatedField(QWidget):
         self.input.style().unpolish(self.input)
         self.input.style().polish(self.input)
         self.input.setAccessibleDescription(problem or self.hint)
+
         if problem and announced:
             announce(self.input, problem)
 
@@ -104,6 +106,7 @@ class InvestigationFields(QObject):
         self.question_field = ValidatedField(QUESTION_LABEL, QUESTION_HINT, parent)
         self.name_field.input.textEdited.connect(self.check_name)
         self.question_field.input.textEdited.connect(self.check_question)
+
         for field in self.fields():
             field.input.returnPressed.connect(self.submitted)
 
@@ -125,6 +128,7 @@ class InvestigationFields(QObject):
     def fill(self, name: str, question: str) -> None:
         self.name_field.input.setText(name)
         self.question_field.input.setText(question)
+
         for field in self.fields():
             field.show_problem("")
 
@@ -134,9 +138,11 @@ class InvestigationFields(QObject):
         )
         self.question_field.show_problem(question_problem(self.question()), announced=False)
         invalid_field = next((field for field in self.fields() if field.problem), None)
+
         if invalid_field is None:
             return True
         self.report(invalid_field, invalid_field.problem)
+
         return False
 
     def report(self, field: ValidatedField, problem: str) -> None:
@@ -147,6 +153,7 @@ class InvestigationFields(QObject):
     def report_storage_problem(self, problem: InvestigationError) -> None:
         if isinstance(problem, InvalidInvestigationQuestionError):
             self.report(self.question_field, str(problem))
+
             return
         self.report(self.name_field, str(problem))
 
@@ -197,19 +204,23 @@ class NewInvestigationPanel(QFrame):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if event.key() == Qt.Key.Key_Escape:
             self.cancel()
+
             return
         super().keyPressEvent(event)
 
     def create_investigation(self) -> None:
         if not self.fields.validate():
             return
+
         try:
             investigation = self.library.create(self.fields.name(), self.fields.question())
         except InvestigationError as problem:
             self.fields.report_storage_problem(problem)
+
             return
         except OSError as problem:
             QMessageBox.warning(self, CREATION_FAILED_TITLE, writing_failure_message(problem))
+
             return
         self.hide()
         self.created.emit(investigation.name)
@@ -261,19 +272,24 @@ class EditInvestigationDialog(QDialog):
             return
         name = self.fields.name()
         question = self.fields.question()
+
         try:
             if question != self.original_question:
                 self.library.change_question(self.original_name, question)
+
             if name != self.original_name:
                 self.library.rename(self.original_name, name)
         except InvestigationError as problem:
             self.fields.report_storage_problem(problem)
+
             return
         except sqlite3.DatabaseError:
             QMessageBox.warning(self, EDITING_FAILED_TITLE, UNREADABLE_DATABASE_MESSAGE)
+
             return
         except OSError as problem:
             QMessageBox.warning(self, EDITING_FAILED_TITLE, writing_failure_message(problem))
+
             return
         self.accept()
         self.saved.emit(name)

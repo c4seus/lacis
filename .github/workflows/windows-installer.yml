@@ -58,14 +58,31 @@ jobs:
           if ($process.ExitCode -ne 0) {
             throw "The installer of Inno Setup failed with exit code $($process.ExitCode)"
           }
+      - name: Install Pango and its dependency walker from MSYS2
+        id: msys2
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-pango
+            mingw-w64-ucrt-x86_64-ntldd
+      - name: Name the compilation cache after the versions of Python and Nuitka
+        id: compilation-cache
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $python = python -c "import platform; print(platform.python_version())"
+          $nuitka = python -c "import importlib.metadata; print(importlib.metadata.version('nuitka'))"
+          "prefix=nuitka-$env:RUNNER_OS-python-$python-nuitka-$nuitka-" >> $env:GITHUB_OUTPUT
       - uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/nuitka-cache
-          key: nuitka-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}-${{ github.sha }}
-          restore-keys: nuitka-${{ runner.os }}-${{ hashFiles('pyproject.toml') }}-
+          key: ${{ steps.compilation-cache.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.compilation-cache.outputs.prefix }}
       - name: Compile Lacis with Nuitka and build the installer
         env:
           NUITKA_CACHE_DIR: ${{ runner.temp }}/nuitka-cache
+          LACIS_PANGO_PREFIX: ${{ steps.msys2.outputs.msys2-location }}\ucrt64
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $version = python -c "import lacis; print(lacis.__version__)"
@@ -139,6 +156,32 @@ jobs:
           if ($process.ExitCode -ne 0 -or $version -notmatch "^Lacis \d") {
             throw "Unexpected version output, exit code $($process.ExitCode)"
           }
+      - name: Write a PDF report with the installed Lacis
+        run: |
+          $lacis = Join-Path $env:LOCALAPPDATA $env:INSTALLATION_DIRECTORY "lacis.exe"
+          $report = Join-Path $env:RUNNER_TEMP "check.pdf"
+          $output = Join-Path $env:RUNNER_TEMP "check-pdf.txt"
+          $errors = Join-Path $env:RUNNER_TEMP "check-pdf-errors.txt"
+          $options = @{
+            FilePath = $lacis
+            ArgumentList = "--check-pdf", $report
+            RedirectStandardOutput = $output
+            RedirectStandardError = $errors
+            NoNewWindow = $true
+            Wait = $true
+            PassThru = $true
+          }
+          $process = Start-Process @options
+          Get-Content $output, $errors
+          if ($process.ExitCode -ne 0) {
+            throw "The PDF check failed with exit code $($process.ExitCode)"
+          }
+          if (-not (Test-Path $report)) { throw "The PDF check wrote no file" }
+          $header = [System.Text.Encoding]::ASCII.GetString(
+            [System.IO.File]::ReadAllBytes($report), 0, 5
+          )
+          if ($header -ne "%PDF-") { throw "The PDF check wrote no PDF" }
+          Write-Output "$((Get-Item $report).Length) bytes written to $report"
       - name: Launch the interface of Lacis and check that it starts
         run: |
           $lacis = Join-Path $env:LOCALAPPDATA $env:INSTALLATION_DIRECTORY "lacis.exe"

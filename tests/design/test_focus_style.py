@@ -30,13 +30,16 @@ from lacis.design.tokens import DARK_THEME, LIGHT_THEME, Theme
 def combo_box() -> QComboBox:
     box = QComboBox()
     box.addItems(["Profondeur 1", "Profondeur 2"])
+
     return box
 
 
 def tab_bar() -> QTabBar:
     bar = QTabBar()
+
     for title in ("Fiche", "Entités", "Journal"):
         bar.addTab(title)
+
     return bar
 
 
@@ -44,6 +47,7 @@ def tool_button() -> QToolButton:
     button = QToolButton()
     button.setText("Étendre")
     button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
     return button
 
 
@@ -87,6 +91,7 @@ def test_the_focused_widget_shows_an_accent_border(
     preference: ThemePreference,
     theme: Theme,
 ) -> None:
+    # GIVEN
     theme_controller.set_preference(preference)
     window = QWidget()
     other_widget = QPushButton("Autre", window)
@@ -103,8 +108,11 @@ def test_the_focused_widget_shows_an_accent_border(
     qtbot.waitUntil(other_widget.hasFocus)
     unfocused_accent = accent_pixels(widget.grab().toImage(), theme.colours.accent)
 
+    # WHEN
     widget.setFocus(Qt.FocusReason.TabFocusReason)
     qtbot.waitUntil(widget.hasFocus)
+
+    # THEN
     focused_accent = accent_pixels(widget.grab().toImage(), theme.colours.accent)
 
     assert focused_accent > unfocused_accent + widget.width()

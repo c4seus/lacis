@@ -28,11 +28,14 @@ def rendered_application_icon(size: int) -> QImage:
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     QSvgRenderer(str(master_for(size))).render(painter, QRectF(0, 0, size, size))
     painter.end()
+
     return image
 
 
 def application_icon() -> QIcon:
     icon = QIcon()
+
     for size in WINDOW_ICON_SIZES:
         icon.addPixmap(QPixmap.fromImage(rendered_application_icon(size)))
+
     return icon

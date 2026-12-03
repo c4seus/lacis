@@ -10,11 +10,18 @@ REPOSITORY = Path(__file__).resolve().parent.parent
 
 
 def test_the_staged_files_use_the_application_id() -> None:
-    assert STAGED_APPLICATION_ID == APPLICATION_ID
+    # WHEN
+    identifier = STAGED_APPLICATION_ID
+
+    # THEN
+    assert identifier == APPLICATION_ID
 
 
 def test_the_desktop_files_land_where_desktops_look_for_them(tmp_path: Path) -> None:
+    # WHEN
     staged = {target.as_posix() for target in stage(REPOSITORY, tmp_path)}
+
+    # THEN
     assert {
         "usr/share/applications/io.github.c4seus.lacis.desktop",
         "usr/share/metainfo/io.github.c4seus.lacis.metainfo.xml",
@@ -30,7 +37,18 @@ def test_the_desktop_files_land_where_desktops_look_for_them(tmp_path: Path) -> 
 def test_the_command_stages_into_its_destination(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    assert main(REPOSITORY, [str(tmp_path)]) == 0
+    # WHEN
+    status = main(REPOSITORY, [str(tmp_path)])
+
+    # THEN
+    assert status == 0
     assert "usr/share/applications/io.github.c4seus.lacis.desktop" in capsys.readouterr().out
-    assert main(REPOSITORY, []) == 2
+
+
+def test_the_command_requires_a_destination(capsys: pytest.CaptureFixture[str]) -> None:
+    # WHEN
+    status = main(REPOSITORY, [])
+
+    # THEN
+    assert status == 2
     assert capsys.readouterr().out.startswith("usage:")

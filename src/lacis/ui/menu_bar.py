@@ -1,6 +1,7 @@
 from PySide6.QtGui import QAction, QKeySequence, QUndoGroup
 from PySide6.QtWidgets import QMenu, QMenuBar, QWidget
 
+from lacis.exports.formats import EXPORT_FORMATS
 from lacis.history import InvestigationHistory
 from lacis.ui.help_menu import HelpMenu
 from lacis.ui.text_size_menu import TextSizeMenu
@@ -11,7 +12,9 @@ EDIT_MENU_TITLE = "&Édition"
 VIEW_MENU_TITLE = "&Affichage"
 INVESTIGATION_MENU_TITLE = "&Enquête"
 QUIT_ACTION_TEXT = "&Quitter"
+EXPORT_MENU_TITLE = "E&xporter"
 NEW_INVESTIGATION_ACTION_TEXT = "&Nouvelle enquête…"
+PREVIEW_REPORT_ACTION_TEXT = "&Aperçu du rapport…"
 NEW_INVESTIGATION_SHORTCUT = QKeySequence("Ctrl+N")
 CLOSE_INVESTIGATION_ACTION_TEXT = "&Fermer l'enquête"
 CLOSE_INVESTIGATION_SHORTCUT = QKeySequence("Ctrl+W")
@@ -66,6 +69,13 @@ class MainMenuBar(QMenuBar):
         self.quit_action.setShortcut(QUIT_SHORTCUT)
         self.file_menu.addAction(self.new_investigation_action)
         self.file_menu.addAction(self.close_investigation_action)
+        self.preview_report_action = QAction(PREVIEW_REPORT_ACTION_TEXT, self)
+        self.file_menu.addAction(self.preview_report_action)
+        self.export_menu = self.file_menu.addMenu(EXPORT_MENU_TITLE)
+        self.export_actions = {
+            candidate.key: self.export_menu.addAction(candidate.menu_text)
+            for candidate in EXPORT_FORMATS
+        }
         self.file_menu.addSeparator()
         self.file_menu.addAction(self.quit_action)
         self.histories = QUndoGroup(self)
@@ -127,6 +137,7 @@ class MainMenuBar(QMenuBar):
         self.details_menu.addActions([self.next_tab_action, self.previous_tab_action])
         self.details_menu.addSeparator()
         self.tab_actions: list[QAction] = []
+
         for position, text in enumerate(TAB_ACTION_TEXTS, start=1):
             action = QAction(text, self)
             action.setShortcut(QKeySequence(f"Alt+{position}"))
@@ -148,11 +159,15 @@ class MainMenuBar(QMenuBar):
             self.previous_tab_action,
             *self.tab_actions,
             self.search_action,
+            self.preview_report_action,
+            self.export_menu.menuAction(),
+            *self.export_actions.values(),
         ]
 
     def show_investigation_actions(self, shown: bool) -> None:
         for action in self.investigation_actions:
             action.setEnabled(shown)
+
         if not shown:
             self.expand_action.setEnabled(False)
 
@@ -167,6 +182,7 @@ class MainMenuBar(QMenuBar):
 
     def show_history(self, history: InvestigationHistory | None) -> None:
         shown_history = history if history is not None else self.no_history
+
         if shown_history not in self.histories.stacks():
             self.histories.addStack(shown_history)
         self.histories.setActiveStack(shown_history)

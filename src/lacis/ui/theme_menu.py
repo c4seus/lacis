@@ -19,11 +19,12 @@ class ThemeMenu(QMenu):
         self.preference_actions: dict[ThemePreference, QAction] = {}
         action_group = QActionGroup(self)
         action_group.setExclusive(True)
+
         for preference, label in THEME_MENU_ENTRIES.items():
             action = QAction(label, self)
             action.setCheckable(True)
             action.triggered.connect(
-                lambda checked, chosen_preference=preference: self.choose(chosen_preference)
+                lambda _checked, chosen_preference=preference: self.choose(chosen_preference)
             )
             action_group.addAction(action)
             self.addAction(action)

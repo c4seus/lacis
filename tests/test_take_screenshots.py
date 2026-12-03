@@ -68,52 +68,84 @@ UNRELEASED_CHANGELOG = """# Changelog
 
 def expected_screenshots() -> list[str]:
     expected = []
+
     for scene in SCENES:
         for theme in THEMES:
             expected.append(site_screenshot(scene.name, theme).as_posix())
+
             if scene.readme_name is not None:
                 expected.append(readme_screenshot(scene.readme_name, theme).as_posix())
+
     return expected
 
 
-def test_every_screenshot_of_the_website_comes_from_a_scene_and_is_shown() -> None:
+def test_every_screenshot_of_the_website_comes_from_a_scene() -> None:
+    # WHEN
     committed = sorted(
         path.relative_to(REPOSITORY).as_posix()
         for path in (REPOSITORY / SITE_SCREENSHOTS).iterdir()
     )
-    made = sorted(
+
+    # THEN
+    assert committed == made_screenshots()
+
+
+def made_screenshots() -> list[str]:
+    return sorted(
         site_screenshot(scene.name, theme).as_posix() for scene in SCENES for theme in THEMES
     )
-    assert committed == made
+
+
+def test_every_screenshot_of_the_website_is_shown_on_a_page() -> None:
+    # WHEN
     pages = "".join(
         page.read_text(encoding="utf-8")
         for page in (REPOSITORY / "site/src/content/docs").rglob("*.md*")
     )
-    assert [screenshot for screenshot in made if Path(screenshot).name not in pages] == []
+
+    # THEN
+    assert [shot for shot in made_screenshots() if Path(shot).name not in pages] == []
 
 
 def test_the_readme_and_the_appstream_metadata_show_the_screenshots_of_the_demo() -> None:
+    # GIVEN
     readme = (REPOSITORY / "README.md").read_text(encoding="utf-8")
     metainfo = METAINFO.read_text(encoding="utf-8")
-    for scene in SCENES:
-        if scene.readme_name is None:
-            continue
-        assert readme_screenshot(scene.readme_name, ThemePreference.LIGHT).as_posix() in readme
+
+    # WHEN
+    shown = [scene.readme_name for scene in SCENES if scene.readme_name is not None]
+
+    # THEN
+    for name in shown:
+        assert readme_screenshot(name, ThemePreference.LIGHT).as_posix() in readme
+
         for theme in THEMES:
-            assert readme_screenshot(scene.readme_name, theme).as_posix() in metainfo
+            assert readme_screenshot(name, theme).as_posix() in metainfo
 
 
 def test_the_screenshots_show_the_last_released_version() -> None:
-    assert released_version(CHANGELOG_TEXT) == "0.2.0"
+    # WHEN
+    version = released_version(CHANGELOG_TEXT)
+
+    # THEN
+    assert version == "0.2.0"
 
 
 def test_a_changelog_without_release_has_no_version_to_show() -> None:
-    with pytest.raises(ValueError, match="no released version"):
+    # WHEN
+    with pytest.raises(ValueError, match="no released version") as refusal:
         released_version(UNRELEASED_CHANGELOG)
+
+    # THEN
+    assert str(refusal.value) == "The changelog has no released version yet"
 
 
 def test_the_screenshots_of_a_scene_are_named_after_it_and_its_theme() -> None:
-    assert expected_screenshots() == [
+    # WHEN
+    screenshots = expected_screenshots()
+
+    # THEN
+    assert screenshots == [
         "site/src/assets/screenshots/new-investigation-light.webp",
         "site/src/assets/screenshots/new-investigation-dark.webp",
         "site/src/assets/screenshots/register-search-light.webp",
@@ -144,48 +176,96 @@ def test_the_screenshots_of_a_scene_are_named_after_it_and_its_theme() -> None:
 
 
 def test_the_screenshots_only_show_the_fictitious_data_of_the_demo() -> None:
+    # WHEN
     environment = instant_demo_environment()
+
+    # THEN
     assert environment.demo
     assert isinstance(environment.transport, httpx.MockTransport)
 
 
-def test_the_clock_of_the_demo_is_frozen_then_given_back() -> None:
+def test_the_clock_of_the_demo_is_frozen() -> None:
+    # WHEN
     with frozen_clock():
-        assert http_client.current_time() == FROZEN_MOMENT
-        assert expansion.current_time() == FROZEN_MOMENT
-        assert recomputation.utc_now() == FROZEN_MOMENT
-        assert homonym_decisions.current_time() == FROZEN_MOMENT
-        assert investigations.current_time() == FROZEN_MOMENT
-    assert datetime.now(UTC) - expansion.current_time() < timedelta(minutes=1)
+        moments = {
+            http_client.current_time(),
+            expansion.current_time(),
+            recomputation.utc_now(),
+            homonym_decisions.current_time(),
+            investigations.current_time(),
+        }
+
+    # THEN
+    assert moments == {FROZEN_MOMENT}
+
+
+def test_the_clock_of_the_demo_is_given_back_afterwards() -> None:
+    # GIVEN
+    with frozen_clock():
+        pass
+
+    # WHEN
+    moment = expansion.current_time()
+
+    # THEN
+    assert datetime.now(UTC) - moment < timedelta(minutes=1)
 
 
 @pytest.mark.skipif(not hasattr(time, "tzset"), reason="the time zone is fixed on Windows")
 def test_the_demo_runs_in_the_time_zone_of_paris_then_gives_the_zone_back() -> None:
+    # GIVEN
     zone_before = os.environ.get("TZ")
+
+    # WHEN
     with time_zone(TIME_ZONE):
         assert FROZEN_MOMENT.astimezone().utcoffset() == timedelta(hours=1)
+
+    # THEN
     assert os.environ.get("TZ") == zone_before
 
 
 def test_the_readme_gets_the_screenshot_at_the_default_size_of_the_window() -> None:
+    # GIVEN
     image = QImage(DEFAULT_SIZE * 2, QImage.Format.Format_RGB32)
     image.setDevicePixelRatio(2)
+
+    # WHEN
     readme = readme_image(image)
+
+    # THEN
     assert readme.size() == DEFAULT_SIZE
     assert readme.devicePixelRatio() == 1
 
 
-def test_a_scene_keeps_only_its_area_at_the_scale_of_the_screen() -> None:
+@pytest.mark.parametrize(
+    ("area", "size"),
+    [(QRect(10, 20, 300, 100), QSize(600, 200)), (None, DEFAULT_SIZE * 2)],
+    ids=["area", "whole window"],
+)
+def test_a_scene_keeps_only_its_area_at_the_scale_of_the_screen(
+    area: QRect | None, size: QSize
+) -> None:
+    # GIVEN
     image = QImage(DEFAULT_SIZE * 2, QImage.Format.Format_RGB32)
     image.setDevicePixelRatio(2)
-    assert cropped(image, QRect(10, 20, 300, 100)).size() == QSize(600, 200)
-    assert cropped(image, None).size() == DEFAULT_SIZE * 2
+
+    # WHEN
+    kept = cropped(image, area)
+
+    # THEN
+    assert kept.size() == size
 
 
 def test_an_image_that_cannot_be_written_stops_the_screenshots(tmp_path: Path) -> None:
+    # GIVEN
     image = QImage(QSize(4, 4), QImage.Format.Format_RGB32)
-    with pytest.raises(OSError, match="Cannot write"):
+
+    # WHEN
+    with pytest.raises(OSError, match="Cannot write") as refusal:
         save_image(image, tmp_path / "screenshot.unknown")
+
+    # THEN
+    assert str(refusal.value).startswith(f"Cannot write {tmp_path / 'screenshot.unknown'}: ")
 
 
 def test_the_screenshots_need_qt_to_write_webp(
@@ -194,9 +274,15 @@ def test_the_screenshots_need_qt_to_write_webp(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
+    # GIVEN
     (tmp_path / "CHANGELOG.md").write_text(CHANGELOG_TEXT, encoding="utf-8")
     monkeypatch.setattr(take_screenshots, "can_write_webp", lambda: False)
-    assert main(tmp_path) == 1
+
+    # WHEN
+    status = main(tmp_path)
+
+    # THEN
+    assert status == 1
     assert "cannot write WebP" in capsys.readouterr().out
     assert not (tmp_path / "site").exists()
 
@@ -204,11 +290,18 @@ def test_the_screenshots_need_qt_to_write_webp(
 def test_the_demo_writes_every_screenshot_of_the_site_and_the_readme(
     qapp: QApplication, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # GIVEN
     if not take_screenshots.can_write_webp():
         pytest.skip("this Qt has no WebP writer")
     (tmp_path / "CHANGELOG.md").write_text(CHANGELOG_TEXT, encoding="utf-8")
-    assert main(tmp_path) == 0
+
+    # WHEN
+    status = main(tmp_path)
+
+    # THEN
+    assert status == 0
     assert capsys.readouterr().out.split() == expected_screenshots()
+
     for theme in THEMES:
         site_image = tmp_path / site_screenshot("main-window", theme)
         readme_image_path = tmp_path / readme_screenshot("screenshot", theme)

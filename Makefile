@@ -19,7 +19,7 @@ help:
 	@echo "Development"
 	@echo "  install           Install Lacis and its development tools in the current environment"
 	@echo "  format            Fix what ruff can fix, then format the code"
-	@echo "  lint              Check the code with ruff and look for comments"
+	@echo "  lint              Check the code: ruff, dead and duplicated code, comments, typography, blank lines and test steps"
 	@echo "  types             Check the types with mypy"
 	@echo "  test              Run the tests"
 	@echo "  coverage          Run the tests and report the coverage"
@@ -45,7 +45,12 @@ install:
 lint:
 	ruff check .
 	ruff format --check .
+	vulture src
+	pylint --disable=all --enable=duplicate-code --score=n src
 	$(PYTHON) scripts/check_no_comments.py
+	$(PYTHON) scripts/check_french_typography.py
+	$(PYTHON) scripts/check_blank_lines.py
+	$(PYTHON) scripts/check_test_steps.py
 
 format:
 	ruff check --fix .

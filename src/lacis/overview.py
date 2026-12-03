@@ -13,6 +13,7 @@ from lacis.storage.entities import LinkKind
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.investigations import InvestigationLibrary
+from lacis.storage.tags import Tag, TagStore
 from lacis.tables import EntityRow, LogRow, entity_rows, log_rows
 
 
@@ -28,6 +29,7 @@ class InvestigationOverview:
     unexpanded: tuple[Lead, ...] = ()
     entity_rows: tuple[EntityRow, ...] = ()
     log_rows: tuple[LogRow, ...] = ()
+    tags: tuple[Tag, ...] = ()
 
     @property
     def pending_homonyms(self) -> int:
@@ -54,6 +56,7 @@ def overview_of(
         for recorded in decision_store.decisions()
         if recorded.decision is HomonymDecision.SAME_PERSON
     ]
+
     return InvestigationOverview(
         entities=len(graph_store.entities()),
         links=len(links),
@@ -65,7 +68,20 @@ def overview_of(
         unexpanded=tuple(unexpanded_leads(graph_store)),
         entity_rows=tuple(entity_rows(connection, report)),
         log_rows=tuple(log_rows(connection)),
+        tags=TagStore(connection).tags(),
     )
+
+
+def current_report(
+    connection: sqlite3.Connection,
+    engine_factory: Callable[[], SignalEngine] = SignalEngine.configured,
+) -> SignalReport | None:
+    try:
+        engine = engine_factory()
+    except SignalConfigurationError:
+        return None
+
+    return InvestigationSignals(connection, engine).current()
 
 
 def read_overview(
@@ -79,5 +95,6 @@ def read_overview(
     except SignalConfigurationError as refused:
         engine = None
         problem = str(refused)
+
     with library.open(name) as opened:
         return overview_of(opened.connection, engine, problem)

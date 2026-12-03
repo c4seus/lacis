@@ -17,8 +17,11 @@ INVALID_CHARACTERS_MESSAGE = (
 def validate_investigation_name(name: str) -> str:
     if not name:
         raise InvalidInvestigationNameError(EMPTY_NAME_MESSAGE)
+
     if len(name) > MAXIMUM_NAME_LENGTH:
         raise InvalidInvestigationNameError(TOO_LONG_NAME_MESSAGE)
+
     if not INVESTIGATION_NAME_PATTERN.fullmatch(name):
         raise InvalidInvestigationNameError(INVALID_CHARACTERS_MESSAGE)
+
     return name

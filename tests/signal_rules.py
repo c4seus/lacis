@@ -50,8 +50,10 @@ class WellConnectedRule:
     def evaluate(self, context: InvestigationContext, settings: RuleSettings) -> list[Finding]:
         minimum_links = settings.whole_number(MINIMUM_LINKS.name)
         findings: list[Finding] = []
+
         for company in context.entities_of(EntityKind.COMPANY):
             neighbours = context.neighbours(company.identifier)
+
             if len(neighbours) < minimum_links:
                 continue
             findings.append(
@@ -62,6 +64,7 @@ class WellConnectedRule:
                     tuple(neighbour.identifier for neighbour in neighbours) * 2,
                 )
             )
+
         return findings
 
 
@@ -99,6 +102,7 @@ def fill_small_investigation(connection: sqlite3.Connection) -> None:
         )
     )
     graph_store = GraphStore(connection)
+
     for identifier, label in (
         (ACME, "ACME PLOMBERIE"),
         (DUPONT_SERVICES, "DUPONT SERVICES"),
@@ -107,6 +111,7 @@ def fill_small_investigation(connection: sqlite3.Connection) -> None:
         (LILAS_ADDRESS, "12 RUE DES LILAS 31000 TOULOUSE"),
     ):
         graph_store.save_entity(CollectedEntity(identifier, label), response)
+
     for link in (
         mandate_link(JEAN_DUPONT, ACME, "Gérant"),
         mandate_link(JEAN_DUPONT, DUPONT_SERVICES, "Gérant"),

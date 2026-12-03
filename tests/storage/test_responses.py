@@ -1,14 +1,11 @@
 import hashlib
 import sqlite3
-from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta, timezone
-from pathlib import Path
 
 import pytest
 
 from lacis.storage.errors import TamperedResponseError
-from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.responses import (
     CollectedResponse,
     ResponseSource,
@@ -27,28 +24,22 @@ SEARCH_RESPONSE = CollectedResponse(
 )
 
 
-@pytest.fixture
-def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
-    library = InvestigationLibrary(tmp_path)
-    library.create("faux-plombiers-31", "")
-    with library.open("faux-plombiers-31") as opened:
-        yield opened.connection
-
-
-@pytest.fixture
-def response_store(connection: sqlite3.Connection) -> ResponseStore:
-    return ResponseStore(connection)
-
-
 def test_the_fingerprint_is_the_sha256_of_the_body() -> None:
-    assert fingerprint(COMPANY_BODY) == hashlib.sha256(COMPANY_BODY).hexdigest()
-    assert len(fingerprint(b"")) == 64
+    # WHEN
+    found = fingerprint(COMPANY_BODY)
+
+    # THEN
+    assert found == hashlib.sha256(COMPANY_BODY).hexdigest()
+    assert len(found) == 64
 
 
 def test_a_response_is_stored_with_its_source_url_parameters_date_and_fingerprint(
     response_store: ResponseStore,
 ) -> None:
+    # WHEN
     summary = response_store.save(SEARCH_RESPONSE)
+
+    # THEN
     assert summary.source is ResponseSource.COMPANY_REGISTER
     assert summary.url == "https://recherche-entreprises.api.gouv.fr/search"
     assert summary.parameters == {"q": "222222222", "page": "1"}
@@ -57,20 +48,30 @@ def test_a_response_is_stored_with_its_source_url_parameters_date_and_fingerprin
 
 
 def test_the_raw_body_is_kept_byte_for_byte(response_store: ResponseStore) -> None:
+    # GIVEN
     body = "Société « DUPONT » é\n\x00".encode()
     summary = response_store.save(
         CollectedResponse(
             ResponseSource.BODACC, "https://bodacc.example/annonces", body, COLLECTED_AT
         )
     )
+
+    # WHEN
     stored = response_store.read(summary.identifier)
+
+    # THEN
     assert stored.body == body
     assert stored.summary == summary
 
 
 def test_each_collection_is_kept_even_with_the_same_body(response_store: ResponseStore) -> None:
+    # GIVEN
     first = response_store.save(SEARCH_RESPONSE)
+
+    # WHEN
     second = response_store.save(SEARCH_RESPONSE)
+
+    # THEN
     assert first.identifier != second.identifier
     assert first.fingerprint == second.fingerprint
     assert [summary.identifier for summary in response_store.summaries()] == [
@@ -80,7 +81,10 @@ def test_each_collection_is_kept_even_with_the_same_body(response_store: Respons
 
 
 def test_responses_are_listed_by_collection_date(response_store: ResponseStore) -> None:
+    # GIVEN
     later = response_store.save(SEARCH_RESPONSE)
+
+    # WHEN
     earlier = response_store.save(
         CollectedResponse(
             ResponseSource.BODACC,
@@ -89,6 +93,8 @@ def test_responses_are_listed_by_collection_date(response_store: ResponseStore) 
             datetime(2026, 11, 1, tzinfo=UTC),
         )
     )
+
+    # THEN
     assert [summary.identifier for summary in response_store.summaries()] == [
         earlier.identifier,
         later.identifier,
@@ -96,8 +102,12 @@ def test_responses_are_listed_by_collection_date(response_store: ResponseStore) 
 
 
 def test_an_unknown_response_is_refused(response_store: ResponseStore) -> None:
-    with pytest.raises(KeyError):
+    # WHEN
+    with pytest.raises(KeyError) as refusal:
         response_store.read(404)
+
+    # THEN
+    assert refusal.value.args == (404,)
 
 
 def tamper(connection: sqlite3.Connection, statement: str, identifier: int) -> None:
@@ -106,21 +116,32 @@ def tamper(connection: sqlite3.Connection, statement: str, identifier: int) -> N
 
 
 def test_an_untouched_response_is_read_without_complaint(response_store: ResponseStore) -> None:
+    # GIVEN
     summary = response_store.save(SEARCH_RESPONSE)
-    assert response_store.read(summary.identifier).body == COMPANY_BODY
+
+    # WHEN
+    stored = response_store.read(summary.identifier)
+
+    # THEN
+    assert stored.body == COMPANY_BODY
 
 
 def test_a_response_whose_body_was_modified_is_reported_when_read(
-    connection: sqlite3.Connection, response_store: ResponseStore
+    investigation_connection: sqlite3.Connection, response_store: ResponseStore
 ) -> None:
+    # GIVEN
     summary = response_store.save(SEARCH_RESPONSE)
     tamper(
-        connection,
+        investigation_connection,
         "UPDATE response SET body = replace(body, 'DUPONT', 'DURAND') WHERE identifier = ?",
         summary.identifier,
     )
+
+    # WHEN
     with pytest.raises(TamperedResponseError) as tampering:
         response_store.read(summary.identifier)
+
+    # THEN
     assert str(tampering.value) == (
         f"La réponse n\u00a0{summary.identifier} a été modifiée depuis sa collecte\u00a0: "
         "son contenu ne correspond plus à l'empreinte enregistrée."
@@ -132,30 +153,41 @@ def test_a_response_whose_body_was_modified_is_reported_when_read(
 
 
 def test_a_response_whose_fingerprint_was_modified_is_reported_when_read(
-    connection: sqlite3.Connection, response_store: ResponseStore
+    investigation_connection: sqlite3.Connection, response_store: ResponseStore
 ) -> None:
+    # GIVEN
     summary = response_store.save(SEARCH_RESPONSE)
     tamper(
-        connection,
+        investigation_connection,
         "UPDATE response SET fingerprint = '" + "0" * 64 + "' WHERE identifier = ?",
         summary.identifier,
     )
-    with pytest.raises(TamperedResponseError):
+
+    # WHEN
+    with pytest.raises(TamperedResponseError) as refusal:
         response_store.read(summary.identifier)
+
+    # THEN
+    assert refusal.value.identifier == summary.identifier
 
 
 def test_the_latest_response_collected_since_a_date_is_found(
     response_store: ResponseStore,
 ) -> None:
+    # GIVEN
     response_store.save(replace(SEARCH_RESPONSE, collected_at=COLLECTED_AT - timedelta(hours=2)))
     latest = response_store.save(replace(SEARCH_RESPONSE, body=b'{"results": []}'))
     response_store.save(replace(SEARCH_RESPONSE, collected_at=COLLECTED_AT - timedelta(hours=1)))
+
+    # WHEN
     found = response_store.latest_collected_since(
         SEARCH_RESPONSE.source,
         SEARCH_RESPONSE.url,
         {"page": "1", "q": "222222222"},
         COLLECTED_AT - timedelta(days=1),
     )
+
+    # THEN
     assert found is not None
     assert found.summary == latest
     assert found.body == b'{"results": []}'
@@ -164,27 +196,42 @@ def test_the_latest_response_collected_since_a_date_is_found(
 def test_responses_collected_at_the_same_time_are_told_apart_by_their_order(
     response_store: ResponseStore,
 ) -> None:
+    # GIVEN
     response_store.save(SEARCH_RESPONSE)
     second = response_store.save(SEARCH_RESPONSE)
+
+    # WHEN
     found = response_store.latest_collected_since(
         SEARCH_RESPONSE.source,
         SEARCH_RESPONSE.url,
         SEARCH_RESPONSE.parameters,
         COLLECTED_AT - timedelta(days=1),
     )
+
+    # THEN
     assert found is not None
     assert found.summary == second
 
 
+@pytest.mark.parametrize(
+    ("since", "found"),
+    [(COLLECTED_AT - timedelta(minutes=30), True), (COLLECTED_AT, False)],
+    ids=["before the collection", "at the collection"],
+)
 def test_dates_in_another_time_zone_are_compared_as_instants(
-    response_store: ResponseStore,
+    response_store: ResponseStore, since: datetime, found: bool
 ) -> None:
+    # GIVEN
     paris_time = timezone(timedelta(hours=1))
     response_store.save(replace(SEARCH_RESPONSE, collected_at=COLLECTED_AT.astimezone(paris_time)))
-    find = response_store.latest_collected_since
-    arguments = (SEARCH_RESPONSE.source, SEARCH_RESPONSE.url, SEARCH_RESPONSE.parameters)
-    assert find(*arguments, COLLECTED_AT - timedelta(minutes=30)) is not None
-    assert find(*arguments, COLLECTED_AT) is None
+
+    # WHEN
+    latest = response_store.latest_collected_since(
+        SEARCH_RESPONSE.source, SEARCH_RESPONSE.url, SEARCH_RESPONSE.parameters, since
+    )
+
+    # THEN
+    assert (latest is not None) is found
 
 
 @pytest.mark.parametrize(
@@ -199,18 +246,28 @@ def test_dates_in_another_time_zone_are_compared_as_instants(
 def test_only_a_response_to_the_same_request_is_found(
     response_store: ResponseStore, source: ResponseSource, url: str, parameters: dict[str, str]
 ) -> None:
+    # GIVEN
     response_store.save(SEARCH_RESPONSE)
-    since = COLLECTED_AT - timedelta(days=1)
-    assert response_store.latest_collected_since(source, url, parameters, since) is None
+
+    # WHEN
+    latest = response_store.latest_collected_since(
+        source, url, parameters, COLLECTED_AT - timedelta(days=1)
+    )
+
+    # THEN
+    assert latest is None
 
 
 def test_a_response_collected_at_or_before_the_date_is_not_found(
     response_store: ResponseStore,
 ) -> None:
+    # GIVEN
     response_store.save(SEARCH_RESPONSE)
-    assert (
-        response_store.latest_collected_since(
-            SEARCH_RESPONSE.source, SEARCH_RESPONSE.url, SEARCH_RESPONSE.parameters, COLLECTED_AT
-        )
-        is None
+
+    # WHEN
+    latest = response_store.latest_collected_since(
+        SEARCH_RESPONSE.source, SEARCH_RESPONSE.url, SEARCH_RESPONSE.parameters, COLLECTED_AT
     )
+
+    # THEN
+    assert latest is None

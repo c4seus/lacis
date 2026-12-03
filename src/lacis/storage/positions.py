@@ -17,6 +17,7 @@ class PositionStore:
         rows = self.connection.execute(
             "SELECT entity_identifier, x, y, moved_by_investigator FROM entity_position"
         ).fetchall()
+
         return {
             identifier: Position(x, y, bool(moved_by_investigator))
             for identifier, x, y, moved_by_investigator in rows

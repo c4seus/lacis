@@ -12,4 +12,5 @@ def workflow(name: str) -> str:
 def workflow_jobs(name: str) -> dict[str, str]:
     jobs = workflow(name).split("\njobs:\n", 1)[1]
     blocks = [block for block in JOB_START.split(jobs) if block.strip()]
+
     return {block.split(":", 1)[0]: block for block in blocks}

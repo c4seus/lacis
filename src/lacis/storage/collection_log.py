@@ -43,6 +43,7 @@ class LoggedRequest:
     def status(self) -> RequestStatus:
         answered = self.served_from_cache or self.http_status in SUCCESSFUL_HTTP_STATUSES
         succeeded = not self.error and answered
+
         return RequestStatus.SUCCEEDED if succeeded else RequestStatus.FAILED
 
 
@@ -66,6 +67,7 @@ def entry_from_row(
         error,
         response_identifier,
     ) = row
+
     return CollectionLogEntry(
         identifier,
         LoggedRequest(
@@ -107,6 +109,7 @@ class CollectionLog:
                     request.response_identifier,
                 ),
             ).fetchone()
+
         return self.entry(identifier)
 
     def entry(self, identifier: int) -> CollectionLogEntry:
@@ -114,8 +117,10 @@ class CollectionLog:
             f"SELECT {COLLECTION_LOG_COLUMNS} FROM collection_log WHERE identifier = ?",
             (identifier,),
         ).fetchone()
+
         if row is None:
             raise KeyError(identifier)
+
         return entry_from_row(row)
 
     def entries(
@@ -123,9 +128,11 @@ class CollectionLog:
     ) -> list[CollectionLogEntry]:
         conditions: list[str] = []
         parameters: list[str] = []
+
         if source is not None:
             conditions.append("source = ?")
             parameters.append(source.value)
+
         if status is not None:
             conditions.append(STATUS_CONDITIONS[status])
         where_clause = f"WHERE {' AND '.join(conditions)}" if conditions else ""
@@ -137,4 +144,5 @@ class CollectionLog:
             """,
             parameters,
         ).fetchall()
+
         return [entry_from_row(row) for row in rows]

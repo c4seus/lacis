@@ -71,12 +71,9 @@ class Notification(QFrame):
         self.expiry.setSingleShot(True)
         self.expiry.setInterval(duration_milliseconds)
         self.expiry.timeout.connect(self.dismiss)
+
         if kind is not NotificationKind.ERROR:
             self.expiry.start()
-
-    @property
-    def stays(self) -> bool:
-        return not self.expiry.isActive()
 
     def dismiss(self) -> None:
         self.expiry.stop()
@@ -112,6 +109,7 @@ class NotificationArea(QWidget):
         notification.dismissed.connect(self.remove)
         self.stack.addWidget(notification)
         self.notifications.append(notification)
+
         while len(self.notifications) > MAXIMUM_NOTIFICATIONS:
             self.remove(self.notifications[0])
         politeness = (
@@ -120,6 +118,7 @@ class NotificationArea(QWidget):
         announcements.announce(notification, message, politeness)
         notification.show()
         self.place()
+
         return notification
 
     def remove(self, notification: QFrame) -> None:
@@ -134,6 +133,7 @@ class NotificationArea(QWidget):
     def place(self) -> None:
         if not self.notifications:
             self.hide()
+
             return
         width = min(MAXIMUM_WIDTH, max(self.host.width() - 2 * WINDOW_MARGIN, 0))
         self.stack.activate()

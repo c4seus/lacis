@@ -14,7 +14,6 @@ from lacis.overview import InvestigationOverview, overview_of
 from lacis.review import (
     QueueEntity,
     ReviewNews,
-    ReviewQueue,
     RunningCollection,
     expansion_cancelled_message,
     expansion_message,
@@ -27,6 +26,10 @@ from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.entities import CollectedEntity, EntityKind, person_identifier
 from lacis.storage.graph_store import GraphStore
+
+STARTING_COLLECTION = RunningCollection("company:1", "Extension de ACME")
+NEW_SIGNALS = frozenset({("phoenix_scheme", "company:1"), ("creation_burst", "person:1")})
+NEW_HOMONYMS = frozenset({("person:1", "person:2")})
 
 
 @pytest.fixture
@@ -43,6 +46,7 @@ def overview_with(
     builder: InvestigationBuilder, report: SignalReport | None
 ) -> InvestigationOverview:
     overview = overview_of(builder.connection, None)
+
     return replace(overview, report=report)
 
 
@@ -57,7 +61,10 @@ def signal(rule: str, title: str, subject: str, severity: Severity, score: float
 def test_signals_are_grouped_by_rule_with_their_entities_and_scores(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     queue = review_queue(overview_with(builder, phoenix_report(scenario)))
+
+    # THEN
     [group] = queue.signal_groups
     assert group.title == "Schéma phénix · forte"
     assert [entity.label for entity in group.entities] == [
@@ -78,6 +85,7 @@ def test_signals_are_grouped_by_rule_with_their_entities_and_scores(
 def test_groups_start_with_the_strongest_rule_and_list_each_entity_once(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     report = report_of(
         signal("creation_burst", "Rafale de créations", scenario.jean, Severity.MEDIUM, 0.6),
         signal("mass_domiciliation", "Domiciliation", scenario.address, Severity.LOW, 0.9),
@@ -87,7 +95,11 @@ def test_groups_start_with_the_strongest_rule_and_list_each_entity_once(
             justifying_entities=(scenario.jean,),
         ),
     )
+
+    # WHEN
     queue = review_queue(overview_with(builder, report))
+
+    # THEN
     assert [group.title for group in queue.signal_groups] == [
         "Rafale de créations · forte",
         "Domiciliation · faible",
@@ -102,9 +114,14 @@ def test_groups_start_with_the_strongest_rule_and_list_each_entity_once(
 def test_homonyms_to_verify_come_with_their_confidence_and_reasons(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     marie = builder.person("Marie", "DUPONT")
     marie_claire = builder.person("Marie Claire", "DUPONT")
+
+    # WHEN
     queue = review_queue(overview_with(builder, None))
+
+    # THEN
     [entry] = queue.homonyms
     assert {entry.first.identifier, entry.second.identifier} == {marie, marie_claire}
     assert entry.title in {
@@ -120,85 +137,140 @@ def test_homonyms_to_verify_come_with_their_confidence_and_reasons(
 def test_leads_come_with_their_reason(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     queue = review_queue(overview_with(builder, None))
+
+    # THEN
     holding = next(lead for lead in queue.leads if lead.identifier == scenario.holding)
     assert (holding.label, holding.explanation) == (
         "HOLDING DUPONT",
         "Connue comme dirigeante seulement",
     )
     assert queue.signal_groups == ()
-    assert queue.entity_identifiers()[-len(queue.leads) :] == [
-        lead.identifier for lead in queue.leads
-    ]
 
 
 def test_a_signal_problem_is_kept_for_the_queue(builder: InvestigationBuilder) -> None:
+    # GIVEN
     overview = replace(overview_of(builder.connection, None), signal_problem="Fichier invalide")
-    assert review_queue(overview).signal_problem == "Fichier invalide"
+
+    # WHEN
+    queue = review_queue(overview)
+
+    # THEN
+    assert queue.signal_problem == "Fichier invalide"
 
 
-def test_entities_missing_from_the_drawing_keep_their_own_label() -> None:
-    overview = InvestigationOverview(
+def overview_with_a_lead() -> InvestigationOverview:
+    return InvestigationOverview(
         1,
         0,
         0,
         None,
         unexpanded=(Lead("company:100000000", EntityKind.COMPANY, "ACME", "Raison"),),
     )
+
+
+def test_a_lead_missing_from_the_drawing_keeps_its_own_label() -> None:
+    # GIVEN
+    overview = overview_with_a_lead()
+
+    # WHEN
     [lead] = review_queue(overview).leads
+
+    # THEN
     assert (lead.kind, lead.label) == (EntityKind.COMPANY, "ACME")
-    assert (
-        review_queue(
-            replace(
-                overview,
-                report=report_of(
-                    signal("phoenix_scheme", "Schéma phénix", "person:abc", Severity.LOW, 0.4)
-                ),
-            )
-        )
-        .signal_groups[0]
-        .entities[0]
-        .label
-        == "person:abc"
-    )
 
 
-def test_the_queue_lists_the_entities_in_order() -> None:
+def test_an_entity_of_a_signal_missing_from_the_drawing_keeps_its_identifier() -> None:
+    # GIVEN
+    phoenix = signal("phoenix_scheme", "Schéma phénix", "person:abc", Severity.LOW, 0.4)
+    overview = replace(overview_with_a_lead(), report=report_of(phoenix))
+
+    # WHEN
+    queue = review_queue(overview)
+
+    # THEN
+    assert queue.signal_groups[0].entities[0].label == "person:abc"
+
+
+def test_an_entity_without_score_has_no_written_score() -> None:
+    # GIVEN
     entity = QueueEntity("company:1", EntityKind.COMPANY, "ACME", "", None)
-    assert entity.written_score == ""
-    assert ReviewQueue((), (), (entity,)).entity_identifiers() == ["company:1"]
+
+    # WHEN
+    written = entity.written_score
+
+    # THEN
+    assert written == ""
 
 
-def test_an_expansion_message_tells_what_was_found() -> None:
-    found = ExpansionReport(GraphChanges(new_entities=("company:1", "person:1")))
-    assert expansion_message("HOLDING DUPONT", found) == (
-        "Extension de HOLDING DUPONT terminée : 2 entités ajoutées"
-    )
-    assert expansion_message("HOLDING DUPONT", ExpansionReport(GraphChanges())) == (
-        "Extension de HOLDING DUPONT terminée : rien de nouveau"
-    )
+@pytest.mark.parametrize(
+    ("report", "message"),
+    [
+        (
+            ExpansionReport(GraphChanges(new_entities=("company:1", "person:1"))),
+            "Extension de HOLDING DUPONT terminée\u00a0: 2 entités ajoutées",
+        ),
+        (
+            ExpansionReport(GraphChanges()),
+            "Extension de HOLDING DUPONT terminée\u00a0: rien de nouveau",
+        ),
+    ],
+    ids=["entities added", "nothing new"],
+)
+def test_an_expansion_message_tells_what_was_found(report: ExpansionReport, message: str) -> None:
+    # WHEN
+    written = expansion_message("HOLDING DUPONT", report)
+
+    # THEN
+    assert written == message
+
+
+def test_an_expansion_message_tells_the_cap_and_the_failed_sources() -> None:
+    # GIVEN
     troubled = ExpansionReport(
         GraphChanges(new_entities=("company:1",)), failures=("BODACC",), cap=500
     )
+
+    # WHEN
     message = expansion_message("HOLDING DUPONT", troubled)
-    assert message.startswith("Extension de HOLDING DUPONT terminée : 1 entité ajoutée. ")
+
+    # THEN
+    assert message.startswith("Extension de HOLDING DUPONT terminée\u00a0: 1 entité ajoutée. ")
     assert troubled.cap_message in message
     assert message.endswith("(1 source en échec)")
 
 
 def test_an_expansion_message_tells_when_only_the_first_results_were_read() -> None:
+    # GIVEN
     truncated = ExpansionReport(
         GraphChanges(new_entities=("company:1",)),
         truncated_searches=(TruncatedSearch("Jean DUPONT", 100, 312),),
     )
-    assert expansion_message("Jean DUPONT", truncated) == (
-        "Extension de Jean DUPONT terminée : 1 entité ajoutée. Seuls les 100 premiers "
+
+    # WHEN
+    message = expansion_message("Jean DUPONT", truncated)
+
+    # THEN
+    assert message == (
+        "Extension de Jean DUPONT terminée\u00a0: 1 entité ajoutée. Seuls les 100 premiers "
         "résultats sur 312 ont été lus pour Jean DUPONT, qui reste parmi les pistes."
     )
-    assert ExpansionReport(GraphChanges()).truncation_message == ""
+
+
+def test_an_expansion_that_read_every_result_has_no_truncation_message() -> None:
+    # GIVEN
+    complete = ExpansionReport(GraphChanges())
+
+    # WHEN
+    message = complete.truncation_message
+
+    # THEN
+    assert message == ""
 
 
 def test_an_expansion_message_counts_the_entities_whose_results_were_cut() -> None:
+    # GIVEN
     truncated = ExpansionReport(
         GraphChanges(),
         truncated_searches=(
@@ -206,69 +278,143 @@ def test_an_expansion_message_counts_the_entities_whose_results_were_cut() -> No
             TruncatedSearch("12 RUE DES LILAS 31000 TOULOUSE", 100, 140),
         ),
     )
-    assert expansion_message("ACME PLOMBERIE", truncated) == (
-        "Extension de ACME PLOMBERIE terminée : rien de nouveau. Seuls les 100 premiers "
+
+    # WHEN
+    message = expansion_message("ACME PLOMBERIE", truncated)
+
+    # THEN
+    assert message == (
+        "Extension de ACME PLOMBERIE terminée\u00a0: rien de nouveau. Seuls les 100 premiers "
         "résultats ont été lus pour 2 entités, qui restent parmi les pistes."
     )
 
 
-def test_a_notices_message_tells_what_changed() -> None:
-    changed = ExpansionReport(GraphChanges(new_notices=("A1", "A2"), withdrawn_notices=("A3",)))
-    assert notices_message("ACME", changed) == (
-        "Annonces de ACME rafraîchies : 2 nouvelles annonces, 1 annonce retirée"
-    )
-    assert notices_message("ACME", ExpansionReport(GraphChanges(new_notices=("A1",)))) == (
-        "Annonces de ACME rafraîchies : 1 nouvelle annonce"
-    )
-    assert notices_message("ACME", ExpansionReport(GraphChanges())) == (
-        "Annonces de ACME rafraîchies : rien de nouveau"
-    )
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        (
+            GraphChanges(new_notices=("A1", "A2"), withdrawn_notices=("A3",)),
+            "Annonces de ACME rafraîchies\u00a0: 2 nouvelles annonces, 1 annonce retirée",
+        ),
+        (
+            GraphChanges(new_notices=("A1",)),
+            "Annonces de ACME rafraîchies\u00a0: 1 nouvelle annonce",
+        ),
+        (GraphChanges(), "Annonces de ACME rafraîchies\u00a0: rien de nouveau"),
+    ],
+    ids=["new and withdrawn", "one new", "nothing new"],
+)
+def test_a_notices_message_tells_what_changed(changes: GraphChanges, message: str) -> None:
+    # WHEN
+    written = notices_message("ACME", ExpansionReport(changes))
+
+    # THEN
+    assert written == message
 
 
-def test_a_cancelled_collection_tells_what_was_kept() -> None:
-    partial = ExpansionReport(GraphChanges(new_entities=("company:1", "person:1")), cancelled=True)
-    assert expansion_cancelled_message("ACME", partial) == (
-        "Extension de ACME annulée : 2 entités ajoutées avant l'arrêt"
-    )
-    assert expansion_cancelled_message("ACME", None) == (
-        "Extension de ACME annulée : rien n'a été ajouté"
-    )
-    assert notices_cancelled_message("ACME", None) == (
-        "Rafraîchissement des annonces de ACME annulé"
-    )
+@pytest.mark.parametrize(
+    ("report", "message"),
+    [
+        (
+            ExpansionReport(GraphChanges(new_entities=("company:1", "person:1")), cancelled=True),
+            "Extension de ACME annulée\u00a0: 2 entités ajoutées avant l'arrêt",
+        ),
+        (None, "Extension de ACME annulée\u00a0: rien n'a été ajouté"),
+    ],
+    ids=["partial", "before any result"],
+)
+def test_a_cancelled_expansion_tells_what_was_kept(
+    report: ExpansionReport | None, message: str
+) -> None:
+    # WHEN
+    written = expansion_cancelled_message("ACME", report)
+
+    # THEN
+    assert written == message
 
 
-def test_a_running_collection_tells_where_it_stands() -> None:
-    collection = RunningCollection("company:1", "Extension de ACME")
-    assert collection.status_text == "Démarrage…"
-    assert collection.cancel_name == "Annuler : Extension de ACME"
-    progressed = replace(collection, progress=ExpansionProgress(3, 1))
-    assert progressed.status_text == "3 requêtes, 1 nouvelle entité"
-    assert replace(progressed, cancelling=True).status_text == "Annulation en cours…"
+def test_a_cancelled_refresh_of_the_notices_says_so() -> None:
+    # WHEN
+    message = notices_cancelled_message("ACME", None)
+
+    # THEN
+    assert message == "Rafraîchissement des annonces de ACME annulé"
 
 
-def test_news_name_the_new_signals_and_homonyms() -> None:
-    signals = frozenset({("phoenix_scheme", "company:1"), ("creation_burst", "person:1")})
-    homonyms = frozenset({("person:1", "person:2")})
-    assert ReviewNews().message == ""
-    assert ReviewNews(signals).message == "À examiner : 2 nouveaux signaux d'alerte."
-    assert ReviewNews(homonyms=homonyms).message == ("À examiner : 1 nouvel homonyme à vérifier.")
-    assert ReviewNews(signals, homonyms).message == (
-        "À examiner : 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier."
-    )
+@pytest.mark.parametrize(
+    ("collection", "status"),
+    [
+        (STARTING_COLLECTION, "Démarrage…"),
+        (
+            replace(STARTING_COLLECTION, progress=ExpansionProgress(3, 1)),
+            "3 requêtes, 1 nouvelle entité",
+        ),
+        (
+            replace(STARTING_COLLECTION, progress=ExpansionProgress(3, 1), cancelling=True),
+            "Annulation en cours…",
+        ),
+    ],
+    ids=["starting", "in progress", "cancelling"],
+)
+def test_a_running_collection_tells_where_it_stands(
+    collection: RunningCollection, status: str
+) -> None:
+    # WHEN
+    written = collection.status_text
+
+    # THEN
+    assert written == status
+
+
+def test_a_running_collection_names_its_cancellation() -> None:
+    # WHEN
+    name = STARTING_COLLECTION.cancel_name
+
+    # THEN
+    assert name == "Annuler\u00a0: Extension de ACME"
+
+
+@pytest.mark.parametrize(
+    ("news", "message"),
+    [
+        (ReviewNews(), ""),
+        (ReviewNews(NEW_SIGNALS), "À examiner\u00a0: 2 nouveaux signaux d'alerte."),
+        (
+            ReviewNews(homonyms=NEW_HOMONYMS),
+            "À examiner\u00a0: 1 nouvel homonyme à vérifier.",
+        ),
+        (
+            ReviewNews(NEW_SIGNALS, NEW_HOMONYMS),
+            "À examiner\u00a0: 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier.",
+        ),
+    ],
+    ids=["nothing", "signals", "homonyms", "both"],
+)
+def test_news_name_the_new_signals_and_homonyms(news: ReviewNews, message: str) -> None:
+    # WHEN
+    written = news.message
+
+    # THEN
+    assert written == message
 
 
 def test_news_gather_what_two_recomputations_found() -> None:
+    # GIVEN
     first = ReviewNews(frozenset({("phoenix_scheme", "company:1")}))
     second = ReviewNews(frozenset({("phoenix_scheme", "company:1"), ("creation_burst", "a")}))
-    assert (first | second).message == "À examiner : 2 nouveaux signaux d'alerte."
+
+    # WHEN
+    gathered = first | second
+
+    # THEN
+    assert gathered.message == "À examiner\u00a0: 2 nouveaux signaux d'alerte."
 
 
 def test_the_news_of_a_recomputation_are_what_it_added(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     before = overview_with(builder, report_of())
-    after = overview_with(builder, phoenix_report(scenario))
     namesake = person_identifier("DUPONT", "Jean", "1980-05", "999999998")
     GraphStore(builder.connection).save_entity(
         CollectedEntity(
@@ -279,16 +425,38 @@ def test_the_news_of_a_recomputation_are_what_it_added(
         builder.response,
     )
     proposed = overview_with(builder, phoenix_report(scenario))
+
+    # WHEN
     news = review_news(before, proposed)
+
+    # THEN
     assert news.signals == frozenset({("phoenix_scheme", scenario.dupont_services)})
     assert news.homonyms == frozenset(proposal.pair.people for proposal in proposed.proposals)
     assert any(namesake in people for people in news.homonyms)
-    assert review_news(after, after) == ReviewNews()
+
+
+def test_a_recomputation_that_adds_nothing_brings_no_news(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    after = overview_with(builder, phoenix_report(scenario))
+
+    # WHEN
+    news = review_news(after, after)
+
+    # THEN
+    assert news == ReviewNews()
 
 
 def test_signals_that_become_available_again_are_not_news(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     unavailable = overview_with(builder, None)
     available = overview_with(builder, phoenix_report(scenario))
-    assert review_news(unavailable, available).signals == frozenset()
+
+    # WHEN
+    news = review_news(unavailable, available)
+
+    # THEN
+    assert news.signals == frozenset()

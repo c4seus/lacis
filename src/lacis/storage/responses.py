@@ -51,6 +51,7 @@ class StoredResponse:
 
 def summary_from_row(row: tuple[int, str, str, str, str, str]) -> ResponseSummary:
     identifier, source, url, parameters, collected_at, stored_fingerprint = row
+
     return ResponseSummary(
         identifier=identifier,
         source=ResponseSource(source),
@@ -86,6 +87,7 @@ class ResponseStore:
                     collected_response.body,
                 ),
             ).fetchone()
+
         return self.summary(identifier)
 
     def summary(self, identifier: int) -> ResponseSummary:
@@ -93,8 +95,10 @@ class ResponseStore:
             f"SELECT {RESPONSE_SUMMARY_COLUMNS} FROM response WHERE identifier = ?",
             (identifier,),
         ).fetchone()
+
         if row is None:
             raise KeyError(identifier)
+
         return summary_from_row(row)
 
     def read(self, identifier: int) -> StoredResponse:
@@ -104,14 +108,17 @@ class ResponseStore:
         ).fetchone()
         body = stored_body.encode("utf-8") if isinstance(stored_body, str) else bytes(stored_body)
         actual_fingerprint = fingerprint(body)
+
         if actual_fingerprint != summary.fingerprint:
             raise TamperedResponseError(identifier, summary.fingerprint, actual_fingerprint)
+
         return StoredResponse(summary, body)
 
     def summaries(self) -> list[ResponseSummary]:
         rows = self.connection.execute(
             f"SELECT {RESPONSE_SUMMARY_COLUMNS} FROM response ORDER BY collected_at, identifier"
         ).fetchall()
+
         return [summary_from_row(row) for row in rows]
 
     def latest_collected_since(
@@ -127,7 +134,9 @@ class ResponseStore:
         recent_summaries = [
             summary for summary in map(summary_from_row, rows) if summary.collected_at > since
         ]
+
         if not recent_summaries:
             return None
         latest = max(recent_summaries, key=collection_order)
+
         return self.read(latest.identifier)

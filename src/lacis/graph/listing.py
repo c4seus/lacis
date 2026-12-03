@@ -37,16 +37,19 @@ class ListedKind:
     @property
     def summary(self) -> str:
         entities = counted(len(self.entities), "entité", "entités")
+
         return f"{KIND_FILTER_LABELS[self.kind]}, {entities}"
 
 
 def sortable(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text.casefold())
+
     return "".join(character for character in decomposed if not unicodedata.combining(character))
 
 
 def shown_drawing(drawing: GraphDrawing, graph_filter: GraphFilter) -> GraphDrawing:
     shown = graph_filter.shown_identifiers(drawing)
+
     return GraphDrawing(
         tuple(node for node in drawing.nodes if node.identifier in shown),
         tuple(edge for edge in drawing.edges if {edge.source, edge.target} <= shown),
@@ -66,6 +69,7 @@ def listed_entity(drawing: GraphDrawing, node: GraphNode) -> ListedEntity:
         ),
         key=lambda link: sortable(link.description),
     )
+
     return ListedEntity(
         node.identifier,
         node.kind,
@@ -78,11 +82,14 @@ def listed_entity(drawing: GraphDrawing, node: GraphNode) -> ListedEntity:
 def graph_listing(drawing: GraphDrawing, graph_filter: GraphFilter) -> tuple[ListedKind, ...]:
     shown = shown_drawing(drawing, graph_filter)
     listing = []
+
     for kind in KIND_FILTER_LABELS:
         nodes = sorted(
             (node for node in shown.nodes if node.kind is kind),
             key=lambda node: sortable(spoken_label(node)),
         )
+
         if nodes:
             listing.append(ListedKind(kind, tuple(listed_entity(shown, node) for node in nodes)))
+
     return tuple(listing)

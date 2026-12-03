@@ -38,8 +38,10 @@ cd lacis
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-ruff check . ; ruff format --check . ; python scripts/check_no_comments.py ; mypy ; pytest --numprocesses auto --cov
+ruff check . ; ruff format --check . ; vulture src ; pylint --disable=all --enable=duplicate-code --score=n src ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; python scripts/check_blank_lines.py ; python scripts/check_test_steps.py ; mypy ; pytest --numprocesses auto --cov
 ```
+
+The PDF report needs Pango, which Windows does not provide. Install [MSYS2](https://www.msys2.org/), then run `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-ntldd` in its shell: WeasyPrint finds Pango in `C:\msys64\ucrt64\bin`. Without it, the PDF tests are skipped and the installer cannot be built.
 
 ### Running Lacis
 
@@ -58,7 +60,7 @@ The demonstration serves the fictional companies of the « faux plombiers » sce
 | Target | What it does |
 |---|---|
 | `make install` | Installs Lacis in editable mode with the development tools |
-| `make lint` | Runs ruff, the format check and the no-comments check |
+| `make lint` | Runs ruff, the format check, the dead and duplicated code checks, and the checks of comments, French typography, blank lines and test steps |
 | `make format` | Fixes lint issues and formats the code |
 | `make types` | Runs mypy in strict mode |
 | `make test` | Runs the tests on the offscreen Qt platform |
@@ -71,7 +73,7 @@ The demonstration serves the fictional companies of the « faux plombiers » sce
 | `make deb` | Builds the Debian package into `dist/`, on Debian or Ubuntu |
 | `make rpm` | Builds the Fedora package into `dist/`, on Fedora or in a Fedora container |
 | `make arch` | Builds the Arch Linux package into `dist/`, on Arch Linux or in its container |
-| `make windows` | Builds the Windows installer into `dist/`, on Windows from Git Bash |
+| `make windows` | Builds the Windows installer into `dist/`, on Windows from Git Bash, with Inno Setup 7 and the Pango of MSYS2. It copies the Pango libraries next to `lacis.exe`, with their licenses in `licenses/`. Set `LACIS_PANGO_PREFIX` when MSYS2 is not in `C:\msys64` |
 | `make site` | Builds the website into `site/dist/`, and fails on a broken internal link |
 | `make site-preview` | Serves the website at http://localhost:4321/lacis/, and reloads it on every change |
 
@@ -182,7 +184,32 @@ PEP 8 recommends 79 characters, and allows up to 99 when a team agrees on it. La
 
 Lacis code carries no comments and no docstrings. If a piece of code needs an explanation, rename it or extract it until it explains itself: a well-named function replaces a comment, and a well-named constant replaces a magic number.
 
-The only accepted comments are tool directives: `# type: ignore[...]`, `# noqa: ...` and `# pragma: no cover`, each with the narrowest scope possible. The `Lint` job of the CI runs `scripts/check_no_comments.py` and fails on any other comment.
+The only accepted comments are tool directives: `# type: ignore[...]`, `# noqa: ...` and `# pragma: no cover`, each with the narrowest scope possible, and the three steps of a test, `# GIVEN`, `# WHEN` and `# THEN` (see [Tests](#tests)). The `Lint` job of the CI runs `scripts/check_no_comments.py` and fails on any other comment.
+
+### Blank lines
+
+A blank line goes before every `for`, `while`, `if`, `with`, `try`, `match` and `return` that follows another statement in the same block, at every level, so that each block and each result stands apart from the statements that prepare it:
+
+```python
+def total_of(amounts: list[int | None]) -> int:
+    total = 0
+
+    for amount in amounts:
+        counted = amount or 0
+
+        if counted > 0:
+            total += counted
+
+    return total
+```
+
+A block or a `return` that opens its parent block needs no blank line, and neither does any other statement that follows a block. ruff keeps these blank lines but does not add them: the `Lint` job of the CI runs `scripts/check_blank_lines.py`, which reads `src`, `scripts` and `tests`, and `python scripts/check_blank_lines.py --fix` puts the missing blank lines itself.
+
+### French typography
+
+The texts that Lacis shows, writes or exports are in French, and follow French typography: a no-break space goes before `:`, `;`, `?`, `!` and `»`, and after `«`, so that the punctuation never starts a line. In the code, write it as the `\u00a0` escape, which stays visible in a review: `"Rapport d'enquête\u00a0: "`, `f"«\u00a0{name}\u00a0»"`.
+
+The `Lint` job of the CI runs `scripts/check_french_typography.py`, which reads every text of `src` and fails on a normal space at these places. `python scripts/check_french_typography.py --fix` puts the escapes itself. The check skips raw strings, and the modules that imitate outside services (`fake_api.py`, `fake_plumbers.py`, `fictional_records.py`), whose texts must look like what those services send. Machine formats get no French typography either: the GEXF and Maltego exports join a list with `"; "`.
 
 ### Explicit names, no abbreviations
 
@@ -206,16 +233,37 @@ Established acronyms of the domain stay as they are: `siren`, `siret`, `naf`, `b
 
 - **ruff** lints and formats the code. The configuration is in `pyproject.toml`.
 - **mypy** runs in strict mode on `src`, `tests` and `scripts`. `Any` and `# type: ignore` need a reason visible in the code around them.
+- **vulture** looks for dead code in `src` alone, so that code used only by the tests is reported. It skips the methods marked `@override`, which Qt or the standard library call, and the names in the `ignore_names` of `pyproject.toml`, which the standard library reads or Lacis reaches by name. Name an unused parameter of an override with a leading underscore, as `_source_parent`.
+- **pylint** runs its duplicate-code check alone, on `src`, and fails on 4 similar lines or more in two places, imports and signatures aside. Factor the repeated block into a function or a shared class rather than raising the threshold, set in `pyproject.toml`.
 
 ## Tests
 
 - **Every pull request that changes `src/` also changes `tests/`.** The `Tests required` workflow enforces it, and runs again when a label changes. A maintainer can add the `no-tests-needed` label when a change really cannot be tested, for example a pure resource update, and explains why in the review.
 - **Tests mirror the source tree.** The tests of `src/lacis/graph/layout.py` live in `tests/graph/test_layout.py`.
 - **Test names are sentences.** `test_a_closed_company_keeps_its_directors` says what is checked.
+- **Tests are written in three steps.** `# GIVEN` prepares what the test needs, `# WHEN` runs the one action under test, and `# THEN` checks its result:
+
+  ```python
+  def test_a_filter_removed_brings_the_preview_back_to_the_whole_investigation(...) -> None:
+      # GIVEN
+      preview.show_report(content, 9, 4)
+      preview.filtered_button.setChecked(True)
+
+      # WHEN
+      preview.show_report(content, 9, None)
+
+      # THEN
+      assert preview.whole_button.isChecked()
+  ```
+
+  The markers stand alone on their line, at the first level of the test, once each and in this order, and a blank line separates `# WHEN` and `# THEN` from the code before them. `# WHEN` and `# THEN` are required; `# GIVEN` is left out when the test prepares nothing beyond its fixtures and parameters. A test that checks a sequence puts its earlier steps in `# GIVEN`, and a test that checks two behaviours becomes two tests, often one parametrised test. An expected failure is run in `# WHEN` under `pytest.raises(...) as refusal`, and its message is checked in `# THEN`. Fixtures, helpers and fake classes carry no marker. The `Lint` job of the CI runs `scripts/check_test_steps.py`, which checks every test module in `tests/` and its folders.
 - **Interface tests use pytest-qt.** They run on the offscreen platform, on Linux and Windows. Interact with widgets through `qtbot`, never with sleeps.
 - **Coverage stays above 85 %** on code outside `src/lacis/ui`. The interface is covered by pytest-qt tests, not by the threshold.
 - **Tests run in parallel** with pytest-xdist, one process per processor, in `make test`, `make coverage` and the CI. A test never depends on another test or on their order, and passes as well alone with `pytest tests/test_module.py::test_name`.
 - **No network in tests.** Collectors are tested against a fake API with fictional data.
+- **Tests share their setup.** `tests/conftest.py` gives `library`, which holds the investigation `faux-plombiers-31`, `window`, which opens it in the main window, and `investigation_connection`. A test module adds its data by overriding `library`, and its own steps by overriding `window`; `tests/main_windows.py` opens a main window for the tests that need another one.
+- **The CI runs the tests on every supported Python on Linux, and on the oldest one on Windows**, where each run takes several times longer.
+- **Tests skip the disk flushes of SQLite.** Every investigation they open keeps its journal in memory and never waits for the disk, which keeps them fast on Windows. Lacis itself always writes each change safely to the disk, so a test never checks what survives a crash.
 
 ## User interface
 
@@ -240,7 +288,7 @@ The website, https://c4seus.github.io/lacis/, presents Lacis and holds its user 
 
 1. Push the branch and open a pull request against `develop`.
 2. Fill in the template: summary, changes, how to test, checklist, and `Closes #N`.
-3. Wait for every check to be green. `CI passed`, `Tests required` and `Analyze Python` are required.
+3. Wait for every check to be green. `CI passed`, `Tests required` and `Analyze Python` are required. The Windows installer takes the longest to build: on a pull request, the CI builds it only when the pull request changes what it is built from, as listed in `scripts/windows_installer_inputs.py`, and every push to `develop` and `main` builds it. Its compilation cache is kept for one version of Python and Nuitka, so Nuitka is pinned in `pyproject.toml`: each upgrade comes in its own Dependabot pull request, and the first build after it compiles every file again, which takes about half an hour.
 4. The pull request is merged with **Rebase and merge**, so every commit lands on `develop` as written.
 
 ## Releases
@@ -252,7 +300,8 @@ Version numbers follow the [versioning policy](docs/versioning.md). The version 
 1. Check that every issue of the milestone is closed or moved to a later milestone.
 2. Prepare the release on `develop`, in a pull request titled `Prepare the release X.Y.Z`:
    - in `CHANGELOG.md`, rename the `[Unreleased]` section to `[X.Y.Z] - YYYY-MM-DD`, with the day of the release;
-   - in `packaging/linux/io.github.c4seus.lacis.metainfo.xml`, make the first `<release>` the version `X.Y.Z`, with the same date and `type="stable"`.
+   - in `packaging/linux/io.github.c4seus.lacis.metainfo.xml`, make the first `<release>` the version `X.Y.Z`, with the same date and `type="stable"`;
+   - in `site/src/content/docs/feuille-de-route.md`, remove the section of `X.Y.Z` and update the sections of the next versions from their milestones. A test fails while the roadmap still lists a released version.
 3. Open a pull request from `develop` to `main`, titled `Release X.Y.Z`.
 4. Merge it with **Create a merge commit**. Never rebase or squash a release: `main` must keep the commits of `develop` as they are.
 5. Tag the merge commit and push the tag:

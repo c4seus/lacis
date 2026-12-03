@@ -44,32 +44,43 @@ class Identifier:
 
 def identifier_in(text: str) -> Identifier | None:
     digits = IDENTIFIER_SEPARATORS.sub("", text)
+
     if not digits.isdigit():
         return None
+
     if len(digits) == SIREN_LENGTH:
         return Identifier(IdentifierKind.SIREN, digits)
+
     if len(digits) == SIRET_LENGTH:
         return Identifier(IdentifierKind.SIRET, digits)
+
     return None
 
 
 def siren_of(text: str) -> str:
     identifier = identifier_in(text)
+
     if identifier is None or identifier.kind is not IdentifierKind.SIREN:
-        raise InvalidQueryError(f"« {text.strip()} » n'est pas un SIREN : il faut 9 chiffres.")
+        raise InvalidQueryError(
+            f"«\u00a0{text.strip()}\u00a0» n'est pas un SIREN\u00a0: il faut 9 chiffres."
+        )
+
     return identifier.digits
 
 
 def disclosed(value: object) -> Disclosed | None:
     if value is None or value == "":
         return None
+
     if value == NON_DIFFUSIBLE_MARK:
         return NON_DIFFUSIBLE
+
     return str(value)
 
 
 def optional_text(value: object) -> str | None:
     shown = disclosed(value)
+
     return shown if isinstance(shown, str) else None
 
 
@@ -143,10 +154,6 @@ class Company:
     open_establishment_count: int
     directors: tuple[Director, ...]
 
-    @property
-    def lists_every_establishment(self) -> bool:
-        return len(self.matching_establishments) >= self.establishment_count
-
 
 @dataclass(frozen=True)
 class CompanySearchPage:
@@ -170,6 +177,7 @@ class SourcedCompany:
 
 def address_from(record: dict[str, Any]) -> Address:
     city = record.get("libelle_commune") or record.get("libelle_commune_etranger")
+
     return Address(
         number=disclosed(record.get("numero_voie")),
         street_type=disclosed(record.get("type_voie")),
@@ -206,6 +214,7 @@ def director_from(record: dict[str, Any]) -> Director:
             role=optional_text(record.get("qualite")),
             nationality=disclosed(record.get("nationalite")),
         )
+
     return LegalPersonDirector(
         name=disclosed(record.get("denomination")),
         siren=optional_text(record.get("siren")),
@@ -215,6 +224,7 @@ def director_from(record: dict[str, Any]) -> Director:
 
 def company_from(record: dict[str, Any]) -> Company:
     head_office = record.get("siege")
+
     return Company(
         siren=str(record["siren"]),
         name=disclosed(record.get("nom_complet") or record.get("nom_raison_sociale")),
@@ -242,6 +252,7 @@ def unreadable_response_message() -> str:
 def search_page_from(stored_response: StoredResponse) -> CompanySearchPage:
     try:
         payload = json.loads(stored_response.body)
+
         return CompanySearchPage(
             companies=tuple(company_from(record) for record in payload["results"]),
             page=int(payload["page"]),
@@ -265,46 +276,58 @@ class CompanyRegister:
 
     def search(self, text: str, page: int = 1, *, refresh: bool = False) -> CompanySearchPage:
         query = text.strip()
+
         if not query:
             raise InvalidQueryError(
                 "Saisissez un nom, un SIREN, un SIRET, un dirigeant ou une adresse."
             )
         identifier = identifier_in(query)
+
         if identifier is not None:
             query = identifier.digits
+
         return self.search_page({"q": query}, page, refresh)
 
     def search_director(
         self, last_name: str, first_names: str = "", page: int = 1, *, refresh: bool = False
     ) -> CompanySearchPage:
         parameters = {"nom_personne": last_name.strip()}
+
         if not parameters["nom_personne"]:
             raise InvalidQueryError("Saisissez le nom du dirigeant.")
+
         if first_names.strip():
             parameters["prenoms_personne"] = first_names.strip()
+
         return self.search_page(parameters, page, refresh)
 
     def company(self, siren: str, *, refresh: bool = False) -> Company | None:
         sourced_company = self.sourced_company(siren, refresh=refresh)
+
         return sourced_company.company if sourced_company is not None else None
 
     def sourced_company(self, siren: str, *, refresh: bool = False) -> SourcedCompany | None:
         digits = siren_of(siren)
         search_page = self.search_page({"q": digits}, 1, refresh)
+
         for company in search_page.companies:
             if company.siren == digits:
                 return SourcedCompany(company, search_page.response)
+
         return None
 
     def search_page(
         self, parameters: dict[str, str], page: int, refresh: bool
     ) -> CompanySearchPage:
         if page < 1:
-            raise InvalidQueryError(f"La page {page} n'existe pas : les pages commencent à 1.")
+            raise InvalidQueryError(
+                f"La page {page} n'existe pas\u00a0: les pages commencent à 1."
+            )
         stored_response = self.http_client.get(
             SOURCE,
             COMPANY_SEARCH_URL,
             {**parameters, "page": str(page), "per_page": str(self.results_per_page)},
             refresh=refresh,
         )
+
         return search_page_from(stored_response)

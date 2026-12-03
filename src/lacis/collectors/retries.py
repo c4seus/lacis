@@ -24,8 +24,10 @@ class RetryPolicy:
         self, failed_attempts: int, retry_after: str | None, now: datetime
     ) -> timedelta:
         requested_delay = parse_retry_after(retry_after, now) if retry_after else None
+
         if requested_delay is None:
             return self.backoff_delay(failed_attempts)
+
         return min(requested_delay, self.maximum_delay)
 
 
@@ -34,12 +36,16 @@ DEFAULT_RETRY_POLICY = RetryPolicy()
 
 def parse_retry_after(retry_after: str, now: datetime) -> timedelta | None:
     value = retry_after.strip()
+
     if value.isdigit():
         return timedelta(seconds=int(value))
+
     try:
         retry_time = parsedate_to_datetime(value)
     except (TypeError, ValueError):
         return None
+
     if retry_time.tzinfo is None:
         retry_time = retry_time.replace(tzinfo=UTC)
+
     return max(retry_time - now, timedelta(0))

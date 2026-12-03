@@ -1,9 +1,15 @@
-import sqlite3
-from typing import override
+from collections.abc import Callable
+from typing import Literal, override
 
-from PySide6.QtCore import QByteArray, QSettings, QSize, Qt
+from PySide6.QtCore import QByteArray, QSettings, QSize, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QResizeEvent
-from PySide6.QtWidgets import QMainWindow, QMessageBox, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QMainWindow,
+    QMessageBox,
+    QStackedWidget,
+    QVBoxLayout,
+    QWidget,
+)
 
 from lacis.collectors.environment import REAL_COLLECTION_ENVIRONMENT, CollectionEnvironment
 from lacis.design.icons import IconFactory
@@ -15,13 +21,21 @@ from lacis.graph.expansion import MINIMUM_DEPTH
 from lacis.overview import InvestigationOverview, read_overview
 from lacis.review import review_news
 from lacis.signals.store import SignalReport
-from lacis.storage.errors import InvestigationError
-from lacis.storage.investigations import UNREADABLE_DATABASE_MESSAGE as UNREADABLE
-from lacis.storage.investigations import InvestigationLibrary
+from lacis.storage.investigations import (
+    STORAGE_PROBLEMS,
+    InvestigationLibrary,
+    OpenInvestigation,
+    storage_problem_message,
+)
 from lacis.storage.locations import investigations_directory
+from lacis.storage.notes import EntityNote, NoteStore
+from lacis.storage.tags import TagStore
+from lacis.storage.verdicts import Verdict, VerdictStore
 from lacis.ui.about_dialog import AboutDialog
+from lacis.ui.export_controller import ExportController
 from lacis.ui.header_bar import HOME_TRAIL, HeaderBar
 from lacis.ui.home_screen import HomeScreen
+from lacis.ui.investigation_access import FAILED, Failure
 from lacis.ui.investigation_page import InvestigationPage
 from lacis.ui.menu_bar import MainMenuBar
 from lacis.ui.news_announcer import NewsAnnouncer
@@ -101,6 +115,7 @@ class MainWindow(QMainWindow):
         self.review_actions = ReviewActions(
             self.main_menu_bar, self.notification_area.notify, self
         )
+        self.exports = self.export_controller()
         self.connect_review_actions()
         self.register_search.company_shown.connect(self.investigation_page.show_entity)
 
@@ -114,7 +129,20 @@ class MainWindow(QMainWindow):
         central_layout.setSpacing(0)
         central_layout.addWidget(self.header_bar)
         central_layout.addWidget(self.content_area, 1)
+
         return central_widget
+
+    def export_controller(self) -> ExportController:
+        exports = ExportController(
+            self,
+            self.investigation_page,
+            self.notification_area,
+            lambda: self.current_investigation,
+            self.on_current_investigation,
+        )
+        exports.connect_menu(self.main_menu_bar)
+
+        return exports
 
     def connect_investigation_page(self) -> None:
         queue_action = self.main_menu_bar.queue_action
@@ -146,6 +174,7 @@ class MainWindow(QMainWindow):
         sheet.expandable_changed.connect(self.follow_expandable)
         self.main_menu_bar.next_tab_action.triggered.connect(details_panel.show_next_tab)
         self.main_menu_bar.previous_tab_action.triggered.connect(details_panel.show_previous_tab)
+
         for index, action in enumerate(self.main_menu_bar.tab_actions):
             action.triggered.connect(lambda _checked, index=index: details_panel.show_tab(index))
 
@@ -168,6 +197,10 @@ class MainWindow(QMainWindow):
         )
         sheet = self.investigation_page.details_panel.entity_sheet
         sheet.raw_requested.connect(self.show_raw_response)
+        sheet.note_edited.connect(self.save_note)
+        sheet.tag_added.connect(self.add_tag)
+        sheet.tag_removed.connect(self.remove_tag)
+        sheet.verdict_changed.connect(self.save_verdict)
         self.investigation_page.details_panel.journal_tab.raw_requested.connect(
             self.show_raw_response
         )
@@ -179,13 +212,14 @@ class MainWindow(QMainWindow):
         try:
             with self.library.open(name) as opened:
                 investigation = opened.investigation
-        except (InvestigationError, sqlite3.DatabaseError) as problem:
-            message = str(problem) if isinstance(problem, InvestigationError) else UNREADABLE
-            QMessageBox.warning(self, OPENING_FAILED_TITLE, message)
+        except STORAGE_PROBLEMS as problem:
+            QMessageBox.warning(self, OPENING_FAILED_TITLE, storage_problem_message(problem))
             self.home_screen.refresh()
+
             return
         self.stop_layout()
         self.forget_news()
+        self.exports.forget_report_preview()
         self.current_investigation = name
         self.investigation_page.show_investigation(investigation)
         self.refresh_overview()
@@ -221,9 +255,11 @@ class MainWindow(QMainWindow):
     def finish_layout(self) -> None:
         job = self.layout_job
         self.layout_job = None
+
         if job is None:
             return
         job.wait()
+
         if job.settings.investigation_name == self.current_investigation:
             self.refresh_overview()
 
@@ -234,6 +270,7 @@ class MainWindow(QMainWindow):
     def stop_layout(self) -> None:
         job = self.layout_job
         self.layout_job = None
+
         if job is not None:
             job.cancel()
             job.wait()
@@ -250,6 +287,7 @@ class MainWindow(QMainWindow):
 
     def forget_move(self, job: BackgroundJob) -> None:
         job.wait()
+
         if job in self.move_jobs:
             self.move_jobs.remove(job)
 
@@ -269,52 +307,107 @@ class MainWindow(QMainWindow):
     def show_failure(self, message: str) -> None:
         self.notification_area.notify(message, NotificationKind.ERROR)
 
+    def on_current_investigation[T](
+        self, action: Callable[[OpenInvestigation], T]
+    ) -> T | Literal[Failure.FAILED]:
+        if self.current_investigation is None:
+            return FAILED
+
+        try:
+            with self.library.open(self.current_investigation) as opened:
+                return action(opened)
+        except STORAGE_PROBLEMS as problem:
+            self.show_failure(storage_problem_message(problem))
+
+            return FAILED
+
     def refresh_overview(self) -> None:
         if self.current_investigation is None:
             return
+
         try:
             overview = read_overview(self.library, self.current_investigation)
-        except (InvestigationError, sqlite3.DatabaseError) as problem:
-            message = str(problem) if isinstance(problem, InvestigationError) else UNREADABLE
-            self.show_failure(message)
+        except STORAGE_PROBLEMS as problem:
+            self.show_failure(storage_problem_message(problem))
+
             return
         self.report = overview.report
+
         if self.previous_overview is not None:
             self.news.add(review_news(self.previous_overview, overview))
         self.previous_overview = overview
         self.investigation_page.show_overview(overview)
         self.show_details(self.investigation_page.selected_entity or "")
+        self.exports.refresh_report_preview()
+
         if overview.drawing.needs_layout:
             self.start_layout()
 
     def show_details(self, identifier: str) -> None:
         if self.current_investigation is None or not identifier:
             self.investigation_page.details_panel.show_details(None)
+
             return
-        try:
-            with self.library.open(self.current_investigation) as opened:
-                details = entity_details(opened.connection, identifier, self.report)
-        except (InvestigationError, sqlite3.DatabaseError) as problem:
-            message = str(problem) if isinstance(problem, InvestigationError) else UNREADABLE
-            self.show_failure(message)
+        details = self.on_current_investigation(
+            lambda opened: entity_details(opened.connection, identifier, self.report)
+        )
+
+        if details is FAILED:
             return
         self.investigation_page.details_panel.show_details(details)
 
-    def show_raw_response(self, response_identifier: int) -> None:
-        if self.current_investigation is None:
+    def save_note(self, identifier: str, text: str) -> None:
+        def save(opened: OpenInvestigation) -> tuple[bool, EntityNote | None]:
+            store = NoteStore(opened.connection)
+            had_note = store.note(identifier) is not None
+
+            return had_note, store.save(identifier, text)
+
+        saved = self.on_current_investigation(save)
+
+        if saved is FAILED:
             return
-        try:
-            with self.library.open(self.current_investigation) as opened:
-                text = raw_response(opened.connection, response_identifier)
-        except (InvestigationError, sqlite3.DatabaseError) as problem:
-            message = str(problem) if isinstance(problem, InvestigationError) else UNREADABLE
-            self.show_failure(message)
+        had_note, note = saved
+        self.investigation_page.details_panel.entity_sheet.show_saved_note(identifier, note)
+
+        if had_note is (note is None):
+            QTimer.singleShot(0, self.refresh_overview)
+        else:
+            self.exports.refresh_report_preview()
+
+    def save_verdict(self, identifier: str, verdict: Verdict | None, reason: str) -> None:
+        saved = self.on_current_investigation(
+            lambda opened: VerdictStore(opened.connection).save(identifier, verdict, reason)
+        )
+
+        if saved is not FAILED:
+            self.refresh_overview()
+
+    def add_tag(self, identifier: str, text: str) -> None:
+        self.change_tags(lambda store: store.add(identifier, text))
+
+    def remove_tag(self, identifier: str, key: str) -> None:
+        self.change_tags(lambda store: store.remove(identifier, key))
+
+    def change_tags(self, change: Callable[[TagStore], object]) -> None:
+        changed = self.on_current_investigation(lambda opened: change(TagStore(opened.connection)))
+
+        if changed is not FAILED:
+            self.refresh_overview()
+
+    def show_raw_response(self, response_identifier: int) -> None:
+        text = self.on_current_investigation(
+            lambda opened: raw_response(opened.connection, response_identifier)
+        )
+
+        if text is FAILED:
             return
         dialog = RawResponseDialog(response_identifier, text, self)
         dialog.open()
 
     def focus_search(self) -> None:
         field = self.header_bar.search_field
+
         if field.isEnabled():
             field.setFocus(Qt.FocusReason.ShortcutFocusReason)
             field.selectAll()
@@ -332,8 +425,10 @@ class MainWindow(QMainWindow):
         self.previous_overview = None
 
     def show_home(self) -> None:
+        self.investigation_page.details_panel.entity_sheet.flush_note()
         self.review_actions.stop()
         self.forget_news()
+        self.exports.forget_report_preview()
         self.stop_layout()
         self.stop_moves()
         self.register_search.stop()
@@ -364,12 +459,14 @@ class MainWindow(QMainWindow):
     @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
+
         if self.search_popup.isVisible():
             self.search_popup.reveal()
         self.notification_area.place()
 
     def restore_saved_geometry(self) -> None:
         saved_geometry = self.settings.value(GEOMETRY_SETTING_KEY)
+
         if isinstance(saved_geometry, QByteArray) and self.restoreGeometry(saved_geometry):
             return
         self.resize(DEFAULT_SIZE)
@@ -380,6 +477,7 @@ class MainWindow(QMainWindow):
 
     @override
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.investigation_page.details_panel.entity_sheet.flush_note()
         self.review_actions.stop()
         self.stop_layout()
         self.stop_moves()

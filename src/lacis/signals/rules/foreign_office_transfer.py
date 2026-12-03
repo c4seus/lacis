@@ -27,6 +27,7 @@ def transfers_of(context: InvestigationContext, company: Entity) -> list[Transfe
         and not company_notice.notice.is_withdrawn
         and company_notice.notice.office_transfer is not None
     ]
+
     return sorted(
         found,
         key=lambda found_transfer: (
@@ -51,6 +52,7 @@ def explanation_of(transfers: list[TransferNotice]) -> str:
         if len(transfers) > 1
         else ""
     )
+
     return (
         f"Siège transféré à l'étranger ({country}){effective}, selon l'annonce publiée au "
         f"BODACC le {french_date(latest.notice.published_on)}{court}{others}."
@@ -66,8 +68,10 @@ class ForeignOfficeTransferRule:
     def evaluate(self, context: InvestigationContext, settings: RuleSettings) -> list[Finding]:
         cutoff = years_before(context.today, settings.whole_number(RECENT_YEARS.name))
         findings = []
+
         for company in context.entities_of(EntityKind.COMPANY):
             transfers = transfers_of(context, company)
+
             if not transfers:
                 continue
             recent = transfers[0].transfer.effective_on >= cutoff
@@ -80,4 +84,5 @@ class ForeignOfficeTransferRule:
                     severity=Severity.MEDIUM if recent else None,
                 )
             )
+
         return findings

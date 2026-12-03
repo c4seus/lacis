@@ -9,7 +9,11 @@ from lacis.storage.names import MAXIMUM_NAME_LENGTH, validate_investigation_name
     ["faux-plombiers-31", "dossier2026", "a", "x" * MAXIMUM_NAME_LENGTH, "12-rue-des-lilas"],
 )
 def test_lowercase_letters_digits_and_hyphens_are_accepted(name: str) -> None:
-    assert validate_investigation_name(name) == name
+    # WHEN
+    validated = validate_investigation_name(name)
+
+    # THEN
+    assert validated == name
 
 
 @pytest.mark.parametrize(
@@ -30,5 +34,9 @@ def test_lowercase_letters_digits_and_hyphens_are_accepted(name: str) -> None:
 def test_other_names_are_refused_with_a_french_explanation(
     name: str, expected_message: str
 ) -> None:
-    with pytest.raises(InvalidInvestigationNameError, match=expected_message):
+    # WHEN
+    with pytest.raises(InvalidInvestigationNameError) as refusal:
         validate_investigation_name(name)
+
+    # THEN
+    assert expected_message in str(refusal.value)

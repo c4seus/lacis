@@ -31,7 +31,7 @@ COLLECTORS_LOGGER_NAME = f"{LOGGER_NAME}.collectors"
 REQUEST_TIMEOUT = timedelta(seconds=10)
 CACHE_LIFETIME = timedelta(hours=24)
 SUCCESSFUL_HTTP_STATUSES = range(200, 300)
-CANCELLED_MESSAGE = "Collecte annulée : les données déjà collectées sont conservées."
+CANCELLED_MESSAGE = "Collecte annulée\u00a0: les données déjà collectées sont conservées."
 SOURCE_NAMES = {
     ResponseSource.COMPANY_REGISTER: "Recherche d'entreprises",
     ResponseSource.BODACC: "BODACC",
@@ -66,6 +66,7 @@ def unavailable_service_message(source: ResponseSource, http_status: int) -> str
 def final_failure_message(source: ResponseSource, http_status: int) -> str:
     if http_status == TOO_MANY_REQUESTS:
         return too_many_requests_message(source)
+
     return unavailable_service_message(source, http_status)
 
 
@@ -156,10 +157,13 @@ class CollectorHttpClient:
     ) -> StoredResponse:
         self.control.stop_if_cancelled()
         request = CollectorRequest(source, url, parameters)
+
         if not refresh:
             cached_response = self.cached_response(request)
+
             if cached_response is not None:
                 return cached_response
+
         return self.fetch(request)
 
     def cached_response(self, request: CollectorRequest) -> StoredResponse | None:
@@ -170,6 +174,7 @@ class CollectorHttpClient:
             request.parameters,
             lookup_start.requested_at - CACHE_LIFETIME,
         )
+
         if stored_response is None:
             return None
         self.collection_log.record(
@@ -188,26 +193,31 @@ class CollectorHttpClient:
             request.url,
             stored_response.summary.fingerprint,
         )
+
         return stored_response
 
     def fetch(self, request: CollectorRequest) -> StoredResponse:
         source = request.source
         attempt = 1
+
         while True:
             self.control.stop_if_cancelled()
             is_last_attempt = attempt == self.timing.retry_policy.maximum_attempts
             self.timing.rate_limiters.wait_for(source)
             attempt_start = AttemptStart(self.timing.now(), self.timing.monotonic())
+
             try:
                 response = self.client.get(request.url, params=request.parameters)
             except httpx.TransportError as transport_error:
                 message = unreachable_service_message(source)
                 self.record_attempt(request, attempt_start, None, message)
+
                 if is_last_attempt:
                     raise CollectionError(message, source, None) from transport_error
                 self.wait_before_retry(attempt, None)
                 attempt += 1
                 continue
+
             if response.status_code in SUCCESSFUL_HTTP_STATUSES:
                 return self.keep_response(request, attempt_start, response)
             retryable = is_retryable_status(response.status_code)
@@ -217,6 +227,7 @@ class CollectorHttpClient:
                 else refused_request_message(source, response.status_code)
             )
             self.record_attempt(request, attempt_start, response.status_code, message)
+
             if not retryable or is_last_attempt:
                 raise CollectionError(message, source, response.status_code)
             self.wait_before_retry(attempt, response.headers.get(RETRY_AFTER_HEADER))
@@ -241,6 +252,7 @@ class CollectorHttpClient:
             response.status_code,
             summary.fingerprint,
         )
+
         return StoredResponse(summary, response.content)
 
     def record_attempt(
@@ -263,6 +275,7 @@ class CollectorHttpClient:
             )
         )
         self.control.request_made()
+
         if error:
             logging.getLogger(COLLECTORS_LOGGER_NAME).warning(
                 "GET %s failed with status %s", request.url, http_status

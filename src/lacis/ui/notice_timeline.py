@@ -13,7 +13,7 @@ NO_NOTICE_TEXT = "Aucune annonce collectée pour cette entreprise."
 WITHDRAWN_TEXT = "Retirée"
 BODACC_LINK_TEXT = "bodacc.fr ↗"
 RAW_RESPONSE_TEXT = "Réponse brute"
-JUDGMENT_PREFIX = "Jugement : "
+JUDGMENT_PREFIX = "Jugement\u00a0: "
 LINE_X = 7.0
 DOT_RADIUS = 5.0
 DOT_TOP = 9.0
@@ -25,6 +25,7 @@ def tone_label(text: str, tone: str, parent: QWidget, *, wrapped: bool = False) 
     label = QLabel(text, parent)
     label.setProperty("tone", tone)
     label.setWordWrap(wrapped)
+
     return label
 
 
@@ -34,6 +35,7 @@ def link_button(text: str, accessible_name: str, parent: QWidget) -> QPushButton
     button.setProperty("compact", True)
     button.setAccessibleName(accessible_name)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
+
     return button
 
 
@@ -83,6 +85,7 @@ class NoticeItem(QFrame):
         layout.setSpacing(2)
         layout.addLayout(when)
         layout.addWidget(self.summary_label)
+
         for note in self.notes:
             layout.addWidget(note)
         layout.addWidget(self.court_label)
@@ -91,6 +94,7 @@ class NoticeItem(QFrame):
         links.addWidget(self.raw_button)
         layout.addLayout(links)
         parts = [notice.written_date, notice.family_label, notice.summary]
+
         if notice.is_withdrawn:
             parts.append(WITHDRAWN_TEXT.lower())
         self.setAccessibleName(", ".join(part for part in parts if part))
@@ -116,10 +120,12 @@ class NoticeTimeline(QWidget):
         layout.setSpacing(0)
         self.items: list[NoticeItem] = []
         self.empty_label: QLabel | None = None
+
         if not notices:
             self.empty_label = tone_label(NO_NOTICE_TEXT, "faint", self, wrapped=True)
             layout.setContentsMargins(0, 0, 0, 0)
             layout.addWidget(self.empty_label)
+
         for notice in notices:
             item = NoticeItem(notice, self)
             item.link_requested.connect(self.link_requested)
@@ -140,11 +146,13 @@ class NoticeTimeline(QWidget):
         centres = self.dot_centres()
         painter.setPen(QPen(QColor(colours.strong_border), LINE_WIDTH))
         painter.drawLine(centres[0], QPointF(LINE_X, self.height()))
+
         for item, centre in zip(self.items, centres, strict=True):
             alert = item.notice.is_alert and not item.notice.is_withdrawn
             border = colours.high_severity if alert else colours.strong_border
             fill = colours.soft_high_severity if alert else colours.surface
             pen = QPen(QColor(border), LINE_WIDTH)
+
             if item.notice.is_withdrawn:
                 pen.setStyle(Qt.PenStyle.DotLine)
             painter.setPen(pen)

@@ -64,10 +64,13 @@ class PhoenixPair:
     @property
     def severity(self) -> Severity | None:
         clue = self.same_address or self.close_name
+
         if self.closed.liquidated and clue:
             return Severity.HIGH
+
         if self.closed.liquidated or clue:
             return Severity.MEDIUM
+
         return None
 
     @property
@@ -91,9 +94,11 @@ def name_words(label: str) -> set[str]:
 
 def names_are_close(first: str, second: str, overlap: float) -> bool:
     first_words, second_words = name_words(first), name_words(second)
+
     if not first_words or not second_words:
         return False
     shared = len(first_words & second_words)
+
     return shared / min(len(first_words), len(second_words)) >= overlap
 
 
@@ -102,8 +107,10 @@ def closed_after_insolvency(
 ) -> ClosedCompany | None:
     closed_on = closing_date(company)
     notices = insolvency_notices(context, company)
+
     if closed_on is None or not notices:
         return None
+
     return ClosedCompany(company, closed_on, mentions_liquidation(notices))
 
 
@@ -118,8 +125,10 @@ def registered_offices(context: InvestigationContext, company: Entity) -> set[st
 
 def delay_text(created_on: date, closed_on: date) -> str:
     months = round(months_between(created_on, closed_on))
+
     if months == 0:
         return "le même mois"
+
     return f"{months} mois {'plus tôt' if created_on < closed_on else 'plus tard'}"
 
 
@@ -130,7 +139,8 @@ def explanation_of(pair: PhoenixPair) -> str:
     same_director = "même dirigeant" if len(pair.named_directors) == 1 else "mêmes dirigeants"
     delay = delay_text(pair.created_on, closed.closed_on)
     text = (
-        f"{closed.company.label} a fermé le {french_date(closed.closed_on)} après {proceeding} ; "
+        f"{closed.company.label} a fermé le {french_date(closed.closed_on)} "
+        f"après {proceeding}\u00a0; "
         f"{pair.successor.label}, {same_director} ({names}) et même activité "
         f"({activity(closed.company)}), a été créée {delay}."
     )
@@ -139,11 +149,13 @@ def explanation_of(pair: PhoenixPair) -> str:
         for present, clue in ((pair.same_address, "même adresse"), (pair.close_name, "nom proche"))
         if present
     ]
-    return f"{text} Indices : {', '.join(clues)}." if clues else text
+
+    return f"{text} Indices\u00a0: {', '.join(clues)}." if clues else text
 
 
 def created_after(created_on: date, closed_company: Entity) -> bool:
     closed_company_created_on = creation_date(closed_company)
+
     return closed_company_created_on is None or created_on > closed_company_created_on
 
 
@@ -151,9 +163,11 @@ def directors_by_company(
     context: InvestigationContext, settings: RuleSettings
 ) -> dict[str, DirectorsByIdentity]:
     directors: dict[str, DirectorsByIdentity] = {}
+
     for mandate in mandates(context, settings):
         by_identity = directors.setdefault(mandate.company.identifier, {})
         by_identity.setdefault(mandate.identity, []).append(mandate.director)
+
     return directors
 
 
@@ -165,13 +179,17 @@ def phoenix_pairs(context: InvestigationContext, settings: RuleSettings) -> list
         context.entities_of(EntityKind.COMPANY), key=lambda company: company.identifier
     )
     pairs = []
+
     for company in companies:
         closed = closed_after_insolvency(context, company)
+
         if closed is None or activity(company) is None:
             continue
         closed_directors = directors.get(company.identifier, {})
+
         for successor in companies:
             created_on = creation_date(successor)
+
             if (
                 successor is company
                 or activity(successor) != activity(company)
@@ -182,6 +200,7 @@ def phoenix_pairs(context: InvestigationContext, settings: RuleSettings) -> list
                 continue
             successor_directors = directors.get(successor.identifier, {})
             shared = sorted(set(closed_directors) & set(successor_directors))
+
             if not shared:
                 continue
             pairs.append(
@@ -212,6 +231,7 @@ def phoenix_pairs(context: InvestigationContext, settings: RuleSettings) -> list
                     close_name=names_are_close(company.label, successor.label, overlap),
                 )
             )
+
     return pairs
 
 

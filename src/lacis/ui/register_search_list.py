@@ -132,6 +132,7 @@ class SearchResultRow(QFrame):
             event.position().toPoint()
         ):
             self.chosen.emit(self)
+
             return
         super().mouseReleaseEvent(event)
 
@@ -219,6 +220,7 @@ class RegisterSearchPopup(QFrame):
         self.head.show()
         self.hint_label.setVisible(bool(results.results))
         self.show_notice("")
+
         for result in results.results:
             row = SearchResultRow(result, results.page.response, self.list_area.widget())
             row.chosen.connect(self.row_chosen)
@@ -227,6 +229,7 @@ class RegisterSearchPopup(QFrame):
         self.list_area.setVisible(bool(self.rows))
         self.footer_label.setText(results.truncation_text)
         self.footer_label.setVisible(bool(results.truncation_text))
+
         if self.rows:
             self.select(0)
         self.reveal()
@@ -238,23 +241,27 @@ class RegisterSearchPopup(QFrame):
         row = self.rows[index]
         row.set_current(True)
         self.list_area.ensureWidgetVisible(row, 0, 0)
+
         return row
 
     def move_current(self, step: int) -> SearchResultRow | None:
         if not self.rows:
             return None
         index = min(max(self.current_index + step, 0), len(self.rows) - 1)
+
         return self.select(index)
 
     def current_row(self) -> SearchResultRow | None:
         if 0 <= self.current_index < len(self.rows):
             return self.rows[self.current_index]
+
         return None
 
     def reveal(self) -> None:
         top_left = self.anchor.mapTo(self.host, QPoint(0, self.anchor.height() + POPUP_GAP))
         width = max(self.anchor.width(), POPUP_MINIMUM_WIDTH)
         left = min(top_left.x(), max(self.host.width() - width - POPUP_GAP, 0))
+
         for row in self.rows:
             row.show()
         row_width = width - 2
@@ -302,8 +309,10 @@ class RegisterSearch(QObject):
         self.settings = None
         self.search_job = None
         self.adding_jobs = {}
+
         for job in self.started_jobs:
             job.cancel()
+
         for job in self.started_jobs:
             job.wait()
         self.started_jobs = []
@@ -317,6 +326,7 @@ class RegisterSearch(QObject):
             self.delay.stop()
             self.cancel_search()
             self.close()
+
             return
         self.delay.start()
 
@@ -332,13 +342,16 @@ class RegisterSearch(QObject):
 
     def search_now(self) -> None:
         self.delay.stop()
+
         if self.settings is None:
             return
         problem = query_problem(self.field.text())
+
         if problem:
             self.cancel_search()
             self.popup.show_message(problem, problem=True)
             announcements.announce(self.field, problem)
+
             return
         self.cancel_search()
         job = register_search_job(self.settings, self.field.text())
@@ -364,10 +377,13 @@ class RegisterSearch(QObject):
 
     def choose(self, row: SearchResultRow) -> None:
         result = row.result
+
         if result.in_investigation:
             self.close()
             self.company_shown.emit(result.identifier, result.title)
+
             return
+
         if self.settings is None or row in self.adding_jobs.values():
             return
         job = add_company_job(self.settings, result.company, row.response)
@@ -380,10 +396,12 @@ class RegisterSearch(QObject):
     def finished_row(self) -> SearchResultRow | None:
         sender = self.sender()
         row = self.adding_jobs.pop(sender, None) if isinstance(sender, BackgroundJob) else None
+
         return row if row in self.popup.rows else None
 
     def show_added(self, changes: object) -> None:
         row = self.finished_row()
+
         if row is None:
             return
         row.show_result(row.result.added())
@@ -391,6 +409,7 @@ class RegisterSearch(QObject):
 
     def show_adding_failure(self, message: str) -> None:
         row = self.finished_row()
+
         if row is None:
             return
         row.show_result(row.result)
@@ -400,8 +419,10 @@ class RegisterSearch(QObject):
         if not self.popup.isVisible():
             if not query_problem(self.field.text()):
                 self.search_now()
+
             return
         row = self.popup.move_current(step)
+
         if row is None:
             return
         position = self.popup.current_index + 1
@@ -410,7 +431,9 @@ class RegisterSearch(QObject):
 
     def choose_current(self) -> None:
         current_row = self.popup.current_row()
+
         if self.popup.isVisible() and current_row is not None and not self.delay.isActive():
             self.choose(current_row)
+
             return
         self.search_now()

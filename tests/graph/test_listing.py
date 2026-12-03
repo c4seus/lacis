@@ -34,7 +34,10 @@ def entity_in(listing: tuple[ListedKind, ...], identifier: str) -> ListedEntity:
 def test_the_entities_are_grouped_by_kind_in_the_order_of_the_filters(
     drawing: GraphDrawing,
 ) -> None:
+    # WHEN
     listing = graph_listing(drawing, GraphFilter())
+
+    # THEN
     assert [listed_kind.title for listed_kind in listing] == [
         "Entreprises (3)",
         "Personnes (2)",
@@ -49,7 +52,10 @@ def test_the_entities_are_grouped_by_kind_in_the_order_of_the_filters(
 def test_every_entity_is_listed_once_by_name_with_its_spoken_summary(
     drawing: GraphDrawing, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     listing = graph_listing(drawing, GraphFilter())
+
+    # THEN
     listed = [entity.identifier for listed_kind in listing for entity in listed_kind.entities]
     assert sorted(listed) == sorted(node.identifier for node in drawing.nodes)
     assert [entity.label for entity in listing[1].entities] == [
@@ -64,12 +70,15 @@ def test_every_entity_is_listed_once_by_name_with_its_spoken_summary(
 def test_each_entity_lists_its_links_with_the_entity_they_lead_to(
     drawing: GraphDrawing, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     acme = entity_in(graph_listing(drawing, GraphFilter()), scenario.acme)
+
+    # THEN
     assert [(link.description, link.target) for link in acme.links] == [
-        ("Associé : DUPONT INVEST LTD", scenario.invest),
-        ("Directeur général : HOLDING DUPONT", scenario.holding),
+        ("Associé\u00a0: DUPONT INVEST LTD", scenario.invest),
+        ("Directeur général\u00a0: HOLDING DUPONT", scenario.holding),
         ("établissement Siège — TOULOUSE", scenario.acme_office),
-        ("Président : Jean Pierre DUPONT (1980-05)", scenario.jean_pierre),
+        ("Président\u00a0: Jean Pierre DUPONT (1980-05)", scenario.jean_pierre),
     ]
     assert [link.target_kind for link in acme.links] == [
         EntityKind.FOREIGN_COMPANY,
@@ -89,8 +98,13 @@ def test_each_entity_lists_its_links_with_the_entity_they_lead_to(
 def test_the_filters_hide_the_entities_and_the_links_that_lead_to_them(
     drawing: GraphDrawing, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     graph_filter = GraphFilter().showing_kind(EntityKind.ESTABLISHMENT, False)
+
+    # WHEN
     listing = graph_listing(drawing, graph_filter)
+
+    # THEN
     assert "Établissements (2)" not in [listed_kind.title for listed_kind in listing]
     acme = entity_in(listing, scenario.acme)
     assert acme.summary == "ACME PLOMBERIE, entreprise, 3 liens, signal de sévérité forte"
@@ -100,15 +114,26 @@ def test_the_filters_hide_the_entities_and_the_links_that_lead_to_them(
 def test_only_flagged_entities_can_be_listed(
     drawing: GraphDrawing, scenario: PlumbersScenario
 ) -> None:
+    # WHEN
     listing = graph_listing(drawing, GraphFilter(flagged_only=True))
+
+    # THEN
     assert [listed_kind.title for listed_kind in listing] == ["Entreprises (2)", "Personnes (2)"]
     jean = entity_in(listing, scenario.jean)
     assert [link.target for link in jean.links] == [scenario.jean_pierre, scenario.dupont_services]
 
 
 def test_an_empty_graph_lists_nothing() -> None:
-    assert graph_listing(GraphDrawing(), GraphFilter()) == ()
+    # WHEN
+    listing = graph_listing(GraphDrawing(), GraphFilter())
+
+    # THEN
+    assert listing == ()
 
 
 def test_names_are_sorted_without_case_or_accents() -> None:
-    assert sorted(["Zoé", "émile", "Eric"], key=sortable) == ["émile", "Eric", "Zoé"]
+    # WHEN
+    names = sorted(["Zoé", "émile", "Eric"], key=sortable)
+
+    # THEN
+    assert names == ["émile", "Eric", "Zoé"]

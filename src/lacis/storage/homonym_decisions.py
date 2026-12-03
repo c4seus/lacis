@@ -36,15 +36,18 @@ def current_time() -> datetime:
 def ordered_people(first_person: str, second_person: str) -> tuple[str, str]:
     if first_person == second_person:
         raise InvalidHomonymDecisionError("A person cannot be compared with themselves")
+
     for person in (first_person, second_person):
         if kind_of(person) is not EntityKind.PERSON:
             raise InvalidHomonymDecisionError(f"{person} is not a person")
     first, second = sorted((first_person, second_person))
+
     return first, second
 
 
 def decision_from_row(row: tuple[str, str, str, str]) -> RecordedDecision:
     first_person, second_person, decision, decided_at = row
+
     return RecordedDecision(
         first_person,
         second_person,
@@ -64,10 +67,12 @@ class HomonymDecisionStore:
         self, first_person: str, second_person: str, decision: HomonymDecision
     ) -> RecordedDecision:
         first, second = ordered_people(first_person, second_person)
+
         return self.restore(RecordedDecision(first, second, decision, self.now()))
 
     def restore(self, recorded: RecordedDecision) -> RecordedDecision:
         first, second = ordered_people(recorded.first_person, recorded.second_person)
+
         with self.connection:
             self.connection.execute(
                 """
@@ -78,10 +83,12 @@ class HomonymDecisionStore:
                 """,
                 (first, second, recorded.decision.value, recorded.decided_at.isoformat()),
             )
+
             if recorded.decision is HomonymDecision.SAME_PERSON:
                 self.add_same_person_link(recorded)
             else:
                 self.remove_same_person_link(first, second)
+
         return recorded
 
     def add_same_person_link(self, recorded: RecordedDecision) -> None:
@@ -110,6 +117,7 @@ class HomonymDecisionStore:
             """,
             (first, second),
         ).fetchone()
+
         return decision_from_row(row) if row is not None else None
 
     def decisions(self) -> list[RecordedDecision]:
@@ -119,16 +127,12 @@ class HomonymDecisionStore:
             ORDER BY decided_at, first_person, second_person
             """
         ).fetchall()
-        return [decision_from_row(row) for row in rows]
 
-    def decided_pairs(self) -> set[tuple[str, str]]:
-        rows = self.connection.execute(
-            "SELECT first_person, second_person FROM homonym_decision"
-        ).fetchall()
-        return {(first, second) for first, second in rows}
+        return [decision_from_row(row) for row in rows]
 
     def withdraw(self, first_person: str, second_person: str) -> RecordedDecision:
         first, second = ordered_people(first_person, second_person)
+
         with self.connection:
             row = self.connection.execute(
                 """
@@ -137,7 +141,9 @@ class HomonymDecisionStore:
                 """,
                 (first, second),
             ).fetchone()
+
             if row is None:
                 raise HomonymDecisionNotFoundError
             self.remove_same_person_link(first, second)
+
         return decision_from_row(row)

@@ -32,8 +32,8 @@ HOME_SUBTITLE = (
 )
 NEW_INVESTIGATION_TEXT = "Nouvelle enquête"
 DATA_NOTICE = (
-    "Données : API Recherche d'entreprises (DINUM) et BODACC (DILA), Licence Ouverte 2.0. "
-    "Les noms et mois de naissance des dirigeants sont des données personnelles : gardez vos "
+    "Données\u00a0: API Recherche d'entreprises (DINUM) et BODACC (DILA), Licence Ouverte 2.0. "
+    "Les noms et mois de naissance des dirigeants sont des données personnelles\u00a0: gardez vos "
     "enquêtes locales et proportionnées. Un lien dans le graphe est une piste, pas une preuve."
 )
 EMPTY_STATE_TITLE = "Aucune enquête pour l'instant"
@@ -56,7 +56,7 @@ DELETE_ACTION_TEXT = "&Supprimer…"
 DELETION_TITLE = "Supprimer l'enquête"
 DELETION_DETAILS = (
     "Elle sera placée dans la corbeille du système avec ses preuves et son journal de "
-    "collecte : vous pourrez l'en sortir tant que la corbeille n'est pas vidée."
+    "collecte\u00a0: vous pourrez l'en sortir tant que la corbeille n'est pas vidée."
 )
 DELETE_BUTTON_TEXT = "Placer dans la corbeille"
 DELETION_FAILED_TITLE = "Impossible de supprimer l'enquête"
@@ -71,7 +71,7 @@ def modification_text(summary: InvestigationSummary) -> str:
 
 
 def deletion_question(name: str) -> str:
-    return f"Supprimer l'enquête « {name} » ?"
+    return f"Supprimer l'enquête «\u00a0{name}\u00a0»\u00a0?"
 
 
 def actions_name(name: str) -> str:
@@ -145,6 +145,7 @@ class InvestigationCard(QFrame):
     def foot_label(self, text: str) -> QLabel:
         label = QLabel(text, self)
         label.setProperty("tone", "muted")
+
         return label
 
     def description(self) -> str:
@@ -156,6 +157,7 @@ class InvestigationCard(QFrame):
             .replace("<b>", "")
             .replace("</b>", "")
         )
+
         return f"{self.question_label.text()} {counts}."
 
     @override
@@ -167,6 +169,7 @@ class InvestigationCard(QFrame):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if Qt.Key(event.key()) in OPEN_KEYS:
             self.open_requested.emit(self.summary.name)
+
             return
         super().keyPressEvent(event)
 
@@ -178,12 +181,14 @@ class InvestigationCard(QFrame):
     @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         pressed, self.pressed = self.pressed, False
+
         if (
             pressed
             and event.button() is Qt.MouseButton.LeftButton
             and self.rect().contains(event.position().toPoint())
         ):
             self.open_requested.emit(self.summary.name)
+
             return
         super().mouseReleaseEvent(event)
 
@@ -264,6 +269,7 @@ class HomeScreen(QScrollArea):
         self.new_investigation_button.setIcon(self.icon_factory.icon_on_accent("plus"))
         self.new_investigation_button.clicked.connect(self.start_creation)
         head.addWidget(self.new_investigation_button, 0, Qt.AlignmentFlag.AlignBottom)
+
         return head
 
     def create_empty_state(self, parent: QWidget) -> QFrame:
@@ -287,6 +293,7 @@ class HomeScreen(QScrollArea):
         layout.addSpacing(8)
         layout.addWidget(self.create_first_button, 0, Qt.AlignmentFlag.AlignHCenter)
         text.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+
         return empty_state
 
     def refresh(self) -> None:
@@ -295,6 +302,7 @@ class HomeScreen(QScrollArea):
             card.hide()
             card.deleteLater()
         self.cards = []
+
         for position, summary in enumerate(self.library.summaries()):
             card = InvestigationCard(summary, self.icon_factory)
             card.open_requested.connect(self.investigation_opened)
@@ -303,9 +311,11 @@ class HomeScreen(QScrollArea):
             card.focused.connect(self.ensureWidgetVisible)
             row, column = divmod(position, CARD_COLUMNS)
             self.card_grid.addWidget(card, row, column)
+
             if self.isVisible():
                 card.show()
             self.cards.append(card)
+
         for column in range(CARD_COLUMNS):
             self.card_grid.setColumnStretch(column, 1)
         self.update_empty_state()
@@ -327,6 +337,7 @@ class HomeScreen(QScrollArea):
     def focus_creation_button(self) -> None:
         if self.empty_state.isVisibleTo(self):
             self.create_first_button.setFocus()
+
             return
         self.new_investigation_button.setFocus()
 
@@ -359,11 +370,13 @@ class HomeScreen(QScrollArea):
         box.setDefaultButton(cancel_button)
         box.setEscapeButton(cancel_button)
         box.exec()
+
         return box.clickedButton() is delete_button
 
     def delete_investigation(self, name: str) -> None:
         if not self.confirm_deletion(name):
             return
+
         try:
             self.library.delete(name)
         except InvestigationError as problem:

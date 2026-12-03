@@ -68,13 +68,18 @@ def graph_store(investigation_connection: sqlite3.Connection) -> GraphStore:
 def plumbers_expanded(expander: GraphExpander) -> GraphExpander:
     expander.expand_company("222222222")
     expander.expand_company("111111111")
+
     return expander
 
 
 def test_the_leads_of_the_fake_plumbers_match_the_design_target(
     plumbers_expanded: GraphExpander, graph_store: GraphStore
 ) -> None:
-    assert unexpanded_leads(graph_store) == [
+    # WHEN
+    leads = unexpanded_leads(graph_store)
+
+    # THEN
+    assert leads == [
         Lead(
             "company:333333333",
             EntityKind.COMPANY,
@@ -100,9 +105,14 @@ def test_the_leads_of_the_fake_plumbers_match_the_design_target(
 def test_an_expanded_entity_is_no_longer_a_lead(
     plumbers_expanded: GraphExpander, graph_store: GraphStore
 ) -> None:
+    # GIVEN
     plumbers_expanded.expand_address(SHARED_ADDRESS)
     plumbers_expanded.expand_company("333333333")
+
+    # WHEN
     identifiers = [lead.identifier for lead in unexpanded_leads(graph_store)]
+
+    # THEN
     assert SHARED_ADDRESS not in identifiers
     assert "company:333333333" not in identifiers
 
@@ -110,6 +120,7 @@ def test_an_expanded_entity_is_no_longer_a_lead(
 def test_an_expansion_that_stopped_early_stays_a_lead_with_its_reason(
     plumbers_expanded: GraphExpander, graph_store: GraphStore
 ) -> None:
+    # GIVEN
     plumbers_expanded.expand_person(JEAN_DUPONT)
     person = graph_store.require_entity(JEAN_DUPONT)
     truncated = TruncatedSearch(person.label, 100, 312)
@@ -117,14 +128,21 @@ def test_an_expansion_that_stopped_early_stays_a_lead_with_its_reason(
         CollectedEntity(person.identifier, person.label, truncated.attributes),
         graph_store.sources_of_entity(JEAN_DUPONT)[-1],
     )
+
+    # WHEN
     leads = {lead.identifier: lead.reason for lead in unexpanded_leads(graph_store)}
+
+    # THEN
     assert leads[JEAN_DUPONT] == "Seuls les 100 premiers résultats sur 312 ont été lus"
 
 
 def test_establishments_and_foreign_companies_are_never_leads(
     plumbers_expanded: GraphExpander, graph_store: GraphStore
 ) -> None:
+    # WHEN
     kinds = {lead.kind for lead in unexpanded_leads(graph_store)}
+
+    # THEN
     assert kinds <= {EntityKind.COMPANY, EntityKind.PERSON, EntityKind.ADDRESS}
     assert any(entity.kind is EntityKind.FOREIGN_COMPANY for entity in graph_store.entities())
 
@@ -132,8 +150,13 @@ def test_establishments_and_foreign_companies_are_never_leads(
 def test_a_company_found_but_not_expanded_waits_for_its_details(
     plumbers_expanded: GraphExpander, graph_store: GraphStore
 ) -> None:
+    # GIVEN
     plumbers_expanded.expand_person(JEAN_DUPONT)
+
+    # WHEN
     reasons = {lead.label: lead.reason for lead in unexpanded_leads(graph_store)}
+
+    # THEN
     assert reasons["DUPONT RENOVATION"] == (
         "Établissements, dirigeants et annonces pas encore recherchés"
     )
@@ -145,12 +168,21 @@ def test_a_company_found_but_not_expanded_waits_for_its_details(
 def test_a_company_added_from_a_search_is_a_lead_until_expanded(
     expander: GraphExpander, http_client: CollectorHttpClient, graph_store: GraphStore
 ) -> None:
+    # GIVEN
     search_page = CompanyRegister(http_client).search("acme")
     expander.add_company(search_page.companies[0], search_page.response)
+
+    # WHEN
     [lead] = unexpanded_leads(graph_store)
+
+    # THEN
     assert lead.label == "ACME PLOMBERIE"
     assert lead.reason == "Établissements, dirigeants et annonces pas encore recherchés"
 
 
 def test_an_investigation_without_entities_has_no_lead(graph_store: GraphStore) -> None:
-    assert unexpanded_leads(graph_store) == []
+    # WHEN
+    leads = unexpanded_leads(graph_store)
+
+    # THEN
+    assert leads == []

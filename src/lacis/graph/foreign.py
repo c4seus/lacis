@@ -40,33 +40,39 @@ class ForeignCountry:
 def joined_initials(words: list[str]) -> tuple[str, ...]:
     joined: list[str] = []
     in_initials = False
+
     for word in words:
         if len(word) == 1 and in_initials:
             joined[-1] += word
         else:
             joined.append(word)
         in_initials = len(word) == 1
+
     return tuple(joined)
 
 
 def country_of_legal_form(name: str) -> ForeignCountry | None:
     words = joined_initials(normalise_text(name).split())
+
     for legal_form, country in COUNTRY_OF_LEGAL_FORM.items():
         if words[-len(legal_form) :] == legal_form:
             return ForeignCountry(
                 country, LEGAL_FORM_SOURCE.format(legal_form=" ".join(legal_form))
             )
+
     return None
 
 
 def country_name(api_label: str) -> str:
     known_name = COUNTRY_OF_NORMALISED_NAME.get(normalise_text(api_label))
+
     return known_name or api_label.strip().title()
 
 
 def is_under_foreign_law(company: Company) -> bool:
     legal_form = company.legal_form or ""
     head_office_country = company.head_office.address.country if company.head_office else None
+
     return legal_form.startswith(FOREIGN_LAW_PREFIX) or head_office_country is not None
 
 
@@ -76,4 +82,5 @@ def country_of_company(company: Company) -> ForeignCountry | None:
             country_name(company.head_office.address.country), HEAD_OFFICE_SOURCE
         )
     name = company.name if isinstance(company.name, str) else ""
+
     return country_of_legal_form(name) if is_under_foreign_law(company) else None

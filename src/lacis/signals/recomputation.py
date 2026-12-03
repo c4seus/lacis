@@ -28,6 +28,7 @@ def configuration_fingerprint(engine: SignalEngine) -> str:
         for name, settings in engine.configuration.items()
     }
     text = json.dumps(described, sort_keys=True, ensure_ascii=False)
+
     return hashlib.sha256(text.encode()).hexdigest()
 
 
@@ -53,8 +54,10 @@ class InvestigationSignals:
 
     def current(self) -> SignalReport:
         report = self.store.report()
+
         if report is not None and self.is_current(report):
             return report
+
         return self.recompute()
 
     def recompute(self) -> SignalReport:
@@ -63,6 +66,7 @@ class InvestigationSignals:
         today = local_day(computed_at)
         signals = self.engine.signals(InvestigationContext(self.connection, today))
         self.connection.commit()
+
         return self.store.save(
             SignalReport(tuple(signals), revision, today, self.configuration, computed_at)
         )

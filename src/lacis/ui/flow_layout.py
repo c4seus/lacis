@@ -7,8 +7,10 @@ from PySide6.QtWidgets import QLayout, QLayoutItem, QWidget
 def fitted_size(item: QLayoutItem, available_width: int) -> QSize:
     hint = item.sizeHint()
     width = max(min(hint.width(), available_width), item.minimumSize().width())
+
     if width == hint.width() or not item.hasHeightForWidth():
         return QSize(width, hint.height())
+
     return QSize(width, item.heightForWidth(width))
 
 
@@ -65,6 +67,7 @@ class FlowLayout(QLayout):
         width = sum(hint.width() for hint in shown) + spacing
         height = max((hint.height() for hint in shown), default=0)
         margins = self.contentsMargins()
+
         return QSize(
             width + margins.left() + margins.right(), height + margins.top() + margins.bottom()
         )
@@ -72,42 +75,53 @@ class FlowLayout(QLayout):
     @override
     def minimumSize(self) -> QSize:
         size = QSize()
+
         for item in self.items:
             size = size.expandedTo(item.minimumSize())
         margins = self.contentsMargins()
+
         return size + QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
 
     def arrange(self, rect: QRect, *, move: bool) -> int:
         margins = self.contentsMargins()
         area = rect.adjusted(margins.left(), margins.top(), -margins.right(), -margins.bottom())
         y = area.y()
+
         for line in self.lines(area.width()):
             line_height = max(size.height() for _item, size in line)
+
             if move:
                 x = area.x()
+
                 for item, size in line:
                     top = y + (line_height - size.height()) // 2
                     item.setGeometry(QRect(QPoint(x, top), size))
                     x += size.width() + self.horizontal_spacing
             y += line_height + self.vertical_spacing
+
         if y > area.y():
             y -= self.vertical_spacing
+
         return y - rect.y() + margins.bottom()
 
     def lines(self, width: int) -> list[list[tuple[QLayoutItem, QSize]]]:
         lines: list[list[tuple[QLayoutItem, QSize]]] = []
         line: list[tuple[QLayoutItem, QSize]] = []
         used = 0
+
         for item in self.items:
             if item.isEmpty():
                 continue
             size = fitted_size(item, width)
+
             if line and used + size.width() > width:
                 lines.append(line)
                 line = []
                 used = 0
             line.append((item, size))
             used += size.width() + self.horizontal_spacing
+
         if line:
             lines.append(line)
+
         return lines

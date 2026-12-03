@@ -25,7 +25,7 @@ MAXIMUM_LIFETIME_MONTHS = Threshold(
     "maximum_lifetime_months", ThresholdKind.WHOLE_NUMBER, minimum=1
 )
 LIQUIDATION_BONUS = 0.2
-NOT_EXPANDED_TEXT = " ; cette personne n'a pas encore été étendue"
+NOT_EXPANDED_TEXT = "\u00a0; cette personne n'a pas encore été étendue"
 
 
 @dataclass(frozen=True)
@@ -39,11 +39,14 @@ def short_lived_of(
     context: InvestigationContext, companies: list[Entity], maximum_months: int
 ) -> list[ShortLived]:
     found = []
+
     for company in companies:
         months = lifetime_months(company)
+
         if months is not None and months < maximum_months:
             liquidated = mentions_liquidation(insolvency_notices(context, company))
             found.append(ShortLived(company, months, liquidated))
+
     return sorted(found, key=lambda short_lived: (short_lived.months, short_lived.company.label))
 
 
@@ -55,12 +58,12 @@ def explanation_of(
     )
     liquidated = sum(found.liquidated for found in short_lived)
     liquidation = (
-        f" ; {counted(liquidated, 'a fermé', 'ont fermé')} après une liquidation judiciaire"
+        f"\u00a0; {counted(liquidated, 'a fermé', 'ont fermé')} après une liquidation judiciaire"
         if liquidated
         else ""
     )
     merged = (
-        f" ; le décompte réunit {len(directed.members)} fiches de la même personne"
+        f"\u00a0; le décompte réunit {len(directed.members)} fiches de la même personne"
         if len(directed.members) > 1
         else ""
     )
@@ -72,9 +75,11 @@ def explanation_of(
     )
     companies = counted(len(directed.companies), "entreprise", "entreprises")
     closed = counted(len(short_lived), "fermée", "fermées")
+
     return (
         f"{director.label} dirige ou a dirigé {companies} de l'enquête, dont {closed} moins de "
-        f"{maximum_months} mois après leur création : {listed}{liquidation}{merged}{not_expanded}."
+        f"{maximum_months} mois après leur création\u00a0: "
+        f"{listed}{liquidation}{merged}{not_expanded}."
     )
 
 
@@ -95,11 +100,14 @@ class ShortLivedCompaniesRule:
         minimum_short_lived = settings.whole_number(MINIMUM_SHORT_LIVED.name)
         maximum_months = settings.whole_number(MAXIMUM_LIFETIME_MONTHS.name)
         findings = []
+
         for identity, directed in sorted(directed_companies(context, settings).items()):
             companies = list(directed.companies.values())
+
             if len(companies) < minimum_companies:
                 continue
             short_lived = short_lived_of(context, companies, maximum_months)
+
             if len(short_lived) < minimum_short_lived:
                 continue
             liquidated = any(found.liquidated for found in short_lived)
@@ -118,4 +126,5 @@ class ShortLivedCompaniesRule:
                     severity=Severity.HIGH if doubled or liquidated else None,
                 )
             )
+
         return findings

@@ -27,6 +27,7 @@ def encode_attributes(attributes: Attributes) -> str:
 
 def entity_from_row(row: tuple[str, str, str, str, str, str]) -> Entity:
     identifier, kind, label, attributes, first_collected_at, last_collected_at = row
+
     return Entity(
         identifier=identifier,
         kind=EntityKind(kind),
@@ -39,6 +40,7 @@ def entity_from_row(row: tuple[str, str, str, str, str, str]) -> Entity:
 
 def link_from_row(row: tuple[str, str, str, str, str, str, str]) -> Link:
     identifier, kind, source, target, role, first_collected_at, last_collected_at = row
+
     return Link(
         identifier=identifier,
         kind=LinkKind(kind),
@@ -56,8 +58,10 @@ class GraphStore:
 
     def save_entity(self, collected_entity: CollectedEntity, response: ResponseSummary) -> Entity:
         collected_at = response.collected_at
+
         with self.connection:
             existing = self.entity(collected_entity.identifier)
+
             if existing is None:
                 self.connection.execute(
                     f"INSERT INTO entity ({ENTITY_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?)",
@@ -79,6 +83,7 @@ class GraphStore:
                 """,
                 (collected_entity.identifier, response.identifier),
             )
+
         return self.require_entity(collected_entity.identifier)
 
     def update_entity(
@@ -110,12 +115,15 @@ class GraphStore:
         row = self.connection.execute(
             f"SELECT {ENTITY_COLUMNS} FROM entity WHERE identifier = ?", (identifier,)
         ).fetchone()
+
         return entity_from_row(row) if row is not None else None
 
     def require_entity(self, identifier: str) -> Entity:
         entity = self.entity(identifier)
+
         if entity is None:
             raise KeyError(identifier)
+
         return entity
 
     def entities(self, kind: EntityKind | None = None) -> list[Entity]:
@@ -128,12 +136,15 @@ class GraphStore:
                 f"SELECT {ENTITY_COLUMNS} FROM entity WHERE kind = ? ORDER BY identifier",
                 (kind.value,),
             ).fetchall()
+
         return [entity_from_row(row) for row in rows]
 
     def save_link(self, collected_link: CollectedLink, response: ResponseSummary) -> Link:
         collected_at = response.collected_at
+
         with self.connection:
             existing = self.link(collected_link.identifier)
+
             if existing is None:
                 self.connection.execute(
                     f"INSERT INTO link ({LINK_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?)",
@@ -166,24 +177,29 @@ class GraphStore:
                 """,
                 (collected_link.identifier, response.identifier),
             )
+
         return self.require_link(collected_link.identifier)
 
     def link(self, identifier: str) -> Link | None:
         row = self.connection.execute(
             f"SELECT {LINK_COLUMNS} FROM link WHERE identifier = ?", (identifier,)
         ).fetchone()
+
         return link_from_row(row) if row is not None else None
 
     def require_link(self, identifier: str) -> Link:
         link = self.link(identifier)
+
         if link is None:
             raise KeyError(identifier)
+
         return link
 
     def links(self) -> list[Link]:
         rows = self.connection.execute(
             f"SELECT {LINK_COLUMNS} FROM link ORDER BY identifier"
         ).fetchall()
+
         return [link_from_row(row) for row in rows]
 
     def links_of(self, entity_identifier: str) -> list[Link]:
@@ -191,6 +207,7 @@ class GraphStore:
             f"SELECT {LINK_COLUMNS} FROM link WHERE source = ? OR target = ? ORDER BY identifier",
             (entity_identifier, entity_identifier),
         ).fetchall()
+
         return [link_from_row(row) for row in rows]
 
     def sources_of_entity(self, entity_identifier: str) -> list[ResponseSummary]:
@@ -214,4 +231,5 @@ class GraphStore:
             """,
             (identifier,),
         ).fetchall()
+
         return [summary_from_row(row) for row in rows]

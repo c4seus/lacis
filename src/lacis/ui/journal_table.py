@@ -3,7 +3,6 @@ from enum import IntEnum
 from typing import override
 
 from PySide6.QtCore import (
-    QAbstractTableModel,
     QModelIndex,
     QObject,
     QSortFilterProxyModel,
@@ -20,6 +19,7 @@ from lacis.ui.data_table import (
     TONE_ROLE,
     BadgeDelegate,
     Index,
+    RowTableModel,
     configure_table,
     stretch_column,
 )
@@ -52,53 +52,48 @@ def shown_text(row: LogRow, column: LogColumn) -> str:
         LogColumn.STATUS: row.status_text,
         LogColumn.ORIGIN: row.origin_text,
     }
+
     return texts[column]
 
 
 def spoken_text(row: LogRow, column: LogColumn) -> str:
     if column is LogColumn.TIME:
         return row.full_time
+
     if column is LogColumn.STATUS:
         state = "réussie" if row.succeeded else "en échec"
+
         return f"{row.status_text}, requête {state}"
+
     if column is LogColumn.ORIGIN:
         return f"servie par le {row.origin_text}"
+
     return shown_text(row, column)
 
 
 def sort_value(row: LogRow, column: LogColumn) -> str | float:
     if column is LogColumn.TIME:
         return row.requested_at.timestamp() + row.identifier / 1_000_000
+
     return shown_text(row, column).casefold()
 
 
 def tone_of(row: LogRow, column: LogColumn) -> str | None:
     if column is LogColumn.STATUS and row.http_status is not None:
         return "active" if row.succeeded else "high"
+
     if column is LogColumn.STATUS and not row.succeeded:
         return "high"
+
     if column is LogColumn.ORIGIN:
         return "information" if row.served_from_cache else "outline"
+
     return None
 
 
-class LogTableModel(QAbstractTableModel):
+class LogTableModel(RowTableModel[LogRow]):
     def __init__(self, parent: QObject | None = None) -> None:
-        super().__init__(parent)
-        self.rows: tuple[LogRow, ...] = ()
-
-    def show_rows(self, rows: tuple[LogRow, ...]) -> None:
-        self.beginResetModel()
-        self.rows = rows
-        self.endResetModel()
-
-    @override
-    def rowCount(self, parent: Index | None = None) -> int:
-        return 0 if parent is not None and parent.isValid() else len(self.rows)
-
-    @override
-    def columnCount(self, parent: Index | None = None) -> int:
-        return 0 if parent is not None and parent.isValid() else len(LogColumn)
+        super().__init__(tuple(COLUMN_TITLES[column] for column in LogColumn), parent)
 
     @override
     def data(self, index: Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
@@ -115,21 +110,8 @@ class LogTableModel(QAbstractTableModel):
             TONE_ROLE: lambda: tone_of(row, column),
         }
         value = values.get(role)
-        return None if value is None else value()
 
-    @override
-    def headerData(
-        self,
-        section: int,
-        orientation: Qt.Orientation,
-        role: int = Qt.ItemDataRole.DisplayRole,
-    ) -> object:
-        if orientation is Qt.Orientation.Horizontal and role in {
-            Qt.ItemDataRole.DisplayRole,
-            Qt.ItemDataRole.AccessibleTextRole,
-        }:
-            return COLUMN_TITLES[LogColumn(section)]
-        return None
+        return None if value is None else value()
 
 
 class JournalTab(QWidget):
@@ -176,6 +158,7 @@ class JournalTab(QWidget):
 
     def current_response(self) -> int | None:
         current = self.table.selectionModel().currentIndex()
+
         return current.data(IDENTIFIER_ROLE) if current.isValid() else None
 
     def follow_current(self, current: QModelIndex, previous: QModelIndex) -> None:
@@ -185,10 +168,12 @@ class JournalTab(QWidget):
 
     def open_row(self, index: QModelIndex) -> None:
         response = index.data(IDENTIFIER_ROLE)
+
         if response is not None:
             self.raw_requested.emit(response)
 
     def open_current(self) -> None:
         response = self.current_response()
+
         if response is not None:
             self.raw_requested.emit(response)

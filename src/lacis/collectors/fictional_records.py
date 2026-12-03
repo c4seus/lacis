@@ -151,6 +151,7 @@ PUBLICATION_OF_FAMILY = {
 
 def without_accents(text: str) -> str:
     decomposed = unicodedata.normalize("NFKD", text)
+
     return "".join(character for character in decomposed if not unicodedata.combining(character))
 
 
@@ -188,12 +189,14 @@ class FictionalAddress:
             parts = (self.number, self.street_type, self.street_name, self.city, self.country)
         else:
             parts = (self.number, self.street_type, self.street_name, self.postcode, self.city)
+
         return " ".join(part for part in parts if part)
 
     @property
     def foreign_details(self) -> JsonObject:
         if self.country is None:
             return {}
+
         return {
             "code_postal": None,
             "commune": None,
@@ -233,6 +236,7 @@ class FictionalEstablishment:
             "longitude": address.longitude,
             "coordonnees": f"{address.latitude},{address.longitude}",
         }
+
         if not diffusible:
             street_details = {
                 "numero_voie": NON_DIFFUSIBLE,
@@ -243,6 +247,7 @@ class FictionalEstablishment:
                 "longitude": NON_DIFFUSIBLE,
                 "coordonnees": NON_DIFFUSIBLE,
             }
+
         return {
             "a_opco": False,
             "activite_principale": self.activity,
@@ -296,10 +301,12 @@ class FictionalEstablishment:
 
     def head_office_record(self, siren: str, diffusible: bool) -> JsonObject:
         record = self.record(siren, True, diffusible)
+
         return {key: record[key] for key in HEAD_OFFICE_FIELDS}
 
     def matching_record(self, siren: str, is_head_office: bool, diffusible: bool) -> JsonObject:
         record = self.record(siren, is_head_office, diffusible)
+
         return {key: record[key] for key in MATCHING_ESTABLISHMENT_FIELDS}
 
 
@@ -323,6 +330,7 @@ class FictionalNaturalPerson:
                 "nationalite": None,
                 "type_dirigeant": NATURAL_PERSON_TYPE,
             }
+
         return {
             "nom": self.last_name,
             "prenoms": self.first_names,
@@ -372,15 +380,18 @@ class FictionalCompany:
 
     def establishment_record(self, establishment: FictionalEstablishment) -> JsonObject:
         is_head_office = establishment is self.head_office
+
         return establishment.matching_record(self.siren, is_head_office, self.diffusible)
 
     @property
     def vat_number(self) -> str:
         vat_key = (12 + 3 * (int(self.siren) % 97)) % 97
+
         return f"FR{vat_key:02d}{self.siren}"
 
     def record(self, matching_establishments: list[FictionalEstablishment]) -> JsonObject:
         shown_name = self.name if self.diffusible else NON_DIFFUSIBLE
+
         return {
             "siren": self.siren,
             "siren_conserve": None,
@@ -437,6 +448,7 @@ class FictionalCompany:
         ]
         address = self.establishment_record(establishment)["adresse"]
         parts = [record["nom_complet"], record["sigle"] or "", *director_names, address]
+
         return searchable(" ".join(parts))
 
 
@@ -465,6 +477,7 @@ class FictionalNotice:
             "divers",
             "parutionavisprecedent",
         )
+
         return {
             "id": self.identifier,
             "publicationavis": publication,

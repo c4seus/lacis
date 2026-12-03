@@ -38,6 +38,7 @@ def plumbers_scenario(builder: InvestigationBuilder) -> PlumbersScenario:
     builder.registered_office(acme, address)
     builder.registered_office(dupont_services, address)
     builder.same_person(jean, jean_pierre)
+
     return PlumbersScenario(
         acme,
         dupont_services,
@@ -61,4 +62,5 @@ def phoenix_report(scenario: PlumbersScenario) -> SignalReport:
         "",
         (scenario.acme, scenario.jean, scenario.jean_pierre),
     )
+
     return SignalReport((signal,), 1, date(2026, 11, 10), "", datetime(2026, 11, 10, tzinfo=UTC))

@@ -26,6 +26,7 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> Heard:
         messages.append((message, politeness))
 
     monkeypatch.setattr(announcements, "announce", record)
+
     return messages
 
 
@@ -33,38 +34,58 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> Heard:
 def announcer(qtbot: QtBot) -> NewsAnnouncer:
     widget = QWidget()
     qtbot.addWidget(widget)
+
     return NewsAnnouncer(widget, delay_milliseconds=20)
 
 
 def test_news_found_close_together_are_announced_once_and_politely(
     qtbot: QtBot, announcer: NewsAnnouncer, heard: Heard
 ) -> None:
+    # WHEN
     announcer.add(PHOENIX)
     announcer.add(BURST)
     announcer.add(HOMONYM)
+
+    # THEN
     assert heard == []
     qtbot.waitUntil(lambda: heard != [])
     assert heard == [
         (
-            "À examiner : 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier.",
+            "À examiner\u00a0: 2 nouveaux signaux d'alerte et 1 nouvel homonyme à vérifier.",
             announcements.POLITE,
         )
     ]
 
 
-def test_nothing_new_is_not_announced(
-    qtbot: QtBot, announcer: NewsAnnouncer, heard: Heard
-) -> None:
+def test_nothing_new_is_not_announced(announcer: NewsAnnouncer, heard: Heard) -> None:
+    # WHEN
     announcer.add(ReviewNews())
+
+    # THEN
     assert not announcer.timer.isActive()
+    assert heard == []
+
+
+def test_flushing_without_news_announces_nothing(announcer: NewsAnnouncer, heard: Heard) -> None:
+    # GIVEN
+    announcer.add(ReviewNews())
+
+    # WHEN
     announcer.flush()
+
+    # THEN
     assert heard == []
 
 
 def test_forgotten_news_are_never_announced(
     qtbot: QtBot, announcer: NewsAnnouncer, heard: Heard
 ) -> None:
+    # GIVEN
     announcer.add(PHOENIX)
+
+    # WHEN
     announcer.forget()
+
+    # THEN
     qtbot.wait(60)
     assert heard == []

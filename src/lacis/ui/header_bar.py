@@ -34,7 +34,7 @@ SEARCH_ICON_LEFT_MARGIN = 12
 SEARCH_TEXT_LEFT_MARGIN = 22
 SEARCH_HINT_RIGHT_MARGIN = 8
 SEARCH_SHORTCUT_HINT = "/"
-SEARCH_SHORTCUT_DESCRIPTION = "Raccourcis : / ou Ctrl+F"
+SEARCH_SHORTCUT_DESCRIPTION = "Raccourcis\u00a0: / ou Ctrl+F"
 BREADCRUMB_SEPARATOR = "/"
 BREADCRUMB_ACCESSIBLE_NAME = "Fil d'Ariane"
 HOME_TRAIL = ("Enquêtes",)
@@ -71,14 +71,20 @@ class SearchField(QLineEdit):
     @override
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = Qt.Key(event.key())
+
         if key in NAVIGATION_KEYS:
             self.moved.emit(NAVIGATION_KEYS[key])
+
             return
+
         if key in CHOICE_KEYS:
             self.chosen.emit()
+
             return
+
         if key == Qt.Key.Key_Escape:
             self.closed.emit()
+
             return
         super().keyPressEvent(event)
 
@@ -108,6 +114,7 @@ class ShortcutHint(QLabel):
     @override
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
+
         if event.type() == QEvent.Type.FontChange:
             self.font_changed.emit()
 
@@ -129,6 +136,7 @@ class IconMark(QWidget):
     @override
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
+
         try:
             self.icon.paint(painter, QRect(0, 0, self.width(), self.height()), mode=self.mode)
         finally:
@@ -151,11 +159,13 @@ class Breadcrumb(QWidget):
     def set_trail(self, trail: Sequence[str]) -> None:
         while (item := self.trail_layout.takeAt(0)) is not None:
             removed_widget = item.widget()
+
             if removed_widget is not None:
                 removed_widget.setParent(None)
                 removed_widget.deleteLater()
         self.step_labels = []
         self.links = []
+
         for position, step in enumerate(trail):
             if position > 0:
                 self.trail_layout.addWidget(self.create_label(BREADCRUMB_SEPARATOR, "faint"))
@@ -176,11 +186,13 @@ class Breadcrumb(QWidget):
         link.setCursor(Qt.CursorShape.PointingHandCursor)
         link.clicked.connect(lambda: self.step_activated.emit(position))
         self.links.append(link)
+
         return link
 
     def create_label(self, text: str, tone: str) -> QLabel:
         label = QLabel(text, self)
         label.setProperty("tone", tone)
+
         return label
 
 
@@ -199,6 +211,7 @@ def create_icon_button(
     button.setToolTip(tooltip)
     button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
     button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+
     return button
 
 
@@ -261,6 +274,7 @@ class HeaderBar(QWidget):
             self,
         )
         self.theme_menu = ThemeMenu(theme_controller, self.theme_button)
+
         for preference, action in self.theme_menu.preference_actions.items():
             action.setIcon(self.icon_factory.icon(THEME_PREFERENCE_ICONS[preference]))
         self.theme_button.setMenu(self.theme_menu)

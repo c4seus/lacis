@@ -8,8 +8,6 @@ from lacis.collectors.fictional_records import (
     FictionalScenario,
 )
 
-FAKE_PLUMBERS_INVESTIGATION_NAME = "faux-plombiers-31"
-FAKE_PLUMBERS_QUESTION = "Qui se cache derrière les sociétés de plomberie à cette adresse ?"
 TOULOUSE_COURT = "GREFFE DU TRIBUNAL DE COMMERCE DE TOULOUSE"
 MARSEILLE_COURT = "GREFFE DU TRIBUNAL DE COMMERCE DE MARSEILLE"
 

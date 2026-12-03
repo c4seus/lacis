@@ -16,7 +16,7 @@ MINIMUM_RECENT_SHARE = Threshold(
 MINIMUM_SAME_ACTIVITY_SHARE = Threshold(
     "minimum_same_activity_share", ThresholdKind.NUMBER, minimum=0, maximum=1
 )
-NOT_EXPANDED_TEXT = " ; l'adresse n'a pas encore été étendue et peut en compter d'autres"
+NOT_EXPANDED_TEXT = "\u00a0; l'adresse n'a pas encore été étendue et peut en compter d'autres"
 
 
 @dataclass(frozen=True)
@@ -59,20 +59,24 @@ def address_companies(
         found for company in companies if (found := activity(company)) is not None
     )
     dominant_activity, dominant_count = activities.most_common(1)[0] if activities else (None, 0)
+
     return AddressCompanies(address, companies, recent_count, dominant_activity, dominant_count)
 
 
 def explanation_of(found: AddressCompanies, recent_years: int) -> str:
     details = []
+
     if found.recent_count:
         created = counted(found.recent_count, "créée", "créées")
         details.append(f"{created} depuis moins de {counted(recent_years, 'an', 'ans')}")
+
     if found.dominant_activity is not None and found.dominant_activity_count > 1:
         details.append(
             f"{found.dominant_activity_count} dans l'activité {found.dominant_activity}"
         )
     detail_text = f", dont {' et '.join(details)}" if details else ""
     expanded = EXPANDED_AT_ATTRIBUTE in found.address.attributes
+
     return (
         f"{found.count} entreprises de l'enquête ont leur siège à cette adresse{detail_text}"
         f"{'' if expanded else NOT_EXPANDED_TEXT}."
@@ -94,14 +98,17 @@ class MassDomiciliationRule:
         minimum_companies = settings.whole_number(MINIMUM_COMPANIES.name)
         recent_years = settings.whole_number(RECENT_YEARS.name)
         findings = []
+
         for address in context.entities_of(EntityKind.ADDRESS):
             found = address_companies(context, address, recent_years)
+
             if found.count < minimum_companies:
                 continue
             many_recent = found.recent_share >= settings.number(MINIMUM_RECENT_SHARE.name)
             same_activity = found.same_activity_share >= settings.number(
                 MINIMUM_SAME_ACTIVITY_SHARE.name
             )
+
             if not (many_recent or same_activity):
                 continue
             findings.append(
@@ -114,10 +121,12 @@ class MassDomiciliationRule:
                     severity=severity_of(found, minimum_companies, many_recent and same_activity),
                 )
             )
+
         return findings
 
 
 def severity_of(found: AddressCompanies, minimum_companies: int, both: bool) -> Severity | None:
     if not both:
         return None
+
     return Severity.HIGH if found.count >= 2 * minimum_companies else Severity.MEDIUM

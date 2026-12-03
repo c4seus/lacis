@@ -1,4 +1,5 @@
 import sqlite3
+from collections.abc import Iterable
 from dataclasses import replace
 
 import pytest
@@ -60,20 +61,24 @@ def graph_list(qtbot: QtBot, icon_factory: IconFactory, drawing: GraphDrawing) -
     graph_list.show()
     qtbot.waitExposed(graph_list)
     graph_list.show_drawing(drawing)
+
     return graph_list
 
 
 def shown_rows(graph_list: GraphList) -> list[str]:
     rows = []
     index = graph_list.model().index(0, 0)
+
     while index.isValid():
         depth = 0
         parent = index.parent()
+
         while parent.isValid():
             depth += 1
             parent = parent.parent()
         rows.append(f"{'  ' * depth}{index.data()}")
         index = graph_list.indexBelow(index)
+
     return rows
 
 
@@ -96,62 +101,117 @@ def press(graph_list: GraphList, key: Qt.Key) -> None:
 def test_the_list_groups_the_entities_by_kind_with_their_links_folded(
     graph_list: GraphList,
 ) -> None:
+    # WHEN
+    rows = shown_rows(graph_list)
+
+    # THEN
+    assert rows == list(ENTITY_ROWS)
     assert graph_list.accessibleName() == LIST_ACCESSIBLE_NAME
     assert graph_list.isHeaderHidden()
-    assert shown_rows(graph_list) == list(ENTITY_ROWS)
 
 
 def test_every_entity_and_every_link_is_in_the_list(
     graph_list: GraphList, drawing: GraphDrawing
 ) -> None:
+    # WHEN
     graph_list.expandAll()
+
+    # THEN
     keys = graph_list.list_model.items
+
     for node in drawing.nodes:
         assert entity_key(node.identifier) in keys
+
     for edge in drawing.edges:
         assert link_key(edge.source, edge.identifier) in keys
         assert link_key(edge.target, edge.identifier) in keys
-    rows = len(ENTITY_ROWS) + 2 * len(drawing.edges)
-    assert len(shown_rows(graph_list)) == rows
+    assert len(shown_rows(graph_list)) == len(ENTITY_ROWS) + 2 * len(drawing.edges)
 
 
-def test_each_row_is_spoken_with_its_kind_and_its_number_of_links(
+def test_a_group_is_spoken_with_its_number_of_entities(graph_list: GraphList) -> None:
+    # WHEN
+    text = spoken(graph_list, kind_key(EntityKind.COMPANY))
+
+    # THEN
+    assert text == "Entreprises, 3 entités"
+
+
+def test_an_entity_is_spoken_with_its_kind_and_its_number_of_links(
     graph_list: GraphList, scenario: PlumbersScenario
 ) -> None:
-    assert spoken(graph_list, kind_key(EntityKind.COMPANY)) == "Entreprises, 3 entités"
-    assert spoken(graph_list, entity_key(scenario.holding)) == (
-        "HOLDING DUPONT, entreprise, connue comme dirigeante seulement, 1 lien"
-    )
+    # WHEN
+    text = spoken(graph_list, entity_key(scenario.holding))
+
+    # THEN
+    assert text == "HOLDING DUPONT, entreprise, connue comme dirigeante seulement, 1 lien"
+
+
+def test_a_link_is_spoken_and_leads_to_the_other_entity(
+    graph_list: GraphList, scenario: PlumbersScenario
+) -> None:
+    # WHEN
     link = first_child(index_of(graph_list, entity_key(scenario.holding)))
+
+    # THEN
     assert link.data(Qt.ItemDataRole.AccessibleTextRole) == "Directeur général de ACME PLOMBERIE"
     assert link.data(Qt.ItemDataRole.ToolTipRole) == "Directeur général de ACME PLOMBERIE"
     assert link.data(IDENTIFIER_ROLE) == scenario.acme
-    assert is_entity(index_of(graph_list, entity_key(scenario.holding)))
-    assert not is_entity(link)
-    assert not is_entity(QModelIndex())
+
+
+def test_only_the_rows_of_the_entities_are_entities(
+    graph_list: GraphList, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    holding = index_of(graph_list, entity_key(scenario.holding))
+
+    # WHEN
+    found = [is_entity(index) for index in (holding, first_child(holding), QModelIndex())]
+
+    # THEN
+    assert found == [True, False, False]
 
 
 def test_each_row_shows_the_icon_of_the_kind_it_leads_to(
     graph_list: GraphList, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     group = index_of(graph_list, kind_key(EntityKind.PERSON))
     link = first_child(index_of(graph_list, entity_key(scenario.holding)))
-    company_icon = graph_list.list_model.kind_icons.icon(EntityKind.COMPANY)
-    person_icon = graph_list.list_model.kind_icons.icon(EntityKind.PERSON)
-    assert group.data(Qt.ItemDataRole.DecorationRole).cacheKey() == person_icon.cacheKey()
-    assert link.data(Qt.ItemDataRole.DecorationRole).cacheKey() == company_icon.cacheKey()
+
+    # WHEN
+    icons = [index.data(Qt.ItemDataRole.DecorationRole) for index in (group, link)]
+
+    # THEN
+    kind_icons = graph_list.list_model.kind_icons
+    assert [icon.cacheKey() for icon in icons] == [
+        kind_icons.icon(EntityKind.PERSON).cacheKey(),
+        kind_icons.icon(EntityKind.COMPANY).cacheKey(),
+    ]
 
 
-def test_the_list_describes_the_graph_and_its_filter(graph_list: GraphList) -> None:
-    assert graph_list.accessibleDescription() == "9 entités, 9 liens, 4 entités signalées"
+def test_the_list_describes_the_graph(graph_list: GraphList) -> None:
+    # WHEN
+    description = graph_list.accessibleDescription()
+
+    # THEN
+    assert description == "9 entités, 9 liens, 4 entités signalées"
+
+
+def test_the_list_describes_its_filter(graph_list: GraphList) -> None:
+    # WHEN
     graph_list.apply_filter(GraphFilter(flagged_only=True))
+
+    # THEN
     assert graph_list.accessibleDescription() == (
         "9 entités, 9 liens, 4 entités signalées, 5 entités masquées"
     )
 
 
 def test_the_list_follows_the_filters_of_the_graph(graph_list: GraphList) -> None:
+    # WHEN
     graph_list.apply_filter(GraphFilter(flagged_only=True))
+
+    # THEN
     assert shown_rows(graph_list) == [
         "Entreprises (2)",
         "  ACME PLOMBERIE",
@@ -162,78 +222,210 @@ def test_the_list_follows_the_filters_of_the_graph(graph_list: GraphList) -> Non
     ]
 
 
-def test_the_arrow_keys_walk_through_the_entities_and_open_their_links(
+def test_the_right_arrow_opens_the_links_of_an_entity(
     graph_list: GraphList, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    walk_from_the_holding(graph_list, scenario, [Qt.Key.Key_Right])
+
+    # WHEN
+    press(graph_list, Qt.Key.Key_Down)
+
+    # THEN
+    assert graph_list.currentIndex().data() == "Directeur général de ACME PLOMBERIE"
+
+
+def walk_from_the_holding(
+    graph_list: GraphList, scenario: PlumbersScenario, keys: Iterable[Qt.Key]
 ) -> None:
     graph_list.setFocus()
     graph_list.setCurrentIndex(index_of(graph_list, entity_key(scenario.holding)))
-    press(graph_list, Qt.Key.Key_Right)
+
+    for key in keys:
+        press(graph_list, key)
+
+
+def test_the_down_arrow_goes_from_the_last_link_to_the_next_group(
+    graph_list: GraphList, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    walk_from_the_holding(graph_list, scenario, [Qt.Key.Key_Right, Qt.Key.Key_Down])
+
+    # WHEN
     press(graph_list, Qt.Key.Key_Down)
-    assert graph_list.currentIndex().data() == "Directeur général de ACME PLOMBERIE"
-    press(graph_list, Qt.Key.Key_Down)
+
+    # THEN
     assert graph_list.currentIndex().data() == "Personnes (2)"
+
+
+def test_the_down_arrow_goes_from_a_group_to_its_first_entity(
+    graph_list: GraphList, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    walk_from_the_holding(
+        graph_list, scenario, [Qt.Key.Key_Right, Qt.Key.Key_Down, Qt.Key.Key_Down]
+    )
+
+    # WHEN
     press(graph_list, Qt.Key.Key_Down)
+
+    # THEN
     assert graph_list.currentIndex().data(IDENTIFIER_ROLE) == scenario.jean
 
 
-def test_moving_to_an_entity_chooses_it_but_not_a_group_or_a_link(
-    qtbot: QtBot, graph_list: GraphList, scenario: PlumbersScenario
-) -> None:
+def test_moving_to_a_group_chooses_nothing(graph_list: GraphList) -> None:
+    # GIVEN
+    chosen = chosen_entities(graph_list)
+    graph_list.setFocus()
+
+    # WHEN
+    graph_list.setCurrentIndex(index_of(graph_list, kind_key(EntityKind.COMPANY)))
+
+    # THEN
+    assert chosen == []
+
+
+def chosen_entities(graph_list: GraphList) -> list[str]:
     chosen: list[str] = []
     graph_list.entity_chosen.connect(chosen.append)
+
+    return chosen
+
+
+def test_moving_to_an_entity_chooses_it(graph_list: GraphList, scenario: PlumbersScenario) -> None:
+    # GIVEN
+    chosen = chosen_entities(graph_list)
+    graph_list.setFocus()
+    graph_list.setCurrentIndex(index_of(graph_list, kind_key(EntityKind.COMPANY)))
+
+    # WHEN
+    press(graph_list, Qt.Key.Key_Down)
+
+    # THEN
+    assert chosen == [scenario.acme]
+
+
+def test_moving_to_a_link_chooses_nothing(graph_list: GraphList) -> None:
+    # GIVEN
+    chosen = chosen_entities(graph_list)
     graph_list.setFocus()
     graph_list.setCurrentIndex(index_of(graph_list, kind_key(EntityKind.COMPANY)))
     press(graph_list, Qt.Key.Key_Down)
     graph_list.expand(graph_list.currentIndex())
+    chosen.clear()
+
+    # WHEN
     press(graph_list, Qt.Key.Key_Down)
-    assert chosen == [scenario.acme]
+
+    # THEN
+    assert chosen == []
 
 
 def test_activating_a_link_chooses_the_entity_it_leads_to(
     graph_list: GraphList, scenario: PlumbersScenario
 ) -> None:
-    chosen: list[str] = []
-    graph_list.entity_chosen.connect(chosen.append)
+    # GIVEN
+    chosen = chosen_entities(graph_list)
     holding = index_of(graph_list, entity_key(scenario.holding))
     graph_list.expand(holding)
     graph_list.setFocus()
     graph_list.setCurrentIndex(first_child(holding))
     chosen.clear()
+
+    # WHEN
     press(graph_list, Qt.Key.Key_Return)
-    graph_list.activated.emit(index_of(graph_list, kind_key(EntityKind.COMPANY)))
+
+    # THEN
     assert chosen == [scenario.acme]
+
+
+def test_activating_a_group_chooses_nothing(graph_list: GraphList) -> None:
+    # GIVEN
+    chosen = chosen_entities(graph_list)
+
+    # WHEN
+    graph_list.activated.emit(index_of(graph_list, kind_key(EntityKind.COMPANY)))
+
+    # THEN
+    assert chosen == []
 
 
 def test_an_entity_chosen_elsewhere_is_selected_in_the_list(
     graph_list: GraphList, scenario: PlumbersScenario
 ) -> None:
-    chosen: list[str] = []
-    graph_list.entity_chosen.connect(chosen.append)
+    # GIVEN
+    chosen = chosen_entities(graph_list)
     graph_list.collapse(index_of(graph_list, kind_key(EntityKind.ADDRESS)))
+
+    # WHEN
     graph_list.mark_selected(scenario.address)
+
+    # THEN
     assert graph_list.currentIndex() == index_of(graph_list, entity_key(scenario.address))
     assert graph_list.selected_identifier() == scenario.address
     assert graph_list.isExpanded(index_of(graph_list, kind_key(EntityKind.ADDRESS)))
-    graph_list.mark_selected(scenario.address)
-    graph_list.mark_selected(None)
-    assert graph_list.selected_identifier() is None
-    graph_list.mark_selected("company:999999999")
-    assert graph_list.selected_identifier() is None
     assert chosen == []
+
+
+def test_marking_the_selected_entity_again_chooses_nothing(
+    graph_list: GraphList, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    chosen = chosen_entities(graph_list)
+    graph_list.mark_selected(scenario.address)
+
+    # WHEN
+    graph_list.mark_selected(scenario.address)
+
+    # THEN
+    assert graph_list.selected_identifier() == scenario.address
+    assert chosen == []
+
+
+def test_marking_no_entity_clears_the_selection(
+    graph_list: GraphList, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    graph_list.mark_selected(scenario.address)
+
+    # WHEN
+    graph_list.mark_selected(None)
+
+    # THEN
+    assert graph_list.selected_identifier() is None
+
+
+@pytest.mark.parametrize("selected", [None, "address"])
+def test_marking_an_entity_missing_from_the_list_keeps_the_selection(
+    graph_list: GraphList, scenario: PlumbersScenario, selected: str | None
+) -> None:
+    # GIVEN
+    identifier = None if selected is None else getattr(scenario, selected)
+    graph_list.mark_selected(identifier)
+
+    # WHEN
+    graph_list.mark_selected("company:999999999")
+
+    # THEN
+    assert graph_list.selected_identifier() == identifier
 
 
 def test_a_new_drawing_keeps_the_folds_and_the_current_row(
     graph_list: GraphList, drawing: GraphDrawing, scenario: PlumbersScenario
 ) -> None:
+    # GIVEN
     graph_list.collapse(index_of(graph_list, kind_key(EntityKind.ADDRESS)))
     graph_list.expand(index_of(graph_list, entity_key(scenario.holding)))
     graph_list.expand(index_of(graph_list, entity_key(scenario.jean)))
     graph_list.collapse(index_of(graph_list, entity_key(scenario.jean)))
     graph_list.setCurrentIndex(first_child(index_of(graph_list, entity_key(scenario.holding))))
-    chosen: list[str] = []
-    graph_list.entity_chosen.connect(chosen.append)
+    chosen = chosen_entities(graph_list)
     kept = tuple(edge for edge in drawing.edges if not edge.touches(scenario.invest))
+
+    # WHEN
     graph_list.show_drawing(replace(drawing, edges=kept))
+
+    # THEN
     assert spoken(graph_list, entity_key(scenario.invest)) == (
         "DUPONT INVEST LTD, entreprise étrangère, 0 lien"
     )
@@ -248,12 +440,20 @@ def test_a_new_drawing_keeps_the_folds_and_the_current_row(
 def test_an_unchanged_drawing_leaves_the_list_alone(
     graph_list: GraphList, drawing: GraphDrawing
 ) -> None:
+    # GIVEN
     items = graph_list.list_model.items
+
+    # WHEN
     graph_list.show_drawing(replace(drawing))
+
+    # THEN
     assert graph_list.list_model.items is items
 
 
 def test_an_empty_graph_empties_the_list(graph_list: GraphList) -> None:
+    # WHEN
     graph_list.show_drawing(GraphDrawing())
+
+    # THEN
     assert shown_rows(graph_list) == []
     assert graph_list.accessibleDescription() == "Graphe vide"

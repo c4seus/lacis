@@ -10,33 +10,6 @@ from PySide6.QtSvg import QSvgRenderer
 from lacis.design.tokens import LIGHT_THEME, Colours
 
 ICON_DIRECTORY = Path(__file__).resolve().parent.parent / "resources" / "icons"
-ICON_NAMES = (
-    "chevron-down",
-    "close",
-    "collapse",
-    "contrast",
-    "copy",
-    "error",
-    "expand",
-    "external",
-    "filter",
-    "fit",
-    "graph",
-    "help",
-    "information",
-    "layout",
-    "list",
-    "monitor",
-    "moon",
-    "more",
-    "plus",
-    "refresh",
-    "search",
-    "success",
-    "sun",
-    "zoom-in",
-    "zoom-out",
-)
 LOGO_NAME = "logo"
 CURRENT_COLOUR = "currentColor"
 LOGO_COLOUR_TOKENS = ("muted_text", "company", "person", "address")
@@ -51,18 +24,23 @@ class UnknownIconError(KeyError):
 
 def read_icon_source(name: str) -> str:
     icon_path = ICON_DIRECTORY / f"{name}.svg"
+
     if not icon_path.is_file():
         raise UnknownIconError(name)
+
     return icon_path.read_text(encoding="utf-8")
 
 
 def icon_colour(colours: Colours, mode: QIcon.Mode, state: QIcon.State) -> str:
     if mode == QIcon.Mode.Disabled:
         return colours.faint_text
+
     if state == QIcon.State.On:
         return colours.accent
+
     if mode in (QIcon.Mode.Active, QIcon.Mode.Selected):
         return colours.text
+
     return colours.muted_text
 
 
@@ -76,6 +54,7 @@ def colour_logo_source(source: str, colours: Colours) -> str:
         for token in LOGO_COLOUR_TOKENS
     }
     pattern = re.compile("|".join(re.escape(colour) for colour in replacements))
+
     return pattern.sub(lambda match: replacements[match.group(0)], source)
 
 
@@ -104,6 +83,7 @@ class ThemedSvgIconEngine(QIconEngine):
         pixmap.setDevicePixelRatio(scale)
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
+
         try:
             render_svg(
                 self.render_source(mode, state),
@@ -112,6 +92,7 @@ class ThemedSvgIconEngine(QIconEngine):
             )
         finally:
             painter.end()
+
         return pixmap
 
     @override
@@ -137,6 +118,7 @@ class IconFactory:
         def render_source(mode: QIcon.Mode, state: QIcon.State) -> str:
             colours = self.colours_provider()
             colour = colours.faint_text if mode == QIcon.Mode.Disabled else colours.text_on_accent
+
             return colour_icon_source(source, colour)
 
         return QIcon(ThemedSvgIconEngine(render_source))

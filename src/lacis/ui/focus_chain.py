@@ -14,6 +14,7 @@ def place_after(anchor: QWidget, container: QWidget) -> None:
     policy = anchor.focusPolicy()
     anchor.setFocusPolicy(Qt.FocusPolicy.TabFocus)
     previous = anchor
+
     for widget in focusable_descendants(container):
         QWidget.setTabOrder(previous, widget)
         previous = widget

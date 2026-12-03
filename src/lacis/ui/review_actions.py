@@ -49,16 +49,17 @@ type DescribeCancelled = Callable[[ExpansionReport | None], str]
 def failure_message(failure: Exception) -> str:
     if isinstance(failure, sqlite3.DatabaseError):
         return UNREADABLE_DATABASE_MESSAGE
+
     return str(failure)
 
 
 def decision_message(first_label: str, second_label: str, decision: HomonymDecision) -> str:
-    return f"{first_label} et {second_label} : {DECISION_TEXTS[decision]}. {UNDO_HINT}"
+    return f"{first_label} et {second_label}\u00a0: {DECISION_TEXTS[decision]}. {UNDO_HINT}"
 
 
 def withdrawal_message(first_label: str, second_label: str) -> str:
     return (
-        f"Décision retirée : {first_label} et {second_label} reviennent parmi les homonymes "
+        f"Décision retirée\u00a0: {first_label} et {second_label} reviennent parmi les homonymes "
         f"à vérifier. {UNDO_HINT}"
     )
 
@@ -95,6 +96,7 @@ class ReviewActions(QObject):
     def stop(self) -> None:
         for job in self.expansions.values():
             job.cancel()
+
         for job in self.expansions.values():
             job.wait()
         self.expansions = {}
@@ -116,11 +118,13 @@ class ReviewActions(QObject):
         if self.settings is None:
             return
         store = LibraryDecisionStore(self.settings.library, self.settings.investigation_name)
+
         try:
             command = RecordDecisionCommand(store, *people, decision)
             command.redo()
         except DECISION_FAILURES as failure:
             self.report_failure(failure)
+
             return
         self.history.record(ReportedCommand(command, DECISION_FAILURES, self.report_failure))
         self.notify(decision_message(*labels, decision), NotificationKind.SUCCESS)
@@ -129,11 +133,13 @@ class ReviewActions(QObject):
         if self.settings is None:
             return
         store = LibraryDecisionStore(self.settings.library, self.settings.investigation_name)
+
         try:
             command = WithdrawDecisionCommand(store, *people)
             command.redo()
         except DECISION_FAILURES as failure:
             self.report_failure(failure)
+
             return
         self.history.record(ReportedCommand(command, DECISION_FAILURES, self.report_failure))
         self.notify(withdrawal_message(*labels), NotificationKind.SUCCESS)
@@ -166,6 +172,7 @@ class ReviewActions(QObject):
         describe_cancelled: DescribeCancelled,
     ) -> None:
         identifier = collection.identifier
+
         if identifier in self.expansions:
             return
         job.progressed.connect(lambda progress: self.follow_progress(identifier, progress))
@@ -186,6 +193,7 @@ class ReviewActions(QObject):
 
     def follow_progress(self, identifier: str, progress: ExpansionProgress) -> None:
         collection = self.running.get(identifier)
+
         if collection is None:
             return
         self.running[identifier] = replace(collection, progress=progress)
@@ -193,6 +201,7 @@ class ReviewActions(QObject):
 
     def cancel(self, identifier: str) -> None:
         job = self.expansions.get(identifier)
+
         if job is None:
             return
         job.cancel()
@@ -201,16 +210,19 @@ class ReviewActions(QObject):
 
     def forget_expansion(self, identifier: str) -> bool:
         job = self.expansions.pop(identifier, None)
+
         if job is None:
             return False
         job.wait()
         self.running.pop(identifier, None)
         self.publish_running()
+
         return True
 
     def finish_collection(self, identifier: str, report: object, describe: Describe) -> None:
         if not self.forget_expansion(identifier):
             return
+
         if isinstance(report, ExpansionReport):
             self.notify(describe(report), NotificationKind.SUCCESS)
         self.changed.emit()

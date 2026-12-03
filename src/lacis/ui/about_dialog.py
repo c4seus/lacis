@@ -53,6 +53,7 @@ def source_code_text() -> str:
 def license_address(asset: BundledAsset) -> QUrl:
     if asset.license_location.startswith(WEB_ADDRESS_PREFIX):
         return QUrl(asset.license_location)
+
     return QUrl.fromLocalFile(str(RESOURCE_DIRECTORY / asset.license_location))
 
 
@@ -69,6 +70,7 @@ def link_label(text: str, parent: QWidget) -> QLabel:
     label.setOpenExternalLinks(True)
     label.setWordWrap(True)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+
     return label
 
 
@@ -118,6 +120,7 @@ class AboutDialog(QDialog):
         layout.addWidget(self.source_code_label)
         layout.addSpacing(8)
         layout.addWidget(self.bundled_assets_heading)
+
         for asset_label in self.bundled_asset_labels:
             layout.addWidget(asset_label)
         layout.addSpacing(8)

@@ -17,8 +17,11 @@ from lacis.signals.store import SignalReport
 from lacis.storage.entities import Attributes, Entity, EntityKind, Link, LinkKind
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
+from lacis.storage.notes import EntityNote, NoteStore
 from lacis.storage.notices import NoticeFamily, NoticeRole, NoticeStore
 from lacis.storage.responses import ResponseStore, ResponseSummary
+from lacis.storage.tags import Tag, TagStore
+from lacis.storage.verdicts import EntityVerdict, VerdictStore
 
 DIRECTORY_ROOT = "https://annuaire-entreprises.data.gouv.fr"
 SHORT_FINGERPRINT_LENGTH = 8
@@ -107,6 +110,7 @@ class LinkLine:
     def provenance(self) -> str:
         if self.decided_on:
             return DECIDED_LINK_TEXT
+
         return counted(len(self.sources), "réponse", "réponses")
 
     @property
@@ -130,6 +134,7 @@ class SourceLine:
     def short_fingerprint(self) -> str:
         start = self.fingerprint[:SHORT_FINGERPRINT_LENGTH]
         end = self.fingerprint[-SHORT_FINGERPRINT_LENGTH:]
+
         return f"{start}…{end}"
 
 
@@ -189,6 +194,7 @@ class NoticeLine:
         if self.withdrawn_at is None:
             return ""
         moment = self.withdrawn_at.astimezone()
+
         return f"Absente du BODACC au rafraîchissement du {moment:%d/%m/%Y}"
 
     @property
@@ -198,6 +204,7 @@ class NoticeLine:
     @property
     def shown_judgment(self) -> str:
         repeated = self.judgment.casefold() in self.summary.casefold()
+
         return "" if repeated or not self.judgment else self.judgment
 
     @property
@@ -221,6 +228,9 @@ class EntityDetails:
     sources: tuple[SourceLine, ...]
     notices: tuple[NoticeLine, ...] = ()
     decisions: tuple[DecisionLine, ...] = ()
+    note: EntityNote | None = None
+    tags: tuple[Tag, ...] = ()
+    verdict: EntityVerdict | None = None
 
     @property
     def kind_label(self) -> str:
@@ -242,6 +252,7 @@ class EntityDetails:
 def written_day(text: object) -> str:
     if not isinstance(text, str) or not text:
         return ""
+
     try:
         return date.fromisoformat(text).strftime("%d/%m/%Y")
     except ValueError:
@@ -256,19 +267,23 @@ def written_month(text: object) -> str:
     if not isinstance(text, str) or "-" not in text:
         return ""
     year, month = text.split("-", 1)
+
     return f"{month}/{year}"
 
 
 def text_of(attributes: Attributes, name: str) -> str:
     value = attributes.get(name)
+
     return value if isinstance(value, str) else ""
 
 
 def withheld_directors(count: object) -> str:
     if not isinstance(count, int) or count < 1:
         return ""
+
     if count == 1:
         return "1 dirigeant non diffusible"
+
     return f"{count} dirigeants non diffusibles"
 
 
@@ -278,11 +293,14 @@ def spaced_siret(siret: str) -> str:
 
 def country_facts(attributes: Attributes) -> list[str]:
     country = text_of(attributes, "country")
+
     if not country:
         return []
     source = text_of(attributes, "country_source")
+
     if not source:
         return [f"Pays {country}"]
+
     return [f"Pays {country} ({source[0].lower()}{source[1:]})"]
 
 
@@ -298,6 +316,7 @@ def company_facts(attributes: Attributes) -> list[str]:
     facts += country_facts(attributes)
     withheld = withheld_directors(attributes.get("hidden_director_count"))
     facts += [withheld] if withheld else []
+
     return facts
 
 
@@ -310,6 +329,7 @@ def establishment_facts(attributes: Attributes) -> list[str]:
     facts += [f"Créé le {created}"] if created else []
     facts += [f"Fermé le {closed}"] if closed else []
     facts += [f"NAF {activity}"] if activity else []
+
     return facts
 
 
@@ -318,6 +338,7 @@ def person_facts(attributes: Attributes) -> list[str]:
     nationality = text_of(attributes, "nationality")
     facts = [f"Né en {born}"] if born else []
     facts += [f"Nationalité {nationality}"] if nationality else []
+
     return facts
 
 
@@ -326,11 +347,13 @@ def address_facts(attributes: Attributes) -> list[str]:
     city = text_of(attributes, "city")
     facts = [f"Code postal {postcode}"] if postcode else []
     facts += [f"Commune {city}"] if city else []
+
     return facts
 
 
 def foreign_company_facts(attributes: Attributes) -> list[str]:
     country = text_of(attributes, "country")
+
     return [f"Pays {country}"] if country else []
 
 
@@ -346,44 +369,57 @@ FACTS = {
 def status_badges(graph_store: GraphStore, entity: Entity) -> list[Badge]:
     attributes = entity.attributes
     badges = []
+
     if entity.kind is EntityKind.COMPANY:
         if attributes.get("is_active") is True:
             badges.append(Badge(ACTIVE_TEXT, BadgeTone.ACTIVE))
         elif attributes.get("is_active") is False:
             badges.append(Badge(CLOSED_COMPANY_TEXT, BadgeTone.CLOSED))
+
         if attributes.get("is_under_foreign_law") is True:
             badges.append(Badge(FOREIGN_LAW_TEXT, BadgeTone.OUTLINE))
+
         if is_known_as_director_only(graph_store, entity):
             badges.append(Badge(DIRECTOR_ONLY_TEXT, BadgeTone.OUTLINE))
+
     if entity.kind is EntityKind.ESTABLISHMENT:
         if attributes.get("is_head_office") is True:
             badges.append(Badge(HEAD_OFFICE_TEXT, BadgeTone.OUTLINE))
+
         if is_closed(entity):
             badges.append(Badge(CLOSED_ESTABLISHMENT_TEXT, BadgeTone.CLOSED))
         elif attributes.get("is_open") is True:
             badges.append(Badge(OPEN_ESTABLISHMENT_TEXT, BadgeTone.ACTIVE))
+
     return badges
 
 
 def copied(entity: Entity) -> tuple[str, str]:
     if entity.kind is EntityKind.COMPANY and text_of(entity.attributes, "siren"):
         return "Copier le SIREN", text_of(entity.attributes, "siren")
+
     if entity.kind is EntityKind.ESTABLISHMENT and text_of(entity.attributes, "siret"):
         return "Copier le SIRET", text_of(entity.attributes, "siret")
+
     if entity.kind is EntityKind.ADDRESS:
         return "Copier l'adresse", entity.label
+
     return "Copier le nom", entity.label
 
 
 def directory_url(entity: Entity) -> str:
     siren = text_of(entity.attributes, "siren")
     siret = text_of(entity.attributes, "siret")
+
     if entity.kind is EntityKind.COMPANY and siren:
         return f"{DIRECTORY_ROOT}/entreprise/{siren}"
+
     if entity.kind is EntityKind.ESTABLISHMENT and siret:
         return f"{DIRECTORY_ROOT}/etablissement/{siret}"
+
     if entity.kind in {EntityKind.PERSON, EntityKind.ADDRESS}:
         return f"{DIRECTORY_ROOT}/rechercher?terme={quote(entity.label)}"
+
     return ""
 
 
@@ -393,6 +429,7 @@ class References:
 
     def of(self, identifier: str) -> Reference:
         entity = self.graph_store.require_entity(identifier)
+
         return Reference(identifier, entity.kind, entity.label)
 
 
@@ -408,6 +445,7 @@ def signal_cards(
     ]
     ordered = sorted(concerned, key=lambda signal: (-signal.severity.rank, -signal.score))
     cards = []
+
     for signal in ordered:
         others = [
             other
@@ -423,6 +461,7 @@ def signal_cards(
                 tuple(references.of(other) for other in others),
             )
         )
+
     return cards
 
 
@@ -434,20 +473,24 @@ def link_role(link: Link, identifier: str) -> str:
         LinkKind.REGISTERED_OFFICE: ("Siège social", "Siège de"),
         LinkKind.SAME_PERSON: ("Même personne", "Même personne"),
     }
+
     if link.kind is LinkKind.MANDATE:
         return f"{link.role} de" if seen_from_source else link.role
     from_source, from_target = roles[link.kind]
+
     return from_source if seen_from_source else from_target
 
 
 def decided_on(link: Link) -> str:
     if link.kind is not LinkKind.SAME_PERSON:
         return ""
+
     return f"{DECIDED_LINK_TEXT}, le {written_moment(link.last_collected_at)}"
 
 
 def link_lines(graph_store: GraphStore, identifier: str) -> list[LinkLine]:
     lines = []
+
     for link in graph_store.links_of(identifier):
         other = graph_store.require_entity(
             link.target if link.source == identifier else link.source
@@ -464,6 +507,7 @@ def link_lines(graph_store: GraphStore, identifier: str) -> list[LinkLine]:
                 decided_on(link),
             )
         )
+
     return sorted(lines, key=lambda line: (line.role, line.reference.label))
 
 
@@ -494,14 +538,17 @@ def notice_lines(connection: sqlite3.Connection, identifier: str) -> list[Notice
         for notices in by_family.values()
         for company_notice in notices
     ]
+
     return sorted(lines, key=lambda line: (line.published_on, line.identifier), reverse=True)
 
 
 def decision_lines(connection: sqlite3.Connection, identifier: str) -> list[DecisionLine]:
     references = References(GraphStore(connection))
     lines = []
+
     for recorded in HomonymDecisionStore(connection).decisions():
         people = (recorded.first_person, recorded.second_person)
+
         if identifier not in people:
             continue
         other = people[1] if people[0] == identifier else people[0]
@@ -513,6 +560,7 @@ def decision_lines(connection: sqlite3.Connection, identifier: str) -> list[Deci
                 recorded.decided_at,
             )
         )
+
     return sorted(lines, key=lambda line: line.decided_at, reverse=True)
 
 
@@ -521,6 +569,7 @@ def entity_details(
 ) -> EntityDetails | None:
     graph_store = GraphStore(connection)
     entity = graph_store.entity(identifier)
+
     if entity is None:
         return None
     copy_label, copy_value = copied(entity)
@@ -531,6 +580,7 @@ def entity_details(
         else ""
     )
     sources = [source_line(summary) for summary in graph_store.sources_of_entity(identifier)]
+
     return EntityDetails(
         identifier=identifier,
         kind=entity.kind,
@@ -546,11 +596,15 @@ def entity_details(
         sources=tuple(reversed(sources)),
         notices=tuple(notice_lines(connection, identifier)),
         decisions=tuple(decision_lines(connection, identifier)),
+        note=NoteStore(connection).note(identifier),
+        tags=TagStore(connection).tags_of(identifier),
+        verdict=VerdictStore(connection).verdict(identifier),
     )
 
 
 def raw_response(connection: sqlite3.Connection, response_identifier: int) -> str:
     body = ResponseStore(connection).read(response_identifier).body
+
     try:
         return json.dumps(json.loads(body), ensure_ascii=False, indent=2)
     except ValueError:

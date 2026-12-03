@@ -57,7 +57,9 @@ class GraphListModel(QStandardItemModel):
     def data(self, index: Index, role: int = Qt.ItemDataRole.DisplayRole) -> object:
         if role == Qt.ItemDataRole.DecorationRole:
             kind = super().data(index, KIND_ROLE)
+
             return None if kind is None else self.kind_icons.icon(EntityKind(kind))
+
         return super().data(index, role)
 
     def show_listing(self, listing: tuple[ListedKind, ...]) -> None:
@@ -65,11 +67,13 @@ class GraphListModel(QStandardItemModel):
         self.items = {}
         self.clear()
         root = self.invisibleRootItem()
+
         for listed_kind in listing:
             kind = listed_kind.kind
             group = self.add_item(
                 root, ListRow(kind_key(kind), listed_kind.title, listed_kind.summary, kind)
             )
+
             for entity in listed_kind.entities:
                 entity_item = self.add_item(
                     group,
@@ -81,6 +85,7 @@ class GraphListModel(QStandardItemModel):
                         entity.identifier,
                     ),
                 )
+
                 for link in entity.links:
                     self.add_item(
                         entity_item,
@@ -103,10 +108,12 @@ class GraphListModel(QStandardItemModel):
         item.setData(row.target, IDENTIFIER_ROLE)
         parent.appendRow(item)
         self.items[row.key] = item
+
         return item
 
     def index_of(self, key: str | None) -> QModelIndex:
         item = self.items.get(key) if key is not None else None
+
         return QModelIndex() if item is None else item.index()
 
 
@@ -149,10 +156,12 @@ class GraphList(QTreeView):
     def refresh(self) -> None:
         self.describe()
         listing = graph_listing(self.drawing, self.graph_filter)
+
         if listing == self.list_model.listing:
             return
         current = self.currentIndex().data(KEY_ROLE)
         self.following = True
+
         try:
             self.list_model.show_listing(listing)
             self.restore_expansion()
@@ -169,10 +178,12 @@ class GraphList(QTreeView):
 
     def remember_expansion(self, index: QModelIndex, expanded: bool) -> None:
         key = str(index.data(KEY_ROLE))
+
         if key.startswith(KIND_PREFIX):
             remembered, shown = self.collapsed_kinds, not expanded
         else:
             remembered, shown = self.expanded_entities, expanded
+
         if shown:
             remembered.add(key)
         else:
@@ -188,12 +199,14 @@ class GraphList(QTreeView):
 
     def selected_identifier(self) -> str | None:
         selected = self.selectionModel().selectedIndexes()
+
         return next((index.data(IDENTIFIER_ROLE) for index in selected if is_entity(index)), None)
 
     def mark_selected(self, identifier: str | None) -> None:
         if identifier == self.selected_identifier():
             return
         self.following = True
+
         try:
             if identifier is None:
                 self.selectionModel().clearSelection()
@@ -209,5 +222,6 @@ class GraphList(QTreeView):
 
     def choose(self, index: QModelIndex) -> None:
         target = index.data(IDENTIFIER_ROLE)
+
         if target:
             self.entity_chosen.emit(target)
