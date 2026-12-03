@@ -124,6 +124,7 @@ def rate_limiters_after_five_bodacc_requests() -> tuple[FakeTime, RateLimiters]:
 
     for _ in range(5):
         rate_limiters.wait_for(ResponseSource.BODACC)
+
     return fake_time, rate_limiters
 
 
@@ -159,6 +160,7 @@ def test_the_client_waits_for_the_rate_of_the_source_before_each_request(
 
     def answer(request: httpx.Request) -> httpx.Response:
         request_times.append(fake_time.now)
+
         return httpx.Response(200)
 
     client = CollectorHttpClient(

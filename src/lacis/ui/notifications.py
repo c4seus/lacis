@@ -118,6 +118,7 @@ class NotificationArea(QWidget):
         announcements.announce(notification, message, politeness)
         notification.show()
         self.place()
+
         return notification
 
     def remove(self, notification: QFrame) -> None:
@@ -132,6 +133,7 @@ class NotificationArea(QWidget):
     def place(self) -> None:
         if not self.notifications:
             self.hide()
+
             return
         width = min(MAXIMUM_WIDTH, max(self.host.width() - 2 * WINDOW_MARGIN, 0))
         self.stack.activate()

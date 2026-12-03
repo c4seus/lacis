@@ -19,6 +19,7 @@ def makefile() -> str:
 def phony_targets() -> list[str]:
     found = re.search(r"^\.PHONY: (.+)$", makefile().replace("\\\n", " "), re.MULTILINE)
     assert found is not None
+
     return found.group(1).split()
 
 
@@ -39,6 +40,7 @@ def recipes() -> dict[str, list[str]]:
             current.append(line.strip())
         else:
             current = None
+
     return rules
 
 

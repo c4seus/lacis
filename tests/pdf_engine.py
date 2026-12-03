@@ -8,6 +8,7 @@ def weasyprint_available() -> bool:
         importlib.import_module("weasyprint")
     except (ImportError, OSError):
         return False
+
     return True
 
 

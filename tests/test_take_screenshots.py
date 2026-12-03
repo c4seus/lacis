@@ -75,6 +75,7 @@ def expected_screenshots() -> list[str]:
 
             if scene.readme_name is not None:
                 expected.append(readme_screenshot(scene.readme_name, theme).as_posix())
+
     return expected
 
 

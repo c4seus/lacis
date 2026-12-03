@@ -78,6 +78,7 @@ def tagged_acme(builder: InvestigationBuilder) -> tuple[str, str]:
     acme = builder.company("ACME PLOMBERIE")
     dupont = builder.company("DUPONT SERVICES", identifier="company:222222222")
     TagStore(builder.connection).add(acme, "Client")
+
     return acme, dupont
 
 

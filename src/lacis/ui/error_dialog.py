@@ -52,6 +52,7 @@ class UnexpectedErrorHandler:
     ) -> None:
         if issubclass(exception_type, KeyboardInterrupt):
             sys.__excepthook__(exception_type, exception, traceback)
+
             return
         logging.getLogger(LOGGER_NAME).critical(
             UNHANDLED_EXCEPTION_LOG_MESSAGE, exc_info=(exception_type, exception, traceback)
@@ -68,4 +69,5 @@ def install_unexpected_error_handler(
 ) -> UnexpectedErrorHandler:
     handler = UnexpectedErrorHandler(log_file, parent)
     sys.excepthook = handler.handle
+
     return handler

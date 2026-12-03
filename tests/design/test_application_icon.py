@@ -19,6 +19,7 @@ TILE_WHITE = QColor("#ffffff")
 def opaque(image: QImage, x: int, y: int) -> QColor:
     colour = image.pixelColor(x, y)
     assert colour.alpha() == 255
+
     return colour
 
 

@@ -32,6 +32,7 @@ def create_motion_controller(
     def create() -> MotionController:
         controller = MotionController(qapp, settings)
         created.append(controller)
+
         return controller
 
     yield create

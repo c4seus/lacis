@@ -74,6 +74,7 @@ def expander(
 
 def bursts(connection: sqlite3.Connection, engine: SignalEngine) -> list[Signal]:
     signals = engine.signals(InvestigationContext(connection, date(2026, 11, 10)))
+
     return [signal for signal in signals if signal.rule == "creation_burst"]
 
 

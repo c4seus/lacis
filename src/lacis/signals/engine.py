@@ -20,11 +20,13 @@ def user_configuration_path() -> Path:
 def raised_severity(configured: Severity, found: Severity | None) -> Severity:
     if found is None or found.rank < configured.rank:
         return configured
+
     return found
 
 
 def signal_of(rule: Rule, settings: RuleSettings, finding: Finding) -> Signal:
     strength = min(max(finding.strength, 0.0), 1.0)
+
     return Signal(
         rule=rule.name,
         title=rule.title,
@@ -44,6 +46,7 @@ class SignalEngine:
     @classmethod
     def configured(cls, rules: Sequence[Rule] = RULES, user_path: Path | None = None) -> Self:
         path = user_path if user_path is not None else user_configuration_path()
+
         return cls(rules, load_configuration(rules, path))
 
     def signals(self, context: InvestigationContext) -> list[Signal]:
@@ -57,6 +60,7 @@ class SignalEngine:
             signals.extend(
                 signal_of(rule, settings, finding) for finding in rule.evaluate(context, settings)
             )
+
         return sorted(
             signals,
             key=lambda signal: (

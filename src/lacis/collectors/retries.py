@@ -27,6 +27,7 @@ class RetryPolicy:
 
         if requested_delay is None:
             return self.backoff_delay(failed_attempts)
+
         return min(requested_delay, self.maximum_delay)
 
 
@@ -46,4 +47,5 @@ def parse_retry_after(retry_after: str, now: datetime) -> timedelta | None:
 
     if retry_time.tzinfo is None:
         retry_time = retry_time.replace(tzinfo=UTC)
+
     return max(retry_time - now, timedelta(0))

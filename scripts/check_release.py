@@ -57,6 +57,7 @@ def changelog_sections(changelog: str) -> list[ChangelogSection]:
             continue
         lines = [line for line in body.splitlines() if not LINK_DEFINITION.fullmatch(line)]
         sections.append(ChangelogSection(found["name"], found["date"], "\n".join(lines).strip()))
+
     return sections
 
 
@@ -69,6 +70,7 @@ def latest_appstream_release(metainfo: str) -> AppStreamRelease | None:
 
     if release is None:
         return None
+
     return AppStreamRelease(
         release.get("version", ""), release.get("date", ""), release.get("type", STABLE)
     )
@@ -82,6 +84,7 @@ def is_iso_date(text: str | None) -> bool:
         date.fromisoformat(text)
     except ValueError:
         return False
+
     return True
 
 
@@ -90,6 +93,7 @@ def pre_release_problems(tag: str, sections: list[ChangelogSection]) -> list[str
 
     if section is None or not section.notes:
         return [f"CHANGELOG.md needs a non-empty [{UNRELEASED}] section for the pre-release {tag}"]
+
     return []
 
 
@@ -110,6 +114,7 @@ def final_release_problems(
 
     if appstream is None or appstream.version != release:
         problems.append(f"the latest release of the AppStream metadata must be {release}")
+
         return problems
 
     if is_iso_date(section.date) and appstream.date != section.date:
@@ -122,6 +127,7 @@ def final_release_problems(
             f'the AppStream release {release} must have the type "{STABLE}", '
             f'not "{appstream.kind}"'
         )
+
     return problems
 
 
@@ -145,11 +151,13 @@ def release_problems(
 
     if found["candidate"]:
         return problems + pre_release_problems(tag, sections)
+
     return problems + final_release_problems(found["release"], sections, appstream)
 
 
 def is_pre_release(tag: str) -> bool:
     found = RELEASE_TAG.fullmatch(tag)
+
     return found is not None and found["candidate"] is not None
 
 
@@ -160,6 +168,7 @@ def release_notes(
     name = found["release"] if found is not None and not is_pre_release(tag) else UNRELEASED
     section = section_named(sections, name)
     notes = section.notes if section is not None else ""
+
     return (
         f"{notes}\n\n{WEBSITE_NOTE.format(url=website_url)}\n\n"
         f"{INSTALLATION_NOTE.format(url=repository_url)}\n"
@@ -168,6 +177,7 @@ def release_notes(
 
 def project_url(root: Path, label: str) -> str:
     project = tomllib.loads((root / PYPROJECT).read_text(encoding="utf-8"))
+
     return str(project["project"]["urls"][label])
 
 
@@ -182,6 +192,7 @@ def website_url(root: Path) -> str:
 def main(root: Path, arguments: list[str]) -> int:
     if len(arguments) != len(EXPECTED_ARGUMENTS):
         print(USAGE)
+
         return 2
     tag, version, notes = arguments
     sections = changelog_sections((root / CHANGELOG).read_text(encoding="utf-8"))
@@ -200,6 +211,7 @@ def main(root: Path, arguments: list[str]) -> int:
     )
     kind = "pre-release" if is_pre_release(tag) else "release"
     print(f"{tag}: {kind} of lacis {version}, notes in {notes}")
+
     return 0
 
 

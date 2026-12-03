@@ -81,6 +81,7 @@ def subject_problems(subject: str) -> list[str]:
         problems.append(
             f"the description must start with a verb in the imperative mood, not '{first_word}'"
         )
+
     return problems
 
 
@@ -91,6 +92,7 @@ def commits_between(base: str, head: str) -> list[Commit]:
         capture_output=True,
         text=True,
     ).stdout
+
     return [
         Commit(identifier, author, subject)
         for identifier, author, subject in (
@@ -102,6 +104,7 @@ def commits_between(base: str, head: str) -> list[Commit]:
 def main(arguments: list[str]) -> int:
     if len(arguments) != len(EXPECTED_ARGUMENTS):
         print(f"usage: check_commits.py {' '.join(EXPECTED_ARGUMENTS)}")
+
         return USAGE_ERROR
     failures = 0
 
@@ -115,7 +118,9 @@ def main(arguments: list[str]) -> int:
 
     if failures:
         print("See the commit convention in CONTRIBUTING.md.")
+
         return 1
+
     return 0
 
 

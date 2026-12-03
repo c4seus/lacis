@@ -242,6 +242,7 @@ def lossless_webp_size(path: Path) -> tuple[int, int]:
     header = path.read_bytes()[:25]
     assert (header[:4], header[8:16], header[20]) == (b"RIFF", b"WEBPVP8L", 0x2F)
     bits = int.from_bytes(header[21:25], "little")
+
     return (bits & 0x3FFF) + 1, (bits >> 14 & 0x3FFF) + 1
 
 
@@ -313,6 +314,7 @@ def roadmap_sections() -> dict[str, str]:
     starts = list(VERSION_SECTION.finditer(page))
     following = page.find("\n## ", starts[-1].end())
     ends = [found.start() for found in starts[1:]] + [following if following > 0 else len(page)]
+
     return {
         found["version"]: page[found.start() : end]
         for found, end in zip(starts, ends, strict=True)

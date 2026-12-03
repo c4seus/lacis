@@ -34,6 +34,7 @@ type StorageProblem = InvestigationError | sqlite3.DatabaseError
 def storage_problem_message(problem: StorageProblem) -> str:
     if isinstance(problem, InvestigationError):
         return str(problem)
+
     return UNREADABLE_DATABASE_MESSAGE
 
 
@@ -92,6 +93,7 @@ def validate_question(question: str) -> str:
 
     if len(cleaned_question) > MAXIMUM_QUESTION_LENGTH:
         raise InvalidInvestigationQuestionError(TOO_LONG_QUESTION_MESSAGE)
+
     return cleaned_question
 
 
@@ -100,6 +102,7 @@ def question_problem(question: str) -> str:
         validate_question(question)
     except InvalidInvestigationQuestionError as problem:
         return str(problem)
+
     return ""
 
 
@@ -107,6 +110,7 @@ def connect(database_path: Path) -> sqlite3.Connection:
     connection = sqlite3.connect(database_path, autocommit=True)
     connection.execute("PRAGMA foreign_keys = ON")
     connection.autocommit = False
+
     return connection
 
 
@@ -129,11 +133,13 @@ class InvestigationLibrary:
 
         if not (directory / DATABASE_FILE_NAME).is_file():
             raise InvestigationNotFoundError(name)
+
         return directory
 
     def names(self) -> list[str]:
         if not self.root.is_dir():
             return []
+
         return sorted(
             directory.name
             for directory in self.root.iterdir()
@@ -151,6 +157,7 @@ class InvestigationLibrary:
 
         if self.directory_of(validated_name).exists():
             return str(InvestigationAlreadyExistsError(validated_name))
+
         return ""
 
     def summary(self, name: str) -> InvestigationSummary:
@@ -165,11 +172,14 @@ class InvestigationLibrary:
                 question = opened.investigation.question
         except STORAGE_PROBLEMS as problem:
             problem_text = storage_problem_message(problem)
+
             return InvestigationSummary(name, "", 0, 0, modified_at, problem_text)
+
         return InvestigationSummary(name, question, entity_count, link_count, modified_at)
 
     def summaries(self) -> list[InvestigationSummary]:
         summaries = [self.summary(name) for name in self.names()]
+
         return sorted(
             summaries, key=lambda summary: (-summary.modified_at.timestamp(), summary.name)
         )
@@ -194,6 +204,7 @@ class InvestigationLibrary:
         investigation = Investigation(
             name, question, datetime.fromisoformat(created_at), directory
         )
+
         return OpenInvestigation(investigation, connection)
 
     def rename(self, name: str, new_name: str) -> None:
@@ -241,4 +252,5 @@ class InvestigationLibrary:
                 )
         finally:
             connection.close()
+
         return investigation

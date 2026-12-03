@@ -26,6 +26,7 @@ class GraphFilter:
     @property
     def is_active(self) -> bool:
         annotated = self.tag is not None or self.verdict is not None
+
         return bool(self.hidden_kinds) or self.flagged_only or annotated
 
     def shows(self, node: GraphNode) -> bool:
@@ -37,10 +38,12 @@ class GraphFilter:
 
         if self.verdict is not None and node.verdict is not self.verdict:
             return False
+
         return node.severity is not None or not self.flagged_only
 
     def showing_kind(self, kind: EntityKind, shown: bool) -> "GraphFilter":
         hidden_kinds = self.hidden_kinds - {kind} if shown else self.hidden_kinds | {kind}
+
         return replace(self, hidden_kinds=hidden_kinds)
 
     def showing_flagged_only(self, flagged_only: bool) -> "GraphFilter":
@@ -58,14 +61,17 @@ class GraphFilter:
     def summary(self, drawing: GraphDrawing) -> str:
         if not self.is_active:
             return NOTHING_HIDDEN_TEXT
+
         return counted(self.hidden_count(drawing), "entité masquée", "entités masquées")
 
 
 def kind_choice_label(kind: EntityKind, drawing: GraphDrawing) -> str:
     count = sum(1 for node in drawing.nodes if node.kind is kind)
+
     return f"{KIND_FILTER_LABELS[kind]} ({count})"
 
 
 def flagged_choice_label(drawing: GraphDrawing) -> str:
     count = sum(1 for node in drawing.nodes if node.severity is not None)
+
     return f"{FLAGGED_ONLY_LABEL} ({count})"

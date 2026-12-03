@@ -13,6 +13,7 @@ def is_valid_version(version: str) -> bool:
 
 def package_version(version: str) -> str:
     public, separator, local = version.partition("+")
+
     return PRE_RELEASE.sub(lambda match: f"~{match.group(1)}", public) + separator + local
 
 
@@ -21,4 +22,5 @@ def build_date(environment: dict[str, str]) -> datetime:
 
     if epoch:
         return datetime.fromtimestamp(int(epoch), UTC)
+
     return datetime.now(UTC)

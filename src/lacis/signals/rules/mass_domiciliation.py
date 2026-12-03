@@ -59,6 +59,7 @@ def address_companies(
         found for company in companies if (found := activity(company)) is not None
     )
     dominant_activity, dominant_count = activities.most_common(1)[0] if activities else (None, 0)
+
     return AddressCompanies(address, companies, recent_count, dominant_activity, dominant_count)
 
 
@@ -75,6 +76,7 @@ def explanation_of(found: AddressCompanies, recent_years: int) -> str:
         )
     detail_text = f", dont {' et '.join(details)}" if details else ""
     expanded = EXPANDED_AT_ATTRIBUTE in found.address.attributes
+
     return (
         f"{found.count} entreprises de l'enquête ont leur siège à cette adresse{detail_text}"
         f"{'' if expanded else NOT_EXPANDED_TEXT}."
@@ -119,10 +121,12 @@ class MassDomiciliationRule:
                     severity=severity_of(found, minimum_companies, many_recent and same_activity),
                 )
             )
+
         return findings
 
 
 def severity_of(found: AddressCompanies, minimum_companies: int, both: bool) -> Severity | None:
     if not both:
         return None
+
     return Severity.HIGH if found.count >= 2 * minimum_companies else Severity.MEDIUM

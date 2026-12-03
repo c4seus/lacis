@@ -43,6 +43,7 @@ def written(
 ) -> ElementTree.Element:
     snapshot = graph_snapshot(builder.connection, phoenix_report(scenario), ExportScope(shown))
     write_gexf(snapshot, INVESTIGATION, destination, EXPORTED_AT)
+
     return ElementTree.parse(destination).getroot()
 
 

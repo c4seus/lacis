@@ -55,20 +55,24 @@ def prepare(root: Path, version: str, date: datetime) -> Path:
     template = (root / SPEC_TEMPLATE).read_text(encoding="utf-8")
     target = directory / SPEC_NAME
     target.write_text(spec(template, version, date), encoding="utf-8")
+
     return target
 
 
 def main(root: Path, arguments: list[str], environment: dict[str, str]) -> int:
     if len(arguments) != 1:
         print(USAGE)
+
         return 2
     version = arguments[0].removeprefix("v")
 
     if not is_valid_version(version):
         print(f"invalid version {version!r}: {INVALID_VERSION_HINT}")
+
         return 2
     target = prepare(root, version, build_date(environment))
     print(f"{target.relative_to(root).as_posix()}: lacis {package_version(version)}")
+
     return 0
 
 

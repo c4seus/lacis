@@ -183,6 +183,7 @@ def test_a_single_round_is_enough_to_relax() -> None:
 def chain(count: int) -> tuple[list[Entity], list[tuple[str, str]]]:
     entities = [entity(f"company:{index}") for index in range(count)]
     pairs = [(f"company:{index}", f"company:{index + 1}") for index in range(count - 1)]
+
     return entities, pairs
 
 

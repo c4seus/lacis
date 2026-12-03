@@ -84,6 +84,7 @@ class ReviewQueue:
             if {entry.first.identifier, entry.second.identifier} & identifiers
         )
         leads = tuple(lead for lead in self.leads if lead.identifier in identifiers)
+
         return replace(self, signal_groups=groups, homonyms=homonyms, leads=leads)
 
 
@@ -98,11 +99,14 @@ class EntityLabels:
 
         if node is None:
             label = fallback_label or identifier
+
             return QueueEntity(identifier, kind_of(identifier), label, explanation, score)
+
         return QueueEntity(identifier, node.kind, spoken_label(node), explanation, score)
 
     def label(self, identifier: str) -> str:
         node = self.nodes.get(identifier)
+
         return spoken_label(node) if node is not None else identifier
 
 
@@ -122,6 +126,7 @@ def signal_group(rule: str, signals: list[Signal], labels: EntityLabels) -> Sign
 
         for identifier in signal.justifying_entities:
             entities.setdefault(identifier, labels.entity(identifier, evidence, signal.score))
+
     return SignalGroup(rule, title, tuple(entities.values()))
 
 
@@ -139,6 +144,7 @@ def signal_groups(
         rule: max((signal.severity.rank, signal.score) for signal in signals)
         for rule, signals in by_rule.items()
     }
+
     return tuple(
         sorted(
             groups,
@@ -156,11 +162,13 @@ def homonym_entry(proposal: HomonymProposal, labels: EntityLabels) -> HomonymEnt
     pair = proposal.pair
     first = labels.entity(pair.first.identifier, reasons, None, pair.first.label)
     second = labels.entity(pair.second.identifier, reasons, None, pair.second.label)
+
     return HomonymEntry(first, second, proposal.confidence, proposal.reasons)
 
 
 def review_queue(overview: InvestigationOverview) -> ReviewQueue:
     labels = EntityLabels(overview)
+
     return ReviewQueue(
         signal_groups(overview, labels),
         tuple(homonym_entry(proposal, labels) for proposal in overview.proposals),
@@ -186,6 +194,7 @@ def expansion_message(label: str, report: ExpansionReport) -> str:
     if report.failures:
         failures = counted(len(report.failures), "source en échec", "sources en échec")
         message = f"{message} ({failures})"
+
     return message
 
 
@@ -200,6 +209,7 @@ def notices_message(label: str, report: ExpansionReport) -> str:
     if withdrawn:
         parts.append(counted(withdrawn, "annonce retirée", "annonces retirées"))
     found = ", ".join(parts) if parts else "rien de nouveau"
+
     return f"Annonces de {label} rafraîchies\u00a0: {found}"
 
 
@@ -209,6 +219,7 @@ def expansion_cancelled_message(label: str, report: ExpansionReport | None) -> s
     if not added:
         return f"Extension de {label} annulée\u00a0: rien n'a été ajouté"
     found = counted(added, "entité ajoutée", "entités ajoutées")
+
     return f"Extension de {label} annulée\u00a0: {found} avant l'arrêt"
 
 
@@ -230,6 +241,7 @@ class RunningCollection:
 
         if self.progress == ExpansionProgress():
             return STARTING_TEXT
+
         return self.progress.summary
 
     @property
@@ -265,11 +277,13 @@ class ReviewNews:
                     "nouveaux homonymes à vérifier",
                 )
             )
+
         return f"{NEWS_PREFIX}{' et '.join(parts)}." if parts else ""
 
 
 def signal_keys(overview: InvestigationOverview) -> frozenset[tuple[str, str]]:
     signals = overview.report.signals if overview.report is not None else ()
+
     return frozenset((signal.rule, signal.subject) for signal in signals)
 
 
@@ -283,4 +297,5 @@ def review_news(previous: InvestigationOverview, current: InvestigationOverview)
         if previous.report is not None
         else frozenset()
     )
+
     return ReviewNews(signals, homonym_keys(current) - homonym_keys(previous))

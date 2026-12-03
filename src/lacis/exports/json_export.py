@@ -69,6 +69,7 @@ class Provenance:
         for summary in summaries:
             self.responses[summary.identifier] = summary
             cited.append(summary.identifier)
+
         return cited
 
     def listed(self) -> list[Plain]:
@@ -106,6 +107,7 @@ class InvestigationExport:
         links = [
             link for link in self.graph_store.links() if self.scope.keeps(link.source, link.target)
         ]
+
         return {
             "$schema": SCHEMA_URL,
             "format": FORMAT_NAME,
@@ -129,6 +131,7 @@ class InvestigationExport:
         note = NoteStore(self.connection).note(entity.identifier)
         verdict = VerdictStore(self.connection).verdict(entity.identifier)
         tags = TagStore(self.connection).tags_of(entity.identifier)
+
         return {
             "identifier": entity.identifier,
             "kind": plain(entity.kind),
@@ -162,6 +165,7 @@ class InvestigationExport:
         if entity.kind is not EntityKind.COMPANY:
             return []
         families = NoticeStore(self.connection).notices_of_company(entity.identifier)
+
         return [
             self.notice(company_notice)
             for notices in families.values()
@@ -171,6 +175,7 @@ class InvestigationExport:
     def notice(self, company_notice: CompanyNotice) -> Plain:
         notice = company_notice.notice
         transfer = notice.office_transfer
+
         return {
             "identifier": notice.identifier,
             "family": plain(notice.family),
@@ -207,6 +212,7 @@ class InvestigationExport:
     def signals(self) -> list[Plain]:
         if self.report is None:
             return []
+
         return [
             {
                 "rule": signal.rule,

@@ -37,6 +37,7 @@ TOO_LONG_QUESTION = (
 def library(tmp_path: Path) -> InvestigationLibrary:
     library = InvestigationLibrary(tmp_path / "investigations")
     library.create("fournisseur-acme", "Ce fournisseur est-il fiable avant de signer ?")
+
     return library
 
 
@@ -48,6 +49,7 @@ def announcements(monkeypatch: pytest.MonkeyPatch) -> list[tuple[QWidget, str]]:
         "announce",
         lambda widget, message: announced.append((widget, message)),
     )
+
     return announced
 
 
@@ -57,6 +59,7 @@ def open_panel(qtbot: QtBot, library: InvestigationLibrary) -> NewInvestigationP
     panel.start()
     panel.activateWindow()
     qtbot.waitUntil(panel.isActiveWindow)
+
     return panel
 
 
@@ -451,6 +454,7 @@ def open_edit_dialog(qtbot: QtBot, library: InvestigationLibrary) -> EditInvesti
     dialog.show()
     dialog.activateWindow()
     qtbot.waitUntil(dialog.isActiveWindow)
+
     return dialog
 
 
@@ -459,6 +463,7 @@ def capture_warnings(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, str]]:
     monkeypatch.setattr(
         QMessageBox, "warning", lambda parent, title, text: warnings.append((title, text))
     )
+
     return warnings
 
 

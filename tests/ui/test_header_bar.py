@@ -28,6 +28,7 @@ def open_header_bar(
     qtbot.addWidget(header_bar)
     header_bar.show()
     qtbot.waitExposed(header_bar)
+
     return header_bar
 
 
@@ -250,6 +251,7 @@ def test_the_search_becomes_active_once_available(
 def horizontal_span(header_bar: HeaderBar, widget: QWidget) -> tuple[int, int]:
     top_left = widget.mapTo(header_bar, widget.rect().topLeft())
     top_right = widget.mapTo(header_bar, widget.rect().topRight())
+
     return top_left.x(), top_right.x()
 
 
@@ -317,6 +319,7 @@ def test_the_theme_button_opens_the_theme_choice(
 def focused_widget() -> QWidget:
     widget = QApplication.focusWidget()
     assert widget is not None
+
     return widget
 
 
@@ -423,6 +426,7 @@ def active_light_header_bar(
     qtbot.waitUntil(header_bar.isActiveWindow)
     header_bar.theme_button.setFocus(Qt.FocusReason.TabFocusReason)
     qtbot.waitUntil(header_bar.theme_button.hasFocus)
+
     return header_bar
 
 
@@ -459,6 +463,7 @@ def shown_search_field(qtbot: QtBot) -> SearchField:
     field = SearchField()
     qtbot.addWidget(field)
     field.show()
+
     return field
 
 

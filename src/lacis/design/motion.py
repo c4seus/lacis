@@ -23,6 +23,7 @@ def is_reduced_motion(preference: object) -> bool:
 def motion_hints_of(style_hints: object) -> Any:
     accessibility = getattr(style_hints, "accessibility", None)
     hints = None if accessibility is None else accessibility()
+
     return hints if hasattr(hints, "motionPreference") else None
 
 

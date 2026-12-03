@@ -52,6 +52,7 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
     TagStore(connection).add(scenario.acme, "réseau Dupont")
     NoteStore(connection).save(scenario.acme, "Même gérant.\n</script><b>gras</b>")
     builder.notice(scenario.dupont_services, NoticeFamily.INSOLVENCY, date(2022, 11, 3))
+
     return scenario
 
 
@@ -63,12 +64,14 @@ def page_of(
 ) -> str:
     graph = HtmlGraph(builder.connection, phoenix_report(scenario), ExportScope(shown))
     write_html_graph(graph, INVESTIGATION, destination, EXPORTED_AT)
+
     return destination.read_text(encoding="utf-8")
 
 
 def data_of(page: str) -> Any:
     found = DATA_BLOCK.search(page)
     assert found is not None
+
     return json.loads(found[1])
 
 

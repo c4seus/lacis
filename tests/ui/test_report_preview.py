@@ -39,6 +39,7 @@ class OpenedUrls(list[QUrl]):
 def scenario(investigation_connection: sqlite3.Connection) -> PlumbersScenario:
     scenario = plumbers_scenario(InvestigationBuilder(investigation_connection))
     NoteStore(investigation_connection).save(scenario.acme, "Relancer le greffe.")
+
     return scenario
 
 
@@ -47,6 +48,7 @@ def content(
     investigation_connection: sqlite3.Connection, scenario: PlumbersScenario
 ) -> ReportContent:
     builder = ReportBuilder(investigation_connection, phoenix_report(scenario), ExportScope())
+
     return builder.content(INVESTIGATION, PRODUCED_AT)
 
 
@@ -59,6 +61,7 @@ def opened_urls() -> OpenedUrls:
 def preview(qtbot: QtBot, opened_urls: OpenedUrls) -> ReportPreview:
     preview = ReportPreview(None, opened_urls)
     qtbot.addWidget(preview)
+
     return preview
 
 
@@ -70,6 +73,7 @@ def headings_of(preview: ReportPreview) -> list[str]:
         if block.blockFormat().headingLevel():
             found.append(block.text())
         block = block.next()
+
     return found
 
 

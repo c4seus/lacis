@@ -100,16 +100,19 @@ def sort_value(row: EntityRow, column: EntityColumn) -> str | float:
 
     if column is EntityColumn.SCORE:
         rank, score = row.sort_score
+
         return rank * 10 + score
 
     if column in ANNOTATION_COLUMNS:
         return annotation_sort_value(row, column)
+
     return float(row.links)
 
 
 def annotation_sort_value(row: EntityRow, column: EntityColumn) -> float:
     if column is EntityColumn.NOTE:
         return float(row.noted)
+
     return -1.0 if row.verdict is None else float(list(Verdict).index(row.verdict))
 
 
@@ -123,6 +126,7 @@ def shown_text(row: EntityRow, column: EntityColumn) -> str:
         EntityColumn.NOTE: NOTED_TEXT if row.noted else "",
         EntityColumn.VERDICT: "" if row.verdict is None else row.verdict.label,
     }
+
     return texts[column]
 
 
@@ -141,12 +145,14 @@ def spoken_text(row: EntityRow, column: EntityColumn) -> str:
 
     if column in ANNOTATION_COLUMNS:
         return annotation_spoken_text(row, column)
+
     return shown_text(row, column)
 
 
 def annotation_spoken_text(row: EntityRow, column: EntityColumn) -> str:
     if column is EntityColumn.NOTE:
         return NOTED_SPOKEN_TEXT if row.noted else NOT_NOTED_SPOKEN_TEXT
+
     return NO_VERDICT_SPOKEN_TEXT if row.verdict is None else f"verdict {row.verdict.label}"
 
 
@@ -156,6 +162,7 @@ def tone_of(row: EntityRow, column: EntityColumn) -> str | None:
 
     if column is EntityColumn.SCORE and row.severity is not None:
         return row.severity.value
+
     return None
 
 
@@ -188,6 +195,7 @@ class EntityTableModel(RowTableModel[EntityRow]):
         }:
             return NUMERIC_ALIGNMENT
         value = values.get(role)
+
         return None if value is None else value()
 
 
@@ -235,6 +243,7 @@ class EntityFilter(QSortFilterProxyModel):
 
         if self.verdict is not None and row.verdict is not self.verdict:
             return False
+
         return self.searched in row.label.casefold()
 
 
@@ -310,6 +319,7 @@ class EntitiesTab(QWidget):
         tag_box = QComboBox(self)
         tag_box.setAccessibleName(TAG_ACCESSIBLE_NAME)
         tag_box.currentIndexChanged.connect(self.follow_tag_box)
+
         return tag_box
 
     def create_verdict_box(self) -> QComboBox:
@@ -320,10 +330,12 @@ class EntitiesTab(QWidget):
         for verdict in Verdict:
             verdict_box.addItem(verdict.label, verdict.value)
         verdict_box.currentIndexChanged.connect(self.follow_verdict_box)
+
         return verdict_box
 
     def chosen_verdict(self) -> Verdict | None:
         value = str(self.verdict_box.currentData())
+
         return Verdict(value) if value else None
 
     def choose_verdict(self, verdict: Verdict | None) -> None:
@@ -383,6 +395,7 @@ class EntitiesTab(QWidget):
 
     def selected_identifier(self) -> str | None:
         current = self.table.selectionModel().currentIndex()
+
         return current.data(IDENTIFIER_ROLE) if current.isValid() else None
 
     def mark_selected(self, identifier: str | None) -> None:

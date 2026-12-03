@@ -87,6 +87,7 @@ def role_width(label: QLabel) -> int:
     metrics = label.fontMetrics()
     longest_word = max(metrics.horizontalAdvance(word) for word in label.text().split() or [""])
     margins = label.contentsMargins()
+
     return max(LINK_ROLE_WIDTH, longest_word + margins.left() + margins.right() + 2)
 
 
@@ -115,6 +116,7 @@ def indented_row(parent: QWidget | None = None) -> QHBoxLayout:
     row.addSpacerItem(
         QSpacerItem(LINK_INDENT, 0, QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
     )
+
     return row
 
 
@@ -123,12 +125,14 @@ def wrapped_label(text: str, tone: str, parent: QWidget) -> QLabel:
     label.setProperty("tone", tone)
     label.setWordWrap(True)
     label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+
     return label
 
 
 def badge(text: str, tone: str, parent: QWidget) -> QLabel:
     label = QLabel(text, parent)
     label.setProperty("tone", f"badge-{tone}")
+
     return label
 
 
@@ -138,6 +142,7 @@ class ExpandButton(QToolButton):
         if self.opens_menu(event):
             event.accept()
             self.showMenu()
+
             return
         super().keyPressEvent(event)
 
@@ -146,6 +151,7 @@ class ExpandButton(QToolButton):
         if event.key() == Qt.Key.Key_Menu:
             return True
         with_alt = bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
+
         return event.key() == Qt.Key.Key_Down and with_alt
 
 
@@ -181,6 +187,7 @@ class ReferenceChip(QFrame):
         if event.button() is Qt.MouseButton.LeftButton:
             self.activate()
             event.accept()
+
             return
         super().mousePressEvent(event)
 
@@ -189,6 +196,7 @@ class ReferenceChip(QFrame):
         if event.key() in ACTIVATING_KEYS:
             self.activate()
             event.accept()
+
             return
         super().keyPressEvent(event)
 
@@ -441,6 +449,7 @@ class EntitySheet(QScrollArea):
         chip.add_swatch(KindSwatch(reference.kind, self.icon_factory.colours_provider, chip))
         chip.chosen.connect(self.entity_chosen)
         self.chips.append(chip)
+
         return chip
 
     def show_details(self, details: EntityDetails | None) -> None:
@@ -453,6 +462,7 @@ class EntitySheet(QScrollArea):
 
             if before is not None and details.verdict != before.verdict:
                 self.show_verdict(details.verdict)
+
             return
         kept_text = self.kept_note_text(details)
         self.flush_note()
@@ -627,6 +637,7 @@ class EntitySheet(QScrollArea):
             return False
         previous = self.details
         kept = replace(details, note=previous.note, tags=previous.tags, verdict=previous.verdict)
+
         return kept == previous
 
     def show_tags(self, tags: tuple[Tag, ...]) -> None:
@@ -648,6 +659,7 @@ class EntitySheet(QScrollArea):
 
         if details is None or editor is None or editor.identifier != details.identifier:
             return None
+
         return editor.text()
 
     def flush_note(self) -> None:
@@ -701,6 +713,7 @@ class EntitySheet(QScrollArea):
     def can_expand(self) -> bool:
         if self.details is None or not self.details.expandable:
             return False
+
         return self.details.identifier not in self.running
 
     def add_links(self, details: EntityDetails) -> None:

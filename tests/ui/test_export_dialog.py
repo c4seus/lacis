@@ -48,6 +48,7 @@ def open_dialog(
     offer = ExportOffer(NAME, folder, 9, shown, JSON_FORMAT)
     dialog = ExportDialog(offer, None, choose_path, choose_folder)
     qtbot.addWidget(dialog)
+
     return dialog
 
 
@@ -154,6 +155,7 @@ def test_the_destination_is_chosen_in_a_file_dialog(qtbot: QtBot, tmp_path: Path
 
     def chooser(parent: QWidget, title: str, path: str, filters: str) -> str:
         asked.append((parent, title, path, filters))
+
         return str(tmp_path / "choisi.json")
 
     dialog = open_dialog(qtbot, tmp_path, choose_path=chooser)
@@ -391,6 +393,7 @@ def test_the_vault_folder_is_chosen_in_a_folder_dialog(qtbot: QtBot, tmp_path: P
 
     def chooser(parent: QWidget, title: str, path: str) -> str:
         asked.append((parent, title, path))
+
         return str(tmp_path / "coffre")
 
     dialog = open_dialog(qtbot, tmp_path, choose_folder=chooser)

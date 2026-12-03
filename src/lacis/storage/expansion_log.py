@@ -43,6 +43,7 @@ def expansion_from_row(
     row: tuple[str, str, str, str, int, int, int | None, int, int],
 ) -> RecordedExpansion:
     started_at, operation, identifier, label, depth, new_entities, cap, cancelled, failures = row
+
     return RecordedExpansion(
         datetime.fromisoformat(started_at),
         ExpansionOperation(operation),
@@ -82,4 +83,5 @@ class ExpansionLog:
         rows = self.connection.execute(
             f"SELECT {EXPANSION_LOG_COLUMNS} FROM expansion_log ORDER BY started_at, identifier"
         ).fetchall()
+
         return [expansion_from_row(row) for row in rows]

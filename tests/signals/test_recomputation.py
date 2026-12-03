@@ -140,6 +140,7 @@ def homonyms_with_a_burst_between_them(builder: InvestigationBuilder) -> tuple[s
     jean_pierre = builder.person("Jean Pierre", "DUPONT")
     burst_by(builder, jean, BURST_DATES[:2])
     builder.mandate(jean_pierre, builder.company("SOCIETE C", BURST_DATES[2]))
+
     return jean, jean_pierre
 
 
@@ -255,6 +256,7 @@ class WriterMeanwhileRule:
         context.entities_of(EntityKind.COMPANY)
         self.writer.thread.start()
         assert self.writer.holding.wait(10)
+
         return []
 
 

@@ -92,6 +92,7 @@ def shown_view(qtbot: QtBot, icon_factory: IconFactory, drawing: GraphDrawing) -
     view.show()
     qtbot.waitExposed(view)
     view.show_drawing(drawing)
+
     return view
 
 
@@ -99,6 +100,7 @@ def pixel_at_node(view: GraphView, identifier: str) -> QColor:
     item = view.graph_scene.node_items[identifier]
     position: QPoint = view.mapFromScene(item.pos())
     image: QImage = view.viewport().grab().toImage()
+
     return image.pixelColor(position)
 
 
@@ -404,6 +406,7 @@ def shown_area(qtbot: QtBot, icon_factory: IconFactory) -> GraphArea:
     qtbot.addWidget(area)
     area.resize(800, 600)
     area.show()
+
     return area
 
 
@@ -641,6 +644,7 @@ def test_the_selection_is_a_soft_accent() -> None:
 def pixel_beside_node(view: GraphView, identifier: str, offset: float) -> QColor:
     item = view.graph_scene.node_items[identifier]
     position = view.mapFromScene(item.pos() + QPointF(offset, 0))
+
     return view.viewport().grab().toImage().pixelColor(position)
 
 
@@ -797,12 +801,14 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> list[Announcement]:
         messages.append((message, politeness))
 
     monkeypatch.setattr(announcements, "announce", record)
+
     return messages
 
 
 def spoken_description(view: GraphView) -> str:
     interface = QAccessible.queryAccessibleInterface(view)
     assert interface is not None
+
     return interface.text(QAccessible.Text.Description)
 
 

@@ -51,6 +51,7 @@ def valid_siren(siren: str) -> str:
 
     if not SIREN_PATTERN.fullmatch(cleaned_siren):
         raise InvalidIdentifierError(f"A SIREN has 9 digits, not {siren!r}")
+
     return cleaned_siren
 
 
@@ -63,6 +64,7 @@ def establishment_identifier(siret: str) -> str:
 
     if not SIRET_PATTERN.fullmatch(cleaned_siret):
         raise InvalidIdentifierError(f"A SIRET has 14 digits, not {siret!r}")
+
     return identifier(EntityKind.ESTABLISHMENT, cleaned_siret)
 
 
@@ -82,6 +84,7 @@ def person_identifier(
             valid_siren(siren),
         ]
     )
+
     return identifier(EntityKind.PERSON, digest(key))
 
 
@@ -90,6 +93,7 @@ def address_identifier(address: str) -> str:
 
     if not normalised_address:
         raise InvalidIdentifierError("An address cannot be empty")
+
     return identifier(EntityKind.ADDRESS, digest(normalised_address))
 
 
@@ -99,6 +103,7 @@ def foreign_company_identifier(name: str, country: str) -> str:
     if not normalised_name:
         raise InvalidIdentifierError("A foreign company needs a name")
     key = KEY_SEPARATOR.join([normalised_name, normalise_text(country)])
+
     return identifier(EntityKind.FOREIGN_COMPANY, digest(key))
 
 
@@ -178,6 +183,7 @@ class CollectedLink:
     @property
     def identifier(self) -> str:
         key = KEY_SEPARATOR.join([self.source, self.kind, self.target, normalise_text(self.role)])
+
         return f"{LINK_IDENTIFIER_PREFIX}{IDENTIFIER_SEPARATOR}{digest(key)}"
 
 
@@ -199,6 +205,7 @@ def establishment_of_link(establishment: str, company: str) -> CollectedLink:
 
 def same_person_link(first_person: str, second_person: str) -> CollectedLink:
     source, target = sorted([first_person, second_person])
+
     return CollectedLink(source, target, LinkKind.SAME_PERSON)
 
 

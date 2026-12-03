@@ -48,6 +48,7 @@ def sheet(qtbot: QtBot, icon_factory: IconFactory, opened_urls: list[QUrl]) -> E
     qtbot.addWidget(sheet)
     sheet.resize(420, 900)
     sheet.show()
+
     return sheet
 
 
@@ -56,6 +57,7 @@ def details_of(
 ) -> EntityDetails:
     details = entity_details(builder.connection, identifier, phoenix_report(scenario))
     assert details is not None
+
     return details
 
 
@@ -67,6 +69,7 @@ def shown(
 ) -> EntityDetails:
     details = details_of(builder, scenario, identifier)
     sheet.show_details(details)
+
     return details
 
 
@@ -157,6 +160,7 @@ def test_the_depth_menu_offers_three_depths(
 def chosen_entities(sheet: EntitySheet) -> list[str]:
     chosen: list[str] = []
     sheet.entity_chosen.connect(chosen.append)
+
     return chosen
 
 
@@ -514,6 +518,7 @@ def wrapping_label_layout(qtbot: QtBot) -> tuple[QWidget, FlowLayout, QLabel]:
     hidden.hide()
     layout.addWidget(label)
     layout.addWidget(hidden)
+
     return container, layout, label
 
 
@@ -571,6 +576,7 @@ def six_labels_layout(qtbot: QtBot) -> tuple[QWidget, FlowLayout, list[QLabel]]:
     for label in labels:
         label.setFixedSize(60, 20)
         layout.addWidget(label)
+
     return container, layout, labels
 
 
@@ -724,6 +730,7 @@ def opened_provenance(
     row = sheet.link_rows[0]
     row.provenance_button.setFocus()
     QTest.keyClick(row.provenance_button, Qt.Key.Key_Space)
+
     return row
 
 

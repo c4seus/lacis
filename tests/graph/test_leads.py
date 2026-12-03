@@ -68,6 +68,7 @@ def graph_store(investigation_connection: sqlite3.Connection) -> GraphStore:
 def plumbers_expanded(expander: GraphExpander) -> GraphExpander:
     expander.expand_company("222222222")
     expander.expand_company("111111111")
+
     return expander
 
 

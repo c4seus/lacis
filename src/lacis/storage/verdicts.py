@@ -49,12 +49,14 @@ class VerdictStore:
         if row is None:
             return None
         verdict, reason, decided_at = row
+
         return EntityVerdict(Verdict(verdict), reason, datetime.fromisoformat(decided_at))
 
     def verdicts(self) -> dict[str, Verdict]:
         rows = self.connection.execute(
             "SELECT entity_identifier, verdict FROM entity_verdict"
         ).fetchall()
+
         return {identifier: Verdict(verdict) for identifier, verdict in rows}
 
     def save(self, identifier: str, verdict: Verdict | None, reason: str) -> EntityVerdict | None:
@@ -63,6 +65,7 @@ class VerdictStore:
                 self.connection.execute(
                     "DELETE FROM entity_verdict WHERE entity_identifier = ?", (identifier,)
                 )
+
                 return None
             self.connection.execute(
                 """
@@ -77,4 +80,5 @@ class VerdictStore:
                 """,
                 (identifier, verdict.value, reason.strip(), self.now().isoformat()),
             )
+
         return self.verdict(identifier)

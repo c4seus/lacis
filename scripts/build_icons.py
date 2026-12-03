@@ -46,6 +46,7 @@ def png_bytes(image: QImage) -> bytes:
     buffer.open(QIODevice.OpenModeFlag.WriteOnly)
     QImageWriter(buffer, QByteArray(b"PNG")).write(image)
     buffer.close()
+
     return bytes(data.data())
 
 
@@ -67,6 +68,7 @@ def icon_file(icons: list[RenderedIcon]) -> bytes:
         )
         offset += len(image)
     header = ICON_DIRECTORY_HEADER.pack(0, ICON_TYPE, len(icons))
+
     return header + b"".join(entries) + b"".join(images)
 
 
@@ -84,6 +86,7 @@ def icon_images(data: bytes) -> list[RenderedIcon]:
         encoded.setData(QByteArray(data[offset : offset + length]))
         image = QImageReader(encoded, QByteArray(b"PNG")).read()
         icons.append(RenderedIcon(width or LARGEST_ENCODED_SIZE, image))
+
     return icons
 
 
@@ -103,6 +106,7 @@ def build(root: Path) -> list[Path]:
     windows_icon.write_bytes(
         icon_file([RenderedIcon(size, rendered_application_icon(size)) for size in WINDOWS_SIZES])
     )
+
     return [*written, scalable, windows_icon]
 
 
@@ -113,6 +117,7 @@ def pixel_bytes(image: QImage) -> bytes:
 def same_pixels(first: QImage, second: QImage) -> bool:
     if first.size() != second.size():
         return False
+
     return all(
         abs(first_byte - second_byte) <= TOLERATED_CHANNEL_DIFFERENCE
         for first_byte, second_byte in zip(pixel_bytes(first), pixel_bytes(second), strict=True)
@@ -124,6 +129,7 @@ def same_windows_icon(root: Path, data: bytes) -> bool:
 
     if [icon.size for icon in icons] != list(WINDOWS_SIZES):
         return False
+
     return all(same_pixels(icon.image, rendered_application_icon(icon.size)) for icon in icons)
 
 
@@ -142,6 +148,7 @@ def outdated(root: Path) -> list[Path]:
 
     if not windows_icon.is_file() or not same_windows_icon(root, windows_icon.read_bytes()):
         stale.append(WINDOWS_ICON)
+
     return stale
 
 
@@ -153,10 +160,12 @@ def main(root: Path, arguments: list[str]) -> int:
             print(
                 f"{path.as_posix()} does not match its master: run python scripts/build_icons.py"
             )
+
         return 1 if stale else 0
 
     for path in build(root):
         print(path.relative_to(root).as_posix())
+
     return 0
 
 

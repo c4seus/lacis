@@ -67,6 +67,7 @@ def shortened(text: str) -> str:
 
     if len(single_line) <= SUMMARY_LENGTH:
         return single_line
+
     return single_line[: SUMMARY_LENGTH - 1].rstrip() + "…"
 
 
@@ -80,6 +81,7 @@ def family_of(code: str, label: str) -> NoticeFamily:
     for word, candidate in FAMILY_OF_LABEL_WORD:
         if word in words:
             return candidate
+
     return NoticeFamily.MISCELLANEOUS
 
 
@@ -89,6 +91,7 @@ def judgment_summary(judgment: object) -> str:
 
     if complement and normalise_text(complement) != normalise_text(nature):
         return f"{nature}. {complement}" if nature else complement
+
     return nature
 
 
@@ -98,6 +101,7 @@ def accounts_summary(deposit: object) -> str:
 
     if kind and closing:
         return f"{kind} (clôture au {closing})"
+
     return kind or (f"Clôture au {closing}" if closing else "")
 
 
@@ -111,6 +115,7 @@ def summary_of(family: NoticeFamily, record: dict[str, Any]) -> str:
     if family is NoticeFamily.REMOVAL:
         removal = decoded(record.get("radiationaurcs"))
         keys = ("radiationPM", "radiationPP", "commentaire", "descriptif")
+
         return first_value(removal, keys) or next(strings_in(removal), "")
 
     if family is NoticeFamily.AMENDMENT:
@@ -118,7 +123,9 @@ def summary_of(family: NoticeFamily, record: dict[str, Any]) -> str:
 
     if family in DEED_FAMILIES:
         keys = ("descriptif", "categorieVente", "categorieImmatriculation", "categorieCreation")
+
         return first_value(decoded(record.get("acte")), keys)
+
     return first_value(decoded(record.get("divers")), ("texte", "descriptif"))
 
 
@@ -130,6 +137,7 @@ def sirens_in(value: object) -> list[str]:
 
         if digits.isdigit() and len(digits) == SIREN_LENGTH:
             sirens.append(digits)
+
     return sirens
 
 
@@ -147,6 +155,7 @@ def roles_in(record: dict[str, Any]) -> dict[str, NoticeRole]:
 
         if digits.isdigit() and len(digits) == SIREN_LENGTH:
             roles.setdefault(digits, other_role)
+
     return roles
 
 
@@ -182,6 +191,7 @@ class BodaccNotice:
 
 def text_of(record: dict[str, Any], key: str) -> str:
     value = record.get(key)
+
     return str(value).strip() if value is not None else ""
 
 
@@ -196,6 +206,7 @@ def notice_from(record: dict[str, Any], response: ResponseSummary) -> BodaccNoti
     judgment = decoded(record.get("jugement")) if family in JUDGMENT_FAMILIES else None
     judgment_date = first_value(judgment, ("date",))
     summary = summary_of(family, record) or text_of(record, "typeavis_lib") or family_label
+
     return BodaccNotice(
         identifier=identifier,
         family=family,
@@ -259,6 +270,7 @@ def notice_page_from(stored_response: StoredResponse) -> NoticePage:
 
         if not all(isinstance(record, dict) for record in records):
             raise TypeError("A notice is not an object")
+
         return NoticePage(tuple(records), int(payload["total_count"]), stored_response.summary)
     except (KeyError, TypeError, ValueError) as unreadable:
         raise CollectionError(unreadable_response_message(), SOURCE, None) from unreadable
@@ -287,6 +299,7 @@ class Bodacc:
 
             if not page.records or offset >= page.total_count:
                 break
+
         return CompanyNotices(digits, tuple(pages))
 
     def notice_page(self, siren: str, offset: int, refresh: bool) -> NoticePage:
@@ -301,4 +314,5 @@ class Bodacc:
             },
             refresh=refresh,
         )
+
         return notice_page_from(stored_response)

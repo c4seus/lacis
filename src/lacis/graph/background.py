@@ -186,6 +186,7 @@ def recompute_signals(connection: sqlite3.Connection) -> None:
         logging.getLogger(COLLECTORS_LOGGER_NAME).warning(
             "Signals left to recompute later: %s", problem
         )
+
         return
     InvestigationSignals(connection, engine).recompute()
 
@@ -194,6 +195,7 @@ def with_signals_recomputed(task: CollectionTask) -> CollectionTask:
     def run(session: CollectionSession) -> object:
         result = task(session)
         recompute_signals(session.connection)
+
         return result
 
     return run
@@ -240,6 +242,7 @@ def layout_job(settings: CollectionSettings, *, again: bool = False) -> Backgrou
     pause = pause_unless_cancelled(job.cancellation)
     lay_out = lay_out_again if again else lay_out_investigation
     job.task = lambda session: lay_out(session.connection, pause)
+
     return job
 
 

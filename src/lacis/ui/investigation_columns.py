@@ -63,6 +63,7 @@ def queue_summary(overview: InvestigationOverview) -> str:
     )
     homonyms = counted(overview.pending_homonyms, "homonyme", "homonymes")
     leads = counted(overview.leads, "piste", "pistes")
+
     return f"{signals}, {homonyms}, {leads}"
 
 
@@ -70,6 +71,7 @@ def placeholder(text: str, parent: QWidget) -> QLabel:
     label = QLabel(text, parent)
     label.setProperty("tone", "faint")
     label.setWordWrap(True)
+
     return label
 
 
@@ -209,6 +211,7 @@ class GraphArea(QFrame):
 
         if node is not None and not self.filter_chip.graph_filter.shows(node):
             self.filter_chip.show_everything()
+
         return self.graph_view.select(identifier)
 
     def overlays(self) -> list[QWidget]:

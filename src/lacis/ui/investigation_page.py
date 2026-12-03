@@ -286,6 +286,7 @@ class InvestigationPage(QWidget):
             return None
         graph_filter = GraphFilter(tag=self.tag, verdict=self.verdict)
         identifiers = frozenset(graph_filter.shown_identifiers(self.drawing))
+
         return QueueFilter(FILTER_SEPARATOR.join(parts), identifiers)
 
     def filter_entities(self, tag: str | None, verdict: Verdict | None) -> None:

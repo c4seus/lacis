@@ -36,4 +36,5 @@ class HelpMenu(QMenu):
             action.setShortcut(shortcut)
         action.triggered.connect(lambda: QDesktopServices.openUrl(QUrl(url)))
         self.addAction(action)
+
         return action

@@ -29,6 +29,7 @@ def test_functions(tree: ast.Module) -> Iterator[ast.FunctionDef | ast.AsyncFunc
 
 def first_line(statement: ast.stmt) -> int:
     decorators: list[ast.expr] = getattr(statement, "decorator_list", [])
+
     return min([statement.lineno, *(decorator.lineno for decorator in decorators)])
 
 
@@ -109,7 +110,9 @@ def main(root: Path) -> int:
             f"{len(findings)} problem(s) in the steps of the tests. Every test is written as "
             "# GIVEN, # WHEN, # THEN (see CONTRIBUTING.md)."
         )
+
         return 1
+
     return 0
 
 

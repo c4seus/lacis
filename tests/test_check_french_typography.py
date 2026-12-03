@@ -11,6 +11,7 @@ def module(tmp_path: Path, name: str, source: str) -> Path:
     path = tmp_path / "src" / name
     path.parent.mkdir(exist_ok=True)
     path.write_text(source, encoding="utf-8")
+
     return path
 
 

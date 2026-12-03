@@ -24,6 +24,7 @@ def editor(qtbot: QtBot) -> NoteEditor:
     editor = NoteEditor(ACME, "ACME PLOMBERIE", NOTE)
     qtbot.addWidget(editor)
     editor.show()
+
     return editor
 
 

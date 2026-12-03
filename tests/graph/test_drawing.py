@@ -41,6 +41,7 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
 def drawn_node(drawing: GraphDrawing, identifier: str) -> GraphNode:
     node = drawing.node(identifier)
     assert node is not None
+
     return node
 
 

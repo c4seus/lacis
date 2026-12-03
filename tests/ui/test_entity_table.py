@@ -52,6 +52,7 @@ def tab(qtbot: QtBot, icon_factory: IconFactory) -> EntitiesTab:
     tab.resize(420, 500)
     tab.show_rows(ROWS)
     tab.show()
+
     return tab
 
 

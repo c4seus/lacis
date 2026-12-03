@@ -39,6 +39,7 @@ def maltego_rows(snapshot: GraphSnapshot) -> list[list[str]]:
             position = 2 * columns.index((node.kind, end))
             cells[position] = node.name
             cells[position + 1] = response_urls(node.sources)
+
         return [*cells, link, link_sources]
 
     types = [cell for kind, _end in columns for cell in (MALTEGO_TYPES[kind], UNTYPED)]
@@ -54,6 +55,7 @@ def maltego_rows(snapshot: GraphSnapshot) -> list[list[str]]:
     ]
     linked = snapshot.linked()
     rows += [row((node, 0)) for node in snapshot.nodes if node.identifier not in linked]
+
     return rows
 
 

@@ -79,6 +79,7 @@ def normalise_text(text: str) -> str:
     without_accents = "".join(
         character for character in decomposed if not unicodedata.combining(character)
     )
+
     return " ".join(NON_ALPHANUMERIC_PATTERN.sub(" ", without_accents).upper().split())
 
 
@@ -92,6 +93,7 @@ def without_phrase(words: list[str], phrase: tuple[str, ...]) -> list[str]:
     for start in range(len(words) - length + 1):
         if tuple(words[start : start + length]) == phrase:
             return words[:start] + words[start + length :]
+
     return words
 
 
@@ -101,6 +103,7 @@ def company_name_key(name: str) -> str:
     for phrase in LEGAL_FORM_PHRASES:
         words = without_phrase(words, phrase)
     meaningful_words = [word for word in words if word not in LEGAL_FORM_WORDS]
+
     return " ".join(meaningful_words or words)
 
 
@@ -127,6 +130,7 @@ def address_words(words: list[str]) -> list[str]:
             key_words.append(REPETITION_WORDS[word])
             continue
         key_words.extend(STREET_WORDS.get(word, word).split())
+
     return key_words
 
 
@@ -135,4 +139,5 @@ def address_key(address: str) -> str:
 
     if len(words) > 1 and words[-1] == COUNTRY_WORD:
         words = words[:-1]
+
     return " ".join(words)

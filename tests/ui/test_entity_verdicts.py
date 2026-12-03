@@ -18,18 +18,21 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         builder.company("ACME PLOMBERIE", date(2021, 3, 1), identifier=ACME)
+
     return library
 
 
 @pytest.fixture
 def window(window: MainWindow) -> MainWindow:
     window.investigation_page.show_entity(ACME, "")
+
     return window
 
 
 def verdict_editor(window: MainWindow) -> VerdictEditor:
     editor = window.investigation_page.details_panel.entity_sheet.verdict_editor
     assert editor is not None
+
     return editor
 
 

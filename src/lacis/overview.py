@@ -56,6 +56,7 @@ def overview_of(
         for recorded in decision_store.decisions()
         if recorded.decision is HomonymDecision.SAME_PERSON
     ]
+
     return InvestigationOverview(
         entities=len(graph_store.entities()),
         links=len(links),
@@ -79,6 +80,7 @@ def current_report(
         engine = engine_factory()
     except SignalConfigurationError:
         return None
+
     return InvestigationSignals(connection, engine).current()
 
 

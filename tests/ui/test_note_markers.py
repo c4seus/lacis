@@ -27,6 +27,7 @@ def noted(builder: InvestigationBuilder) -> tuple[str, str]:
     acme = builder.company("ACME PLOMBERIE")
     dupont = builder.company("DUPONT SERVICES", identifier="company:222222222")
     NoteStore(builder.connection).save(acme, "Gérant de paille ?")
+
     return acme, dupont
 
 
@@ -66,6 +67,7 @@ def test_a_noted_entity_carries_its_marker_in_the_graph(
 def blank_image() -> QImage:
     image = QImage(400, 400, QImage.Format.Format_ARGB32)
     image.fill(Qt.GlobalColor.transparent)
+
     return image
 
 

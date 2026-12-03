@@ -49,6 +49,7 @@ class InvestigationContext:
 
             if other is not None and (entity_kind is None or other.kind is entity_kind):
                 found[other.identifier] = other
+
         return list(found.values())
 
     def identities(self, *, include_probable: bool) -> PersonIdentities:
@@ -58,6 +59,7 @@ class InvestigationContext:
                 HomonymDecisionStore(self.connection),
                 include_probable=include_probable,
             )
+
         return self.computed_identities[include_probable]
 
     def notices_of(self, company: str) -> dict[NoticeFamily, list[CompanyNotice]]:

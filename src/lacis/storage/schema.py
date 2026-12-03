@@ -355,6 +355,7 @@ MIGRATIONS: tuple[Migration, ...] = (
 
 def schema_version(connection: sqlite3.Connection) -> int:
     version: int = connection.execute("PRAGMA user_version").fetchone()[0]
+
     return version
 
 

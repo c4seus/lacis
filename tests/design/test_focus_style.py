@@ -30,6 +30,7 @@ from lacis.design.tokens import DARK_THEME, LIGHT_THEME, Theme
 def combo_box() -> QComboBox:
     box = QComboBox()
     box.addItems(["Profondeur 1", "Profondeur 2"])
+
     return box
 
 
@@ -38,6 +39,7 @@ def tab_bar() -> QTabBar:
 
     for title in ("Fiche", "Entités", "Journal"):
         bar.addTab(title)
+
     return bar
 
 
@@ -45,6 +47,7 @@ def tool_button() -> QToolButton:
     button = QToolButton()
     button.setText("Étendre")
     button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
     return button
 
 

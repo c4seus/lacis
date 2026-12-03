@@ -41,6 +41,7 @@ def theme_for_colour_scheme(
 
     if high_contrast:
         return HIGH_CONTRAST_DARK_THEME if dark else HIGH_CONTRAST_LIGHT_THEME
+
     return DARK_THEME if dark else LIGHT_THEME
 
 
@@ -60,6 +61,7 @@ def read_text_size(settings: QSettings) -> int:
         size = int(str(stored_size))
     except ValueError:
         return DEFAULT_TEXT_SIZE
+
     return size if size in TEXT_SIZES else DEFAULT_TEXT_SIZE
 
 
@@ -134,6 +136,7 @@ class ThemeController(QObject):
     def high_contrast(self) -> bool:
         if self.preference == ThemePreference.HIGH_CONTRAST:
             return True
+
         return self.preference == ThemePreference.SYSTEM and self.system_contrast.high_contrast
 
     def apply_preference(self) -> None:
@@ -142,6 +145,7 @@ class ThemeController(QObject):
         if forced_colour_scheme is None:
             self.style_hints.setColorScheme(Qt.ColorScheme.Unknown)
             self.follow_system_colour_scheme(self.style_hints.colorScheme())
+
             return
         self.style_hints.setColorScheme(forced_colour_scheme)
         self.apply_theme(theme_for_colour_scheme(forced_colour_scheme))

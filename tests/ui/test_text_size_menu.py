@@ -7,6 +7,7 @@ from lacis.ui.text_size_menu import SIZE_LABELS, TextSizeMenu
 def create_menu(qtbot: QtBot, theme_controller: ThemeController) -> TextSizeMenu:
     menu = TextSizeMenu(theme_controller)
     qtbot.addWidget(menu)
+
     return menu
 
 

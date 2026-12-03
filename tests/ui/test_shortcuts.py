@@ -23,6 +23,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
         builder = InvestigationBuilder(opened.connection)
         jean = builder.person("Jean", "DUPONT")
         builder.mandate(jean, builder.company("SOCIETE ANNONCEE", date(2024, 5, 2)))
+
     return library
 
 
@@ -43,6 +44,7 @@ def select_company(window: MainWindow) -> str:
         node.identifier for node in page.graph_view.drawing.nodes if node.label.startswith("SOC")
     )
     page.show_entity(company, "")
+
     return company
 
 

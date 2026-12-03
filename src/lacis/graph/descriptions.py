@@ -14,7 +14,9 @@ EMPTY_GRAPH_TEXT = "Graphe vide"
 def spoken_label(node: GraphNode) -> str:
     if node.kind is EntityKind.PERSON and "\n" in node.label:
         name, _, birth_month = node.label.partition("\n")
+
         return f"{name} ({birth_month})"
+
     return node.label.replace("\n", " ")
 
 
@@ -40,6 +42,7 @@ def entity_summary(drawing: GraphDrawing, node: GraphNode) -> str:
 
     if node.noted:
         parts.append(NOTED_WORDS)
+
     return ", ".join(parts)
 
 
@@ -53,7 +56,9 @@ def link_description(drawing: GraphDrawing, edge: GraphEdge, identifier: str) ->
     if edge.kind is EdgeKind.DIRECTS:
         if edge.source == identifier:
             return f"{edge.label} de {other_label}"
+
         return f"{edge.label}\u00a0: {other_label}"
+
     return f"{other.kind_label} {other_label}"
 
 
@@ -64,6 +69,7 @@ def entity_description(drawing: GraphDrawing, identifier: str) -> str:
         return ""
     links = [link_description(drawing, edge, identifier) for edge in edges_of(drawing, identifier)]
     summary = entity_summary(drawing, node)
+
     return f"{summary}. Liens\u00a0: {LINK_SEPARATOR.join(links)}." if links else f"{summary}."
 
 
@@ -74,6 +80,7 @@ def graph_summary(drawing: GraphDrawing) -> str:
     links = counted(len(drawing.edges), "lien", "liens")
     flagged = sum(1 for node in drawing.nodes if node.severity is not None)
     signals = counted(flagged, "entité signalée", "entités signalées")
+
     return f"{entities}, {links}, {signals}"
 
 
@@ -82,4 +89,5 @@ def graph_description(drawing: GraphDrawing, graph_filter: GraphFilter) -> str:
 
     if graph_filter.is_active:
         return f"{summary}, {graph_filter.summary(drawing)}"
+
     return summary

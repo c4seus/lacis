@@ -49,6 +49,7 @@ type DescribeCancelled = Callable[[ExpansionReport | None], str]
 def failure_message(failure: Exception) -> str:
     if isinstance(failure, sqlite3.DatabaseError):
         return UNREADABLE_DATABASE_MESSAGE
+
     return str(failure)
 
 
@@ -123,6 +124,7 @@ class ReviewActions(QObject):
             command.redo()
         except DECISION_FAILURES as failure:
             self.report_failure(failure)
+
             return
         self.history.record(ReportedCommand(command, DECISION_FAILURES, self.report_failure))
         self.notify(decision_message(*labels, decision), NotificationKind.SUCCESS)
@@ -137,6 +139,7 @@ class ReviewActions(QObject):
             command.redo()
         except DECISION_FAILURES as failure:
             self.report_failure(failure)
+
             return
         self.history.record(ReportedCommand(command, DECISION_FAILURES, self.report_failure))
         self.notify(withdrawal_message(*labels), NotificationKind.SUCCESS)
@@ -213,6 +216,7 @@ class ReviewActions(QObject):
         job.wait()
         self.running.pop(identifier, None)
         self.publish_running()
+
         return True
 
     def finish_collection(self, identifier: str, report: object, describe: Describe) -> None:

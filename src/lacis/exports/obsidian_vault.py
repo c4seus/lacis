@@ -34,6 +34,7 @@ NOTE_EXTENSION = ".md"
 
 def note_name(label: str) -> str:
     cleaned = " ".join(FORBIDDEN_IN_NAMES.sub(" ", label).split()).strip(" .")
+
     return cleaned[:MAXIMUM_NAME_LENGTH].rstrip(" .") or UNNAMED
 
 
@@ -42,6 +43,7 @@ def tag_of(label: str) -> str:
 
     if not cleaned or cleaned.isdigit():
         return f"tag-{cleaned}".rstrip("-")
+
     return cleaned
 
 
@@ -51,6 +53,7 @@ def yaml_scalar(value: Plain) -> str:
 
     if isinstance(value, int | float):
         return str(value)
+
     return json.dumps(value, ensure_ascii=False)
 
 
@@ -67,6 +70,7 @@ def front_matter(properties: list[tuple[str, Plain]]) -> list[str]:
             lines += [f"  - {yaml_scalar(item)}" for item in value]
         else:
             lines.append(f"{name}: {yaml_scalar(value)}")
+
     return [*lines, "---"]
 
 
@@ -99,6 +103,7 @@ def unique_names(
             unique, number = f"{candidate} {number}", number + 1
         taken.add(unique.casefold())
         names[subject.identifier] = unique
+
     return names
 
 
@@ -143,11 +148,13 @@ class ObsidianVault:
         self.names = unique_names(subjects, index)
         details = [found for _entity, found in pairs]
         notes = [self.entity_note(entity, found) for entity, found in pairs]
+
         return [self.index_note(index, investigation, exported_at, details), *notes]
 
     def link_to(self, identifier: str, label: str) -> str:
         name = self.names[identifier]
         alias = " ".join(FORBIDDEN_IN_ALIASES.sub(" ", label).split())
+
         return f"[[{name}]]" if name == alias else f"[[{name}|{alias}]]"
 
     def folder_of(self, kind: EntityKind) -> str:
@@ -196,6 +203,7 @@ class ObsidianVault:
         lines += self.notices_section(details)
         lines += self.sources_section(details)
         path = Path(self.folder_of(entity.kind)) / f"{name}{NOTE_EXTENSION}"
+
         return VaultNote(path, "\n".join(lines).rstrip() + "\n")
 
     def links_section(self, links: tuple[LinkLine, ...]) -> list[str]:
@@ -219,6 +227,7 @@ class ObsidianVault:
             if line.decided_on:
                 text += f", {line.decided_on.lower()}"
             lines.append(f"- {text}")
+
         return [*lines, ""]
 
     def signals_section(self, signals: tuple[SignalCard, ...]) -> list[str]:
@@ -243,6 +252,7 @@ class ObsidianVault:
             if others:
                 parts.append(f"Entités en cause\u00a0: {', '.join(others)}.")
             lines.append(f"- {' '.join(parts)}")
+
         return [*lines, ""]
 
     def notices_section(self, details: EntityDetails) -> list[str]:
@@ -256,6 +266,7 @@ class ObsidianVault:
             if notice.summary:
                 heading += f"\u00a0: {escaped(notice.summary)}"
             lines.append(f"- {heading} ([annonce]({notice.url}))")
+
         return [*lines, ""]
 
     def sources_section(self, details: EntityDetails) -> list[str]:
@@ -268,6 +279,7 @@ class ObsidianVault:
                 f"- {source.source_name}, collecté le {source.written_date} "
                 f"([réponse]({source.url})), empreinte `{source.fingerprint}`"
             )
+
         return [*lines, ""]
 
     def index_note(
@@ -300,6 +312,7 @@ class ObsidianVault:
             *self.index_signals(),
             *self.index_entities(details),
         ]
+
         return VaultNote(Path(f"{name}{NOTE_EXTENSION}"), "\n".join(lines).rstrip() + "\n")
 
     def index_signals(self) -> list[str]:
@@ -321,6 +334,7 @@ class ObsidianVault:
                 f"- **{escaped(signal.title)}** : {subject}, gravité "
                 f"{signal.severity.label.lower()}"
             )
+
         return [*lines, ""]
 
     def index_entities(self, details: list[EntityDetails]) -> list[str]:
@@ -337,6 +351,7 @@ class ObsidianVault:
             lines += [f"### {folder} ({len(found)})", ""]
             lines += [f"- {self.link_to(item.identifier, item.name)}" for item in found]
             lines.append("")
+
         return lines
 
     def graph_settings(self, index: VaultNote) -> str:
@@ -358,6 +373,7 @@ class ObsidianVault:
             "showOrphans": True,
             "colorGroups": groups,
         }
+
         return json.dumps(settings, ensure_ascii=False, indent=2) + "\n"
 
     def write(

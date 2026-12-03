@@ -27,6 +27,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
         tags = TagStore(opened.connection)
         tags.add(ACME, "Client")
         tags.add(DUPONT, "réseau Dupont")
+
     return library
 
 
@@ -35,6 +36,7 @@ def shown_everywhere(window: MainWindow) -> tuple[list[str], list[str], list[str
     graph = sorted(page.graph_area.filter_chip.graph_filter.shown_identifiers(page.drawing))
     queue = [row.entity.identifier for row in page.queue_column.review_list.rows]
     table = sorted(page.details_panel.entities_tab.shown_identifiers())
+
     return graph, queue, table
 
 

@@ -74,14 +74,17 @@ class SearchField(QLineEdit):
 
         if key in NAVIGATION_KEYS:
             self.moved.emit(NAVIGATION_KEYS[key])
+
             return
 
         if key in CHOICE_KEYS:
             self.chosen.emit()
+
             return
 
         if key == Qt.Key.Key_Escape:
             self.closed.emit()
+
             return
         super().keyPressEvent(event)
 
@@ -183,11 +186,13 @@ class Breadcrumb(QWidget):
         link.setCursor(Qt.CursorShape.PointingHandCursor)
         link.clicked.connect(lambda: self.step_activated.emit(position))
         self.links.append(link)
+
         return link
 
     def create_label(self, text: str, tone: str) -> QLabel:
         label = QLabel(text, self)
         label.setProperty("tone", tone)
+
         return label
 
 
@@ -206,6 +211,7 @@ def create_icon_button(
     button.setToolTip(tooltip)
     button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
     button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+
     return button
 
 

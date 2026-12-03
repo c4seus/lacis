@@ -43,6 +43,7 @@ PERSON_SIREN = "100000000"
 
 def fictional_siret(company: str) -> str:
     siren = company.removeprefix("company:")
+
     return next(
         siret
         for siret in (f"{siren}{number:05d}" for number in count(15))
@@ -97,6 +98,7 @@ class InvestigationBuilder:
         if activity is not None:
             attributes["activity"] = activity
         self.graph_store.save_entity(CollectedEntity(identifier, label, attributes), self.response)
+
         return identifier
 
     def establishment(
@@ -116,6 +118,7 @@ class InvestigationBuilder:
         self.graph_store.save_entity(CollectedEntity(identifier, label, attributes), self.response)
         self.graph_store.save_link(establishment_of_link(identifier, company), self.response)
         self.graph_store.save_link(located_at_link(identifier, address), self.response)
+
         return identifier
 
     def foreign_company(self, label: str, country: str = "Royaume-Uni") -> str:
@@ -123,6 +126,7 @@ class InvestigationBuilder:
         self.graph_store.save_entity(
             CollectedEntity(identifier, label, {"country": country}), self.response
         )
+
         return identifier
 
     def address(self, text: str, *, expanded: bool = False, postcode: str | None = None) -> str:
@@ -132,6 +136,7 @@ class InvestigationBuilder:
         if expanded:
             attributes[EXPANDED_AT_ATTRIBUTE] = COLLECTED_AT.isoformat()
         self.graph_store.save_entity(CollectedEntity(identifier, text, attributes), self.response)
+
         return identifier
 
     def person(self, first_names: str, last_name: str, *, expanded: bool = False) -> str:
@@ -147,6 +152,7 @@ class InvestigationBuilder:
         self.graph_store.save_entity(
             CollectedEntity(identifier, f"{first_names} {last_name}", attributes), self.response
         )
+
         return identifier
 
     def mandate(self, director: str, company: str, role: str = "Gérant") -> None:
@@ -181,6 +187,7 @@ class InvestigationBuilder:
             ),
             self.bodacc_response,
         )
+
         return identifier
 
     def context(self, today: date = TODAY) -> InvestigationContext:

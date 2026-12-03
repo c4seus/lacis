@@ -56,6 +56,7 @@ def detail_label(text: str, parent: QWidget) -> QLabel:
     label.setWordWrap(True)
     label.setTextInteractionFlags(Qt.TextInteractionFlag.NoTextInteraction)
     label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+
     return label
 
 
@@ -64,6 +65,7 @@ def group_title(text: str, parent: QWidget) -> QLabel:
     label.setProperty("tone", "queue-group")
     label.setAccessibleName(text)
     label.setWordWrap(True)
+
     return label
 
 
@@ -129,6 +131,7 @@ class QueueRow(QFrame):
             + self.title_label.minimumSizeHint().width()
             + self.corner.sizeHint().width()
         )
+
         return self.width() >= needed
 
     def place_corner(self, *, beside_title: bool) -> None:
@@ -175,6 +178,7 @@ class QueueRow(QFrame):
         if event.button() is Qt.MouseButton.LeftButton:
             self.activated.emit(self.entity.identifier)
             event.accept()
+
             return
         super().mousePressEvent(event)
 
@@ -183,6 +187,7 @@ class QueueRow(QFrame):
         if event.key() in ACTIVATING_KEYS:
             self.activated.emit(self.entity.identifier)
             event.accept()
+
             return
         super().keyPressEvent(event)
 
@@ -191,6 +196,7 @@ def action_button(text: str, accessible_name: str, parent: QWidget) -> QPushButt
     button = QPushButton(text, parent)
     button.setProperty("compact", True)
     button.setAccessibleName(accessible_name)
+
     return button
 
 
@@ -300,6 +306,7 @@ class ReviewQueueList(QScrollArea):
 
         if section:
             return section[min(focus.section_index, len(section) - 1)]
+
         return self.rows[min(focus.row_index, len(self.rows) - 1)]
 
     def queue_focus(self) -> QueueFocus | None:
@@ -316,6 +323,7 @@ class ReviewQueueList(QScrollArea):
                     self.section_rows(row.section).index(row),
                     targets.index(focused),
                 )
+
         return None
 
     def section_rows(self, section: str) -> list[QueueRow]:
@@ -327,6 +335,7 @@ class ReviewQueueList(QScrollArea):
 
         if not self.rows:
             self.setFocus(Qt.FocusReason.OtherFocusReason)
+
             return
         row = self.neighbour(focus)
         targets = focus_targets(row)
@@ -353,16 +362,19 @@ class ReviewQueueList(QScrollArea):
         row.activated.connect(self.entity_chosen)
         self.rows.append(row)
         self.content_layout.addWidget(row)
+
         return row
 
     def add_signals(self, queue: ReviewQueue) -> None:
         if queue.signal_problem:
             self.add_group_title(UNAVAILABLE_SIGNALS_PREFIX.removesuffix("\u00a0: "))
             self.add_empty_text(queue.signal_problem)
+
             return
 
         if not queue.signal_groups:
             self.add_group_title(NO_SIGNAL_TEXT)
+
             return
 
         for group in queue.signal_groups:

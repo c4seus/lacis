@@ -119,6 +119,7 @@ def shape_path(shape: NodeShape, size: float) -> QPainterPath:
         path.closeSubpath()
     else:
         path.addEllipse(area)
+
     return path
 
 
@@ -131,6 +132,7 @@ def label_font(kind: EntityKind) -> QFont:
     else:
         font.setPixelSize(LABEL_PIXEL_SIZE)
         font.setWeight(QFont.Weight.DemiBold)
+
     return font
 
 
@@ -139,6 +141,7 @@ def node_fill(colours: Colours, node: GraphNode) -> QColor:
 
     if node.closed:
         colour.setAlphaF(CLOSED_FILL_OPACITY)
+
     return colour
 
 
@@ -150,6 +153,7 @@ def node_border(colours: Colours, node: GraphNode) -> QPen:
     else:
         return QPen(QColor(colours.surface), BORDER_WIDTH)
     pen.setDashPattern(list(DASH_PATTERN))
+
     return pen
 
 
@@ -172,6 +176,7 @@ def edge_colour(colours: Colours, kind: EdgeKind) -> QColor:
 
     if kind is EdgeKind.IDENTITY:
         return QColor(colours.identity)
+
     return QColor(colours.graph_edge)
 
 
@@ -181,6 +186,7 @@ def edge_pen(colours: Colours, kind: EdgeKind) -> QPen:
 
     if kind is EdgeKind.IDENTITY:
         pen.setDashPattern(list(IDENTITY_DASH_PATTERN))
+
     return pen
 
 
@@ -188,6 +194,7 @@ def edge_label_font(kind: EdgeKind) -> QFont:
     font = QFont(list(FONT_FAMILIES))
     font.setPixelSize(EDGE_LABEL_PIXEL_SIZE)
     font.setWeight(QFont.Weight.DemiBold if kind is EdgeKind.IDENTITY else QFont.Weight.Normal)
+
     return font
 
 
@@ -206,6 +213,7 @@ def boundary_point(path: QPainterPath, centre: QPointF, towards: QPointF) -> QPo
             inside = middle
         else:
             outside = middle
+
     return centre + (towards - centre) * outside
 
 
@@ -217,6 +225,7 @@ def upright_angle(start: QPointF, end: QPointF) -> float:
 
     if angle <= -RIGHT_ANGLE:
         return angle + HALF_TURN
+
     return angle
 
 
@@ -229,6 +238,7 @@ def arrow_head(tip: QPointF, start: QPointF) -> QPolygonF:
     along = QPointF(direction.dx(), direction.dy()) * ARROW_LENGTH
     across = QPointF(-direction.dy(), direction.dx()) * ARROW_HALF_WIDTH
     base = tip + along
+
     return QPolygonF([tip, base + across, base - across])
 
 
@@ -238,17 +248,20 @@ def severity_colour(colours: Colours, severity: Severity) -> QColor:
         Severity.MEDIUM: colours.medium_severity,
         Severity.LOW: colours.low_severity,
     }
+
     return QColor(tokens[severity])
 
 
 def ring_path(node: GraphNode, order: int = 0) -> QPainterPath:
     reach = BORDER_WIDTH / 2 + RING_OFFSET + RING_WIDTH / 2 + order * (RING_WIDTH + RING_GAP)
+
     return shape_path(node.shape, node.size + reach * 2)
 
 
 def ring_paths(node: GraphNode) -> list[QPainterPath]:
     if node.severity is None:
         return []
+
     return [ring_path(node, order) for order in range(RING_COUNTS[node.severity])]
 
 
@@ -258,6 +271,7 @@ def ring_pen(colours: Colours, severity: Severity) -> QPen:
     if severity is Severity.LOW:
         pen.setCapStyle(Qt.PenCapStyle.FlatCap)
         pen.setDashPattern(list(LOW_RING_DASH_PATTERN))
+
     return pen
 
 
@@ -287,6 +301,7 @@ def note_page_path(area: QRectF) -> QPainterPath:
         y = area.top() + area.height() * line
         path.moveTo(area.left() + 2, y)
         path.lineTo(area.right() - 2, y)
+
     return path
 
 
@@ -298,6 +313,7 @@ def draw_note_page(painter: QPainter, path: QPainterPath, colours: Colours) -> N
 
 def verdict_badge_area(node: GraphNode) -> QRectF:
     radius = VERDICT_BADGE_RADIUS
+
     return QRectF(-node.size / 2 - radius, -node.size / 2 - radius, radius * 2, radius * 2)
 
 
@@ -305,6 +321,7 @@ def verdict_font() -> QFont:
     font = QFont(list(FONT_FAMILIES))
     font.setPointSizeF(VERDICT_FONT_SIZE)
     font.setWeight(QFont.Weight.Bold)
+
     return font
 
 
@@ -320,12 +337,14 @@ def draw_verdict_badge(
 
 def selection_area(node: GraphNode) -> QRectF:
     half_size = node.size / 2 + SELECTION_PADDING
+
     return QRectF(-half_size, -half_size, half_size * 2, half_size * 2)
 
 
 def selection_colour(colours: Colours) -> QColor:
     colour = QColor(colours.accent)
     colour.setAlphaF(SELECTION_OPACITY)
+
     return colour
 
 
@@ -360,6 +379,7 @@ class GraphScene(QGraphicsScene):
 
     def selected_identifier(self) -> str | None:
         selected = [item for item in self.selectedItems() if isinstance(item, NodeItem)]
+
         return selected[0].node.identifier if selected else None
 
     def select(self, identifier: str | None) -> bool:
@@ -373,6 +393,7 @@ class GraphScene(QGraphicsScene):
 
         if not was_blocked:
             self.selectionChanged.emit()
+
         return item is not None
 
 
@@ -398,6 +419,7 @@ class NodeItem(QGraphicsItem):
     def colours(self) -> Colours:
         scene = self.scene()
         assert isinstance(scene, GraphScene)
+
         return scene.colours()
 
     @override
@@ -405,6 +427,7 @@ class NodeItem(QGraphicsItem):
         if change is QGraphicsItem.GraphicsItemChange.ItemPositionHasChanged:
             for edge_item in self.edge_items:
                 edge_item.follow_ends()
+
         return super().itemChange(change, value)
 
     @property
@@ -420,6 +443,7 @@ class NodeItem(QGraphicsItem):
         )
         marker_area = note_marker_area(self.node).adjusted(-1, -1, 1, 1)
         badge_area = verdict_badge_area(self.node).adjusted(-1, -1, 1, 1)
+
         return shape_area.united(label_area).united(marker_area).united(badge_area)
 
     @override
@@ -501,6 +525,7 @@ class EdgeItem(QGraphicsItem):
     def colours(self) -> Colours:
         scene = self.scene()
         assert isinstance(scene, GraphScene)
+
         return scene.colours()
 
     @override
@@ -514,6 +539,7 @@ class EdgeItem(QGraphicsItem):
 
         if self.edge.label:
             line_area = line_area.united(label_area)
+
         return line_area.adjusted(-EDGE_MARGIN, -EDGE_MARGIN, EDGE_MARGIN, EDGE_MARGIN)
 
     @override
@@ -615,6 +641,7 @@ class GraphView(QGraphicsView):
 
         if found:
             self.ensureVisible(self.graph_scene.node_items[identifier], 0, 0)
+
         return found
 
     def follow_selection(self) -> None:
@@ -644,6 +671,7 @@ class GraphView(QGraphicsView):
 
         if not self.drawing.nodes:
             self.setSceneRect(QRectF())
+
             return
         area = self.graph_scene.itemsBoundingRect().adjusted(
             -FIT_PADDING, -FIT_PADDING, FIT_PADDING, FIT_PADDING
@@ -700,6 +728,7 @@ class GraphView(QGraphicsView):
 
         if target is None:
             announcements.announce(self, NO_LINK_TOWARDS_TEXT, announcements.POLITE)
+
             return
         self.select(target)
 

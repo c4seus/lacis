@@ -19,6 +19,7 @@ THOUSANDS_SEPARATOR = "\u00a0"
 def query_problem(text: str) -> str:
     if len(text.strip()) < MINIMUM_QUERY_LENGTH:
         return SHORT_QUERY_MESSAGE
+
     return ""
 
 
@@ -39,6 +40,7 @@ def place_of(company: Company) -> str:
     address = company.head_office.address
     parts = [shown(address.postcode), shown(address.city)]
     place = " ".join(part for part in parts if part)
+
     return place or (address.country or "")
 
 
@@ -68,11 +70,13 @@ class RegisterSearchResult:
             place_of(company),
             f"créée le {french_date(company.creation_date)}" if company.creation_date else "",
         ]
+
         return DETAIL_SEPARATOR.join(part for part in parts if part)
 
     @property
     def spoken(self) -> str:
         parts = [self.title, self.status, IN_INVESTIGATION_TEXT if self.in_investigation else ""]
+
         return ", ".join(part for part in parts if part)
 
     def added(self) -> Self:
@@ -91,12 +95,14 @@ class RegisterSearchResults:
         if total == 0:
             return "Aucun résultat dans le registre national"
         noun = "résultat" if total == 1 else "résultats"
+
         return f"{grouped(total)} {noun} dans le registre national"
 
     @property
     def truncation_text(self) -> str:
         if self.page.total_results <= len(self.results):
             return ""
+
         return (
             f"Les {len(self.results)} premiers sont affichés\u00a0: "
             "précisez la recherche pour trouver les autres."
@@ -117,4 +123,5 @@ def search_register(
         )
         for company in page.companies
     )
+
     return RegisterSearchResults(page, results)

@@ -15,6 +15,7 @@ def editor(qtbot: QtBot) -> VerdictEditor:
     editor = VerdictEditor(ACME, "ACME PLOMBERIE", None)
     qtbot.addWidget(editor)
     editor.show()
+
     return editor
 
 
@@ -47,6 +48,7 @@ def test_choosing_a_verdict_saves_it(
 def open_editor(qtbot: QtBot, verdict: EntityVerdict | None) -> VerdictEditor:
     editor = VerdictEditor(ACME, "ACME PLOMBERIE", verdict)
     qtbot.addWidget(editor)
+
     return editor
 
 
@@ -55,6 +57,7 @@ def recorded_changes(editor: VerdictEditor) -> list[tuple[str, object, str]]:
     editor.changed.connect(
         lambda identifier, verdict, reason: changes.append((identifier, verdict, reason))
     )
+
     return changes
 
 

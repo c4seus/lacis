@@ -51,6 +51,7 @@ type FolderChooser = Callable[[QWidget, str, str], str]
 
 def save_file_name(parent: QWidget, title: str, path: str, filters: str) -> str:
     chosen, _filter = QFileDialog.getSaveFileName(parent, title, path, filters)
+
     return chosen
 
 
@@ -64,6 +65,7 @@ def without_extension(path: Path, extension: str) -> Path:
 
     if path.name.endswith(extension):
         return path.with_name(path.name[: -len(extension)])
+
     return path.with_suffix("")
 
 
@@ -171,6 +173,7 @@ class ExportDialog(QDialog):
 
     def chosen_format(self) -> ExportFormat:
         key = self.format_box.currentData()
+
         return next(candidate for candidate in EXPORT_FORMATS if candidate.key == key)
 
     def destination(self) -> Path:
@@ -184,6 +187,7 @@ class ExportDialog(QDialog):
     def choose_accessible_name(self) -> str:
         if self.chosen_format().folder:
             return CHOOSE_FOLDER_ACCESSIBLE_NAME
+
         return CHOOSE_FILE_ACCESSIBLE_NAME
 
     def follow_format(self) -> None:
@@ -232,6 +236,7 @@ class ExportDialog(QDialog):
 
         if destination.exists():
             return REPLACED_TEXT, False
+
         return "", False
 
     def vault_problem(self) -> tuple[str, bool]:
@@ -242,6 +247,7 @@ class ExportDialog(QDialog):
         if destination.is_dir():
             if any(destination.iterdir()):
                 return NOT_EMPTY_TEXT, True
+
             return "", False
 
         if destination.exists():
@@ -249,4 +255,5 @@ class ExportDialog(QDialog):
 
         if not destination.parent.is_dir():
             return MISSING_FOLDER_TEXT, True
+
         return NEW_FOLDER_TEXT, False

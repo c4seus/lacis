@@ -66,7 +66,9 @@ def main(root: Path) -> int:
             f"{len(findings)} comment(s) found. Lacis code carries no comments: "
             "rename or extract instead (see CONTRIBUTING.md)."
         )
+
         return 1
+
     return 0
 
 

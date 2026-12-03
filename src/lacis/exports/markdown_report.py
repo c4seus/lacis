@@ -84,11 +84,13 @@ def written_depth(depth: int) -> str:
 def within_sentence(fact: str) -> str:
     if fact[:2].isupper():
         return fact
+
     return fact[:1].lower() + fact[1:]
 
 
 def entity_heading(entity: ReportedEntity) -> str:
     facts = [within_sentence(fact) for fact in entity.facts]
+
     return ", ".join([f"**{escaped(entity.label)}**", entity.kind_label, *facts])
 
 
@@ -107,6 +109,7 @@ class MarkdownReport:
     def references(self, sources: tuple[ResponseSummary, ...]) -> str:
         numbers = [self.numbers[source.identifier] for source in sources]
         cited = [f"[R{number}](#{EVIDENCE_ANCHOR}{number})" for number in numbers]
+
         return ", ".join(cited) or NO_EVIDENCE
 
     def text(self) -> str:
@@ -121,6 +124,7 @@ class MarkdownReport:
             *self.reserves(),
             *(self.appendix() if shows(ReportSection.EVIDENCE) else []),
         ]
+
         return "\n".join(lines).rstrip() + "\n"
 
     def title(self) -> list[str]:
@@ -131,6 +135,7 @@ class MarkdownReport:
             f"{content.version}, à partir de l'enquête créée le "
             f"{written_moment(investigation.created_at)}."
         )
+
         return [
             f"# Rapport d'enquête\u00a0: {escaped(investigation.name)}",
             "",
@@ -150,6 +155,7 @@ class MarkdownReport:
                 f"Il couvre la vue filtrée du graphe\u00a0: {entities} sur {size.total_entities}, "
                 f"et {links} entre elles."
             )
+
         return f"Il couvre toute l'enquête\u00a0: {entities} et {links}."
 
     def summary(self) -> list[str]:
@@ -174,6 +180,7 @@ class MarkdownReport:
 
         if not items:
             return []
+
         return ["## Synthèse", "", *(f"- {item}" for item in items), ""]
 
     def method(self) -> list[str]:
@@ -186,6 +193,7 @@ class MarkdownReport:
             first, last = dates
             period = f"du {written_moment(first)} au {written_moment(last)}"
             lines += [f"Les données viennent de sources publiques, collectées {period}.", ""]
+
         return [*lines, *self.sources(), *self.expansions(), *self.computation()]
 
     def sources(self) -> list[str]:
@@ -213,6 +221,7 @@ class MarkdownReport:
                 f"| {SOURCE_NAMES[use.source]} | {use.requests} | {use.failures} | "
                 f"{use.responses} | {period} |"
             )
+
         return [*lines, ""]
 
     def expansions(self) -> list[str]:
@@ -239,11 +248,13 @@ class MarkdownReport:
                 f"{self.expanded_sentence()} {self.leads_sentence()}",
                 "",
             ]
+
         return lines
 
     def expanded_sentence(self) -> str:
         size = self.content.size
         expanded = counted(size.expanded, "entité a été étendue", "entités ont été étendues")
+
         return f"{expanded} sur {size.expanded + size.leads}."
 
     def leads_sentence(self) -> str:
@@ -254,6 +265,7 @@ class MarkdownReport:
 
         if leads == 1:
             return "La dernière reste une piste\u00a0: ses liens n'ont pas été recherchés."
+
         return (
             f"Les {leads} autres restent des pistes\u00a0: leurs liens n'ont pas été recherchés."
         )
@@ -269,6 +281,7 @@ class MarkdownReport:
 
         if expansion.failures:
             remarks.append(counted(expansion.failures, "échec", "échecs"))
+
         return (
             f"| {written_moment(expansion.started_at)} | {escaped(expansion.label)} | "
             f"{expansion.operation.label} | {written_depth(expansion.depth)} | "
@@ -285,6 +298,7 @@ class MarkdownReport:
             )
         else:
             text = f"Les signaux ont été calculés le {written_moment(computed_at)}."
+
         return ["### Signaux", "", text, ""]
 
     def findings(self) -> list[str]:
@@ -308,6 +322,7 @@ class MarkdownReport:
         if content.without_verdict:
             undecided = counted(content.without_verdict, NO_VERDICT_SINGULAR, NO_VERDICT_PLURAL)
             lines += [f"{undecided} pas encore de verdict.", ""]
+
         return lines
 
     def finding(self, finding: Finding) -> list[str]:
@@ -322,6 +337,7 @@ class MarkdownReport:
 
         if self.content.shows(ReportSection.EVIDENCE):
             lines.append(f"{SUB_ITEM}Preuves\u00a0: {self.references(finding.entity.sources)}")
+
         return lines
 
     def signals(self) -> list[str]:
@@ -332,6 +348,7 @@ class MarkdownReport:
 
         for reported in self.content.signals:
             lines += self.signal(reported)
+
         return lines
 
     def signal(self, reported: ReportedSignal) -> list[str]:
@@ -353,6 +370,7 @@ class MarkdownReport:
 
         if self.content.shows(ReportSection.EVIDENCE):
             lines += [f"Preuves\u00a0: {self.references(reported.sources)}.", ""]
+
         return lines
 
     def notes(self) -> list[str]:
@@ -363,10 +381,12 @@ class MarkdownReport:
 
         for reported in self.content.notes:
             lines += self.note(reported)
+
         return lines
 
     def note(self, reported: ReportedNote) -> list[str]:
         entity = reported.entity
+
         return [
             f"### {escaped(entity.label)} ({entity.kind_label})",
             "",
@@ -398,6 +418,7 @@ class MarkdownReport:
 
         if content.filtered:
             items.append(FILTERED_RESERVE)
+
         return ["## Réserves", "", *(f"- {item}" for item in items), ""]
 
     def appendix(self) -> list[str]:
@@ -417,6 +438,7 @@ class MarkdownReport:
             if response.parameters:
                 entry += f", paramètres `{urlencode(sorted(response.parameters.items()))}`"
             lines.append(f"{entry}, empreinte SHA-256 `{response.fingerprint}`")
+
         return [*lines, ""]
 
 

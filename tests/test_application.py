@@ -168,6 +168,7 @@ def test_the_command_without_option_shows_the_main_window_and_runs_the_event_loo
             for widget in qapp.topLevelWidgets()
             if isinstance(widget, MainWindow) and widget.isVisible()
         )
+
         return 0
 
     monkeypatch.setattr(QApplication, "exec", staticmethod(run_event_loop_once))
@@ -241,6 +242,7 @@ def shown_main_windows(monkeypatch: pytest.MonkeyPatch) -> list[MainWindow]:
         show_window(main_window)
 
     monkeypatch.setattr(MainWindow, "show", record_shown_window)
+
     return shown_windows
 
 
@@ -301,6 +303,7 @@ def test_the_demo_never_writes_to_the_real_data_directory(
         InvestigationLibrary(investigations_directory()).create(
             "faux-plombiers-31", "Qui se cache derrière ces plombiers ?"
         )
+
         return 0
 
     monkeypatch.setattr(
@@ -337,6 +340,7 @@ def test_the_demo_writes_its_data_directory_to_the_log(
 def printed_help(capsys: pytest.CaptureFixture[str]) -> str:
     with pytest.raises(SystemExit):
         main(["lacis", "--help"])
+
     return " ".join(TERMINAL_COLOUR.sub("", capsys.readouterr().out).split())
 
 

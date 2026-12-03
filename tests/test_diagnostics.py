@@ -33,6 +33,7 @@ def lacis_logger() -> Iterator[logging.Logger]:
 def read_log(log_file: Path) -> str:
     for handler in logging.getLogger(LOGGER_NAME).handlers:
         handler.flush()
+
     return log_file.read_text(encoding="utf-8")
 
 

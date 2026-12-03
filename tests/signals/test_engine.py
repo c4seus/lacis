@@ -27,6 +27,7 @@ TODAY = date(2026, 11, 10)
 @pytest.fixture
 def context(investigation_connection: sqlite3.Connection) -> InvestigationContext:
     fill_small_investigation(investigation_connection)
+
     return InvestigationContext(investigation_connection, TODAY)
 
 
@@ -34,6 +35,7 @@ def engine_of(
     *rules: WellConnectedRule | FixedRule, user_path: Path | None = None
 ) -> SignalEngine:
     defaults = defaults_for([rule.name for rule in rules])
+
     return SignalEngine(rules, load_configuration(rules, user_path, defaults))
 
 

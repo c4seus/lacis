@@ -129,6 +129,7 @@ class MainWindow(QMainWindow):
         central_layout.setSpacing(0)
         central_layout.addWidget(self.header_bar)
         central_layout.addWidget(self.content_area, 1)
+
         return central_widget
 
     def export_controller(self) -> ExportController:
@@ -140,6 +141,7 @@ class MainWindow(QMainWindow):
             self.on_current_investigation,
         )
         exports.connect_menu(self.main_menu_bar)
+
         return exports
 
     def connect_investigation_page(self) -> None:
@@ -213,6 +215,7 @@ class MainWindow(QMainWindow):
         except STORAGE_PROBLEMS as problem:
             QMessageBox.warning(self, OPENING_FAILED_TITLE, storage_problem_message(problem))
             self.home_screen.refresh()
+
             return
         self.stop_layout()
         self.forget_news()
@@ -315,6 +318,7 @@ class MainWindow(QMainWindow):
                 return action(opened)
         except STORAGE_PROBLEMS as problem:
             self.show_failure(storage_problem_message(problem))
+
             return FAILED
 
     def refresh_overview(self) -> None:
@@ -325,6 +329,7 @@ class MainWindow(QMainWindow):
             overview = read_overview(self.library, self.current_investigation)
         except STORAGE_PROBLEMS as problem:
             self.show_failure(storage_problem_message(problem))
+
             return
         self.report = overview.report
 
@@ -341,6 +346,7 @@ class MainWindow(QMainWindow):
     def show_details(self, identifier: str) -> None:
         if self.current_investigation is None or not identifier:
             self.investigation_page.details_panel.show_details(None)
+
             return
         details = self.on_current_investigation(
             lambda opened: entity_details(opened.connection, identifier, self.report)
@@ -354,6 +360,7 @@ class MainWindow(QMainWindow):
         def save(opened: OpenInvestigation) -> tuple[bool, EntityNote | None]:
             store = NoteStore(opened.connection)
             had_note = store.note(identifier) is not None
+
             return had_note, store.save(identifier, text)
 
         saved = self.on_current_investigation(save)

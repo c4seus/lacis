@@ -26,12 +26,14 @@ def desktop_entry() -> configparser.SectionProxy:
     parser = configparser.ConfigParser(interpolation=None)
     parser.optionxform = str  # type: ignore[assignment,method-assign]
     parser.read(DESKTOP_ENTRY, encoding="utf-8")
+
     return parser["Desktop Entry"]
 
 
 def project() -> dict[str, object]:
     with (REPOSITORY / "pyproject.toml").open("rb") as file:
         table: dict[str, object] = tomllib.load(file)["project"]
+
     return table
 
 
@@ -66,6 +68,7 @@ def test_the_metainfo_describes_the_same_application() -> None:
 def project_urls() -> dict[str, str]:
     urls = project()["urls"]
     assert isinstance(urls, dict)
+
     return urls
 
 

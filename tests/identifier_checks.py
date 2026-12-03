@@ -10,4 +10,5 @@ def passes_luhn_check(identifier: str) -> bool:
             if digit > 9:
                 digit -= 9
         total += digit
+
     return total % 10 == 0

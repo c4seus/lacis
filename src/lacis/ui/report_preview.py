@@ -147,6 +147,7 @@ class ReportPreview(QDialog):
 
     def style_sheet(self) -> str:
         border = self.palette().color(QPalette.ColorRole.Mid).name()
+
         return (
             f"table {{ border-collapse: collapse; border: 1px solid {border}; margin: 6px 0; }}"
             "th, td { padding: 3px 6px; }"

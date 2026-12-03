@@ -52,6 +52,7 @@ def register_factory(
             ),
         )
         http_clients.append(http_client)
+
         return CompanyRegister(http_client, results_per_page)
 
     yield create
@@ -75,6 +76,7 @@ def sirets(company: Company) -> list[str]:
 
 def search_payload(results: list[dict[str, str]] | None) -> bytes:
     page = {"results": results, "page": 1, "per_page": 25, "total_results": 1, "total_pages": 1}
+
     return json.dumps(page).encode()
 
 

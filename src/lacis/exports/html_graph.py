@@ -32,6 +32,7 @@ def theme_style() -> str:
     fonts = ", ".join(f'"{family}"' if " " in family else family for family in FONT_FAMILIES)
     light = colour_variables(LIGHT_THEME.colours)
     dark = colour_variables(DARK_THEME.colours)
+
     return (
         f":root{{--font:{fonts};{light}color-scheme:light;}}"
         f"@media (prefers-color-scheme: dark){{{AUTOMATIC_DARK}{{{dark}color-scheme:dark;}}}}"
@@ -51,11 +52,13 @@ def placed_drawing(connection: sqlite3.Connection, report: SignalReport | None) 
         replace(node, x=positions[node.identifier][0], y=positions[node.identifier][1])
         for node in drawing.nodes
     )
+
     return GraphDrawing(nodes, drawing.edges)
 
 
 def safe_json(value: Plain) -> str:
     text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+
     return text.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
 
 
@@ -79,6 +82,7 @@ class HtmlGraph:
             and (details := entity_details(self.connection, node.identifier, self.report))
         ]
         edges = [edge for edge in drawing.edges if self.scope.keeps(edge.source, edge.target)]
+
         return {
             "investigation": {
                 "name": investigation.name,
@@ -116,6 +120,7 @@ class HtmlGraph:
 
     def details(self, details: EntityDetails) -> dict[str, Plain]:
         verdict = details.verdict
+
         return {
             "name": details.name,
             "facts": list(details.facts),
@@ -172,6 +177,7 @@ def html_page(data: Plain, title: str) -> str:
         "script": template("graph.js"),
         "data": safe_json(data),
     }
+
     return PLACEHOLDER.sub(lambda found: values[found[1]], template("graph.html"))
 
 

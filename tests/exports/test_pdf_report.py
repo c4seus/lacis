@@ -73,17 +73,20 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
         '![logo](https://example.org/logo.png) <img src="https://example.org/pixel.png">'
         "<script>alert(1)</script>",
     )
+
     return scenario
 
 
 def content_of(builder: InvestigationBuilder, scenario: PlumbersScenario) -> ReportContent:
     report_builder = ReportBuilder(builder.connection, phoenix_report(scenario), ExportScope())
+
     return report_builder.content(INVESTIGATION, PRODUCED_AT)
 
 
 def dictionary(value: Any) -> DictionaryObject:
     found = value.get_object()
     assert isinstance(found, DictionaryObject)
+
     return found
 
 
@@ -100,6 +103,7 @@ def embedded_font_programs(pdf: PdfReader) -> list[bytes]:
                 program = descriptor[key].get_object()
                 assert isinstance(program, StreamObject)
                 programs.append(program.get_data())
+
     return programs
 
 
@@ -125,6 +129,7 @@ def structure_tags(node: Any) -> Iterator[str]:
 def pdf(builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path) -> PdfReader:
     destination = tmp_path / "rapport.pdf"
     write_pdf_report(content_of(builder, scenario), destination)
+
     return PdfReader(destination)
 
 
@@ -338,6 +343,7 @@ def test_the_engine_is_loaded_with_the_libraries_shipped_next_to_lacis(
 
     def import_module(name: str) -> ModuleType:
         imported.append(name)
+
         return engine
 
     monkeypatch.setattr(sys, "executable", str(tmp_path / "lacis.exe"))

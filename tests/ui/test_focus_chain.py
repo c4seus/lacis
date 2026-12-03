@@ -16,6 +16,7 @@ from sample_investigation import INVESTIGATION_NAME
 
 def reachable(widget: QWidget) -> bool:
     tab_focus = widget.focusPolicy() & Qt.FocusPolicy.TabFocus
+
     return bool(tab_focus) and widget.isVisible() and widget.isEnabled()
 
 
@@ -27,6 +28,7 @@ def walk(start: QWidget, step: Callable[[QWidget], QWidget | None]) -> list[QWid
         if reachable(widget):
             order.append(widget)
         widget = step(widget)
+
     return order
 
 
@@ -40,6 +42,7 @@ def reverse_tab_order(start: QWidget) -> list[QWidget]:
 
 def follows(order: list[QWidget], anchor: QWidget, widgets: list[QWidget]) -> bool:
     start = order.index(anchor) + 1
+
     return order[start : start + len(widgets)] == widgets
 
 
@@ -73,6 +76,7 @@ def container_between_buttons(
     for button in added:
         inner.addWidget(button)
     root.show()
+
     return root, first, container, last, added
 
 
@@ -97,6 +101,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
             builder.person("Jean", "DUPONT"),
             builder.company("SOCIETE", date(2024, 5, 2), identifier="company:111111111"),
         )
+
     return library
 
 
@@ -110,16 +115,19 @@ def window(qtbot: QtBot, window: MainWindow) -> MainWindow:
     )
     page.show_entity(company, "")
     qtbot.waitUntil(page.details_panel.entity_sheet.expand_button.isVisible)
+
     return window
 
 
 def queue_widgets(window: MainWindow) -> list[QWidget]:
     review_list = window.investigation_page.queue_column.review_list
+
     return [widget for widget in focusable_descendants(review_list.content) if reachable(widget)]
 
 
 def sheet_widgets(window: MainWindow) -> list[QWidget]:
     sheet = window.investigation_page.details_panel.entity_sheet
+
     return [widget for widget in focusable_descendants(sheet.content) if reachable(widget)]
 
 

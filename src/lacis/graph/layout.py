@@ -84,6 +84,7 @@ def spread(desired: dict[str, float]) -> dict[str, float]:
             previous.absorb(block)
             block = previous
         blocks.append(block)
+
     return {
         identifier: block.start + index * MINIMUM_GAP
         for block in blocks
@@ -97,6 +98,7 @@ def neighbourhoods(pairs: Iterable[Pair]) -> dict[str, list[str]]:
     for first, second in pairs:
         neighbours.setdefault(first, []).append(second)
         neighbours.setdefault(second, []).append(first)
+
     return neighbours
 
 
@@ -109,6 +111,7 @@ def row_of(entity: Entity, director_only: set[str]) -> int:
 
     if entity.kind is EntityKind.ADDRESS:
         return ADDRESS_ROW
+
     return DIRECTOR_ROW
 
 
@@ -138,16 +141,19 @@ def layered_positions(
         for identifier, position in spread(desired).items():
             placed[identifier] = position
             positions[identifier] = (position, ROW_HEIGHTS[row])
+
     return positions
 
 
 def direction_of(identifier: str) -> float:
     digest = hashlib.sha256(identifier.encode("utf-8")).digest()
+
     return int.from_bytes(digest[:4], "big") / 2**32 * math.tau
 
 
 def beside(centre: Point, identifier: str, distance: float) -> Point:
     angle = direction_of(identifier)
+
     return (centre[0] + distance * math.cos(angle), centre[1] + distance * math.sin(angle))
 
 
@@ -172,6 +178,7 @@ def scattered_positions(identifiers: Iterable[str]) -> dict[str, Point]:
         across = int.from_bytes(digest[:4], "big") / 2**32
         down = int.from_bytes(digest[4:8], "big") / 2**32
         positions[identifier] = (across * side, down * side)
+
     return positions
 
 
@@ -180,6 +187,7 @@ def first_positions(
 ) -> dict[str, Point]:
     if len(entities) <= LAYERED_LIMIT:
         return layered_positions(entities, pairs, director_only)
+
     return scattered_positions(entity.identifier for entity in entities)
 
 
@@ -217,6 +225,7 @@ def initial_positions(
             newcomers[pending[0]] = free_spot(positions)
         positions.update(newcomers)
         pending = [identifier for identifier in pending if identifier not in newcomers]
+
     return positions
 
 
@@ -239,7 +248,9 @@ def separation(first: str, second: str, positions: dict[str, Point]) -> tuple[fl
 
     if distance == 0:
         angle = direction_of(f"{first}|{second}")
+
         return math.cos(angle), math.sin(angle), 1.0
+
     return delta_x, delta_y, distance
 
 
@@ -257,6 +268,7 @@ def repulsion(
             strength = IDEAL_DISTANCE**2 / distance**2
             push_x += delta_x * strength
             push_y += delta_y * strength
+
     return push_x, push_y
 
 
@@ -279,11 +291,13 @@ def limited(move: Point, temperature: float) -> Point:
 
     if length <= temperature:
         return move
+
     return (move[0] / length * temperature, move[1] / length * temperature)
 
 
 def temperature_at(iteration: int, iterations: int, starting_temperature: float) -> float:
     progress = iteration / max(iterations - 1, 1)
+
     return starting_temperature + (LAST_TEMPERATURE - starting_temperature) * progress
 
 
@@ -325,6 +339,7 @@ def relax(
             temperature_at(iteration, cooling.iterations, cooling.starting_temperature),
         )
         pause()
+
     return positions
 
 
@@ -342,4 +357,5 @@ def lay_out(request: LayoutRequest, pause: Callable[[], None] = no_pause) -> dic
         return positions
     side = scattered_side(len(request.entities))
     cooling = Cooling(starting_temperature=side * SCATTERED_TEMPERATURE_SHARE)
+
     return relax(positions, request.pairs, set(), pause, cooling)

@@ -18,6 +18,7 @@ def styled_widget(qtbot: QtBot, widget: QWidget, theme: Theme) -> QWidget:
     qtbot.addWidget(widget)
     widget.setStyleSheet(build_style_sheet(theme))
     widget.ensurePolished()
+
     return widget
 
 

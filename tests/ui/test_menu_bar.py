@@ -21,6 +21,7 @@ MNEMONIC_MARKER = "&"
 
 def mnemonic(text: str) -> str:
     marker_position = text.index(MNEMONIC_MARKER)
+
     return text[marker_position + 1].lower()
 
 
@@ -33,12 +34,14 @@ def all_menus(menus: list[QMenu]) -> list[QMenu]:
         found_menus.extend(
             all_menus([submenu for submenu in submenus if isinstance(submenu, QMenu)])
         )
+
     return found_menus
 
 
 def create_menu_bar(qtbot: QtBot, theme_controller: ThemeController) -> MainMenuBar:
     menu_bar = MainMenuBar(ThemeMenu(theme_controller), HelpMenu())
     qtbot.addWidget(menu_bar)
+
     return menu_bar
 
 
@@ -342,6 +345,7 @@ def menu_bar_with_a_decision(
     history = InvestigationHistory(menu_bar)
     menu_bar.show_history(history)
     history.record(NoteCommand(notes))
+
     return menu_bar
 
 

@@ -49,6 +49,7 @@ def rows_by_identifier(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> dict[str, EntityRow]:
     rows = entity_rows(builder.connection, phoenix_report(scenario))
+
     return {row.identifier: row for row in rows}
 
 
@@ -229,6 +230,7 @@ def record_three_requests(builder: InvestigationBuilder) -> ResponseSummary:
             error="Le service BODACC est injoignable.",
         ),
     )
+
     return response
 
 

@@ -37,6 +37,7 @@ Announcement = tuple[str, QAccessible.AnnouncementPoliteness]
 
 def fake_timing() -> CollectorTiming:
     fake_time = FakeTime()
+
     return CollectorTiming(
         rate_limiters=RateLimiters(clock=fake_time.clock, sleep=fake_time.sleep),
         sleep=fake_time.sleep,
@@ -60,6 +61,7 @@ def heard(monkeypatch: pytest.MonkeyPatch) -> list[Announcement]:
         messages.append((message, politeness))
 
     monkeypatch.setattr(announcements, "announce", record)
+
     return messages
 
 

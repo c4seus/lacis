@@ -54,6 +54,7 @@ def office_transfer_from_columns(
 ) -> OfficeTransfer | None:
     if effective_on is None:
         return None
+
     return OfficeTransfer(country, date.fromisoformat(effective_on), bool(date_stated))
 
 
@@ -62,6 +63,7 @@ def office_transfer_columns(
 ) -> tuple[str | None, str | None, int | None]:
     if transfer is None:
         return None, None, None
+
     return transfer.country, transfer.effective_on.isoformat(), int(transfer.effective_date_stated)
 
 
@@ -122,6 +124,7 @@ def notice_from_row(row: NoticeRow) -> Notice:
         transfer_effective_on,
         transfer_date_stated,
     ) = row
+
     return Notice(
         identifier=identifier,
         family=NoticeFamily(family),
@@ -161,6 +164,7 @@ class NoticeStore:
             else:
                 self.move_first_collection_back(existing, response.collected_at)
             self.save_roles(collected_notice, replace_known_roles=is_newest)
+
         return self.require_notice(collected_notice.identifier)
 
     def insert_notice(self, collected_notice: CollectedNotice, response: ResponseSummary) -> None:
@@ -227,6 +231,7 @@ class NoticeStore:
         row = self.connection.execute(
             f"SELECT {NOTICE_COLUMNS} FROM notice WHERE identifier = ?", (identifier,)
         ).fetchone()
+
         return notice_from_row(row) if row is not None else None
 
     def require_notice(self, identifier: str) -> Notice:
@@ -234,6 +239,7 @@ class NoticeStore:
 
         if notice is None:
             raise KeyError(identifier)
+
         return notice
 
     def notices_of_company(
@@ -257,6 +263,7 @@ class NoticeStore:
             notices_by_family.setdefault(notice.family, []).append(
                 CompanyNotice(notice, NoticeRole(role))
             )
+
         return notices_by_family
 
     def record_refresh(
@@ -288,4 +295,5 @@ class NoticeStore:
                 "UPDATE notice SET withdrawn_at = ? WHERE identifier = ?",
                 [(refreshed_at, identifier) for identifier in withdrawn_identifiers],
             )
+
         return [self.require_notice(identifier) for identifier in withdrawn_identifiers]

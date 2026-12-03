@@ -46,6 +46,7 @@ def short_lived_of(
         if months is not None and months < maximum_months:
             liquidated = mentions_liquidation(insolvency_notices(context, company))
             found.append(ShortLived(company, months, liquidated))
+
     return sorted(found, key=lambda short_lived: (short_lived.months, short_lived.company.label))
 
 
@@ -74,6 +75,7 @@ def explanation_of(
     )
     companies = counted(len(directed.companies), "entreprise", "entreprises")
     closed = counted(len(short_lived), "fermée", "fermées")
+
     return (
         f"{director.label} dirige ou a dirigé {companies} de l'enquête, dont {closed} moins de "
         f"{maximum_months} mois après leur création\u00a0: "
@@ -124,4 +126,5 @@ class ShortLivedCompaniesRule:
                     severity=Severity.HIGH if doubled or liquidated else None,
                 )
             )
+
         return findings

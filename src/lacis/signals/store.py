@@ -20,6 +20,7 @@ class SignalReport:
 
 def signal_from_row(row: tuple[str, str, str, str, float, str, str]) -> Signal:
     rule, title, subject, severity, score, explanation, justifying_entities = row
+
     return Signal(
         rule=rule,
         title=title,
@@ -37,6 +38,7 @@ class SignalStore:
 
     def revision(self) -> int:
         revision: int = self.connection.execute("SELECT revision FROM investigation").fetchone()[0]
+
         return revision
 
     def report(self) -> SignalReport | None:
@@ -50,6 +52,7 @@ class SignalStore:
         rows = self.connection.execute(
             f"SELECT {SIGNAL_COLUMNS} FROM signal ORDER BY position"
         ).fetchall()
+
         return SignalReport(
             tuple(signal_from_row(row) for row in rows),
             revision,
@@ -87,4 +90,5 @@ class SignalStore:
                     report.computed_at.isoformat(),
                 ),
             )
+
         return report

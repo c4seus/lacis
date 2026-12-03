@@ -41,12 +41,14 @@ def scenario(builder: InvestigationBuilder) -> PlumbersScenario:
     scenario = plumbers_scenario(builder)
     builder.person("Marie", "DUPONT")
     builder.person("Marie Claire", "DUPONT")
+
     return scenario
 
 
 @pytest.fixture
 def queue(builder: InvestigationBuilder, scenario: PlumbersScenario) -> ReviewQueue:
     overview = overview_of(builder.connection, None)
+
     return review_queue(replace(overview, report=phoenix_report(scenario)))
 
 
@@ -57,6 +59,7 @@ def review_list(qtbot: QtBot, icon_factory: IconFactory, queue: ReviewQueue) -> 
     review_list.resize(320, 800)
     review_list.show()
     review_list.show_queue(queue)
+
     return review_list
 
 
@@ -332,6 +335,7 @@ def lone_row(
     row = QueueRow(listed.entity, icon_factory.colours_provider)
     qtbot.addWidget(row)
     row.resize(320, 80)
+
     return row
 
 
@@ -443,6 +447,7 @@ def test_the_corner_of_a_lead_is_its_expand_button(
 
 def without_lead(queue: ReviewQueue, identifier: str) -> ReviewQueue:
     leads = tuple(lead for lead in queue.leads if lead.identifier != identifier)
+
     return replace(queue, leads=leads)
 
 

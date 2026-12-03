@@ -72,6 +72,7 @@ type LibraryBundler = Callable[[Path], None]
 def windows_version(version: str) -> str:
     release = re.split(r"[^\d.]", version, maxsplit=1)[0].rstrip(".")
     numbers = release.split(".")[:WINDOWS_VERSION_PARTS]
+
     return ".".join(numbers + ["0"] * (WINDOWS_VERSION_PARTS - len(numbers)))
 
 
@@ -93,11 +94,13 @@ def inno_setup_compiler(environment: Mapping[str, str]) -> Path | None:
 
         if candidate.is_file():
             return candidate
+
     return None
 
 
 def nuitka_command(root: Path, version: str) -> list[str]:
     file_version = windows_version(version)
+
     return [
         sys.executable,
         "-m",
@@ -146,11 +149,13 @@ def inno_setup_command(compiler: Path, root: Path, version: str) -> list[str]:
 
 def pango_prefix(environment: Mapping[str, str]) -> Path:
     configured = environment.get(PANGO_PREFIX_VARIABLE)
+
     return Path(configured) if configured else DEFAULT_PANGO_PREFIX
 
 
 def pango_is_installed(prefix: Path) -> bool:
     names = (*WEASYPRINT_LIBRARIES, DEPENDENCY_WALKER)
+
     return (
         all((prefix / "bin" / name).is_file() for name in names)
         and (prefix.parent / PACKAGE_MANAGER).is_file()
@@ -170,6 +175,7 @@ def dependencies_in(walker_output: str, library_directory: Path) -> list[str]:
 
         if str(path.parent).casefold() == str(folder).casefold():
             names.add(path.name)
+
     return sorted(names, key=str.casefold)
 
 
@@ -183,6 +189,7 @@ def owners_in(package_manager_output: str) -> dict[str, tuple[str, list[str]]]:
             continue
         _version, libraries = owners.setdefault(found["package"], (found["version"], []))
         libraries.append(PureWindowsPath(found["path"]).name)
+
     return owners
 
 
@@ -191,6 +198,7 @@ def license_index(owners: Mapping[str, tuple[str, Iterable[str]]]) -> str:
 
     for package, (version, libraries) in sorted(owners.items()):
         lines.append(f"{package} {version}: {', '.join(sorted(libraries))}")
+
     return "\n".join(lines) + "\n"
 
 
@@ -216,6 +224,7 @@ def bundle_pango(distribution: Path, prefix: Path, read_output: OutputReader) ->
         if package_licenses.is_dir():
             shutil.copytree(package_licenses, licenses / package, dirs_exist_ok=True)
     (licenses / LICENSE_INDEX).write_text(license_index(owners), encoding="utf-8")
+
     return libraries
 
 
@@ -229,6 +238,7 @@ def build(
     run_command(nuitka_command(root, version))
     bundle_libraries(distribution_directory(root))
     run_command(inno_setup_command(compiler, root, version))
+
     return root / OUTPUT_DIRECTORY / f"{installer_name(version)}.exe"
 
 
@@ -249,21 +259,25 @@ def main(
 ) -> int:
     if len(arguments) != 1:
         print(USAGE)
+
         return 2
     version = arguments[0].removeprefix("v")
 
     if not is_valid_version(version):
         print(f"invalid version {version!r}: {INVALID_VERSION_HINT}")
+
         return 2
     compiler = inno_setup_compiler(environment)
 
     if compiler is None:
         print(MISSING_COMPILER_HINT)
+
         return 2
     prefix = pango_prefix(environment)
 
     if not pango_is_installed(prefix):
         print(MISSING_PANGO_HINT)
+
         return 2
 
     def bundle_libraries(distribution: Path) -> None:
@@ -271,6 +285,7 @@ def main(
 
     installer = build(root, version, compiler, run_command, bundle_libraries)
     print(f"{installer.relative_to(root).as_posix()}: lacis {version}")
+
     return 0
 
 

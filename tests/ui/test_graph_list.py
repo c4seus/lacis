@@ -61,6 +61,7 @@ def graph_list(qtbot: QtBot, icon_factory: IconFactory, drawing: GraphDrawing) -
     graph_list.show()
     qtbot.waitExposed(graph_list)
     graph_list.show_drawing(drawing)
+
     return graph_list
 
 
@@ -77,6 +78,7 @@ def shown_rows(graph_list: GraphList) -> list[str]:
             parent = parent.parent()
         rows.append(f"{'  ' * depth}{index.data()}")
         index = graph_list.indexBelow(index)
+
     return rows
 
 
@@ -286,6 +288,7 @@ def test_moving_to_a_group_chooses_nothing(graph_list: GraphList) -> None:
 def chosen_entities(graph_list: GraphList) -> list[str]:
     chosen: list[str] = []
     graph_list.entity_chosen.connect(chosen.append)
+
     return chosen
 
 

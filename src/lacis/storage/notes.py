@@ -31,12 +31,14 @@ class NoteStore:
         if row is None:
             return None
         text, created_at, changed_at = row
+
         return EntityNote(
             text, datetime.fromisoformat(created_at), datetime.fromisoformat(changed_at)
         )
 
     def noted(self) -> frozenset[str]:
         rows = self.connection.execute("SELECT entity_identifier FROM entity_note").fetchall()
+
         return frozenset(identifier for (identifier,) in rows)
 
     def save(self, identifier: str, text: str) -> EntityNote | None:
@@ -45,6 +47,7 @@ class NoteStore:
                 self.connection.execute(
                     "DELETE FROM entity_note WHERE entity_identifier = ?", (identifier,)
                 )
+
                 return None
             moment = self.now().isoformat()
             self.connection.execute(
@@ -58,4 +61,5 @@ class NoteStore:
                 """,
                 (identifier, text, moment, moment),
             )
+
         return self.note(identifier)

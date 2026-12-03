@@ -37,6 +37,7 @@ def shown_value(value: object) -> str:
 
     if isinstance(value, dict):
         return "une table"
+
     return str(value)
 
 
@@ -72,6 +73,7 @@ class Threshold:
     def within_bounds(self, number: float) -> bool:
         above_minimum = self.minimum is None or number >= self.minimum
         below_maximum = self.maximum is None or number <= self.maximum
+
         return above_minimum and below_maximum
 
     def expected(self) -> str:
@@ -82,6 +84,7 @@ class Threshold:
                 return 'une liste de textes, par exemple ["Commissaire aux comptes"]'
             case ThresholdKind.CHOICE:
                 *first_choices, last_choice = (quoted(choice) for choice in self.choices)
+
                 return f"{', '.join(first_choices)} ou {last_choice}"
             case ThresholdKind.WHOLE_NUMBER:
                 return f"un nombre entier{self.bounds_text()}"
@@ -97,6 +100,7 @@ class Threshold:
 
         if self.maximum is not None:
             return f" d'au plus {shown_number(self.maximum)}"
+
         return ""
 
 

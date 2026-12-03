@@ -205,6 +205,7 @@ class GraphLegend(QFrame):
     def add_row(self, layout: QVBoxLayout) -> FlowLayout:
         row = FlowLayout(horizontal_spacing=10, vertical_spacing=4)
         layout.addLayout(row)
+
         return row
 
     def add_entry(self, row: FlowLayout, swatch: QWidget, text: str, tone: str) -> None:
