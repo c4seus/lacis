@@ -20,6 +20,7 @@ from lacis.ui.entity_table import EntityColumn, EntityTableModel
 from lacis.ui.graph_legend import VerdictSwatch
 from lacis.ui.graph_view import GraphScene, verdict_badge_area
 from lacis.ui.main_window import MainWindow
+from main_windows import clear_filter_button
 from sample_investigation import INVESTIGATION_NAME
 
 ACME = "company:111111111"
@@ -205,10 +206,10 @@ def test_a_tag_and_a_verdict_clear_together(window: MainWindow) -> None:
     # GIVEN
     page = window.investigation_page
     page.filter_entities("client", Verdict.SUSPECT)
-    review_list = page.queue_column.review_list
-    assert review_list.clear_filter_button is not None
+    button = clear_filter_button(window)
+    assert button is not None
     # WHEN
-    review_list.clear_filter_button.click()
+    button.click()
     # THEN
     assert (page.tag, page.verdict) == (None, None)
     assert shown_everywhere(window) == ([ACME, DUPONT], [ACME, DUPONT], [ACME, DUPONT])
