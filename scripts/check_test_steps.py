@@ -8,6 +8,7 @@ from pathlib import Path
 TESTS_DIRECTORY = "tests"
 STEPS = ("# GIVEN", "# WHEN", "# THEN")
 REQUIRED_STEPS = ("# WHEN", "# THEN")
+SPACED_STEPS = ("# WHEN", "# THEN")
 
 
 def comment_columns(source: str) -> dict[int, tuple[int, str]]:
@@ -32,7 +33,9 @@ def first_line(statement: ast.stmt) -> int:
 
 
 def step_problems(
-    function: ast.FunctionDef | ast.AsyncFunctionDef, comments: dict[int, tuple[int, str]]
+    function: ast.FunctionDef | ast.AsyncFunctionDef,
+    comments: dict[int, tuple[int, str]],
+    lines: list[str],
 ) -> Iterator[str]:
     column = function.body[0].col_offset
     body_end = function.end_lineno or function.lineno
@@ -70,12 +73,20 @@ def step_problems(
         if not any(line < statement < following for statement in statement_lines):
             yield f"{step} has no code"
 
+        if (
+            step in SPACED_STEPS
+            and any(statement < line for statement in statement_lines)
+            and lines[line - 2].strip()
+        ):
+            yield f"{step} has no blank line before it"
+
 
 def findings_in(source: str) -> Iterator[tuple[int, str, str]]:
     comments = comment_columns(source)
+    lines = source.splitlines()
 
     for function in test_functions(ast.parse(source)):
-        for problem in step_problems(function, comments):
+        for problem in step_problems(function, comments, lines):
             yield function.lineno, function.name, problem
 
 

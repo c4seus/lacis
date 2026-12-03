@@ -7,6 +7,7 @@ from check_test_steps import findings_in, main
 GIVEN = "    # GIVEN\n"
 WHEN = "    # WHEN\n"
 THEN = "    # THEN\n"
+BLANK = "\n"
 
 
 def written_test(*lines: str) -> str:
@@ -19,7 +20,9 @@ def problems_of(source: str) -> list[str]:
 
 def test_a_test_with_its_three_steps_is_accepted() -> None:
     # GIVEN
-    source = written_test(GIVEN, "    value = 1\n", WHEN, "    total = value + 1\n", THEN)
+    source = written_test(
+        GIVEN, "    value = 1\n", BLANK, WHEN, "    total = value + 1\n", BLANK, THEN
+    )
 
     # WHEN
     problems = problems_of(source + "    assert total == 2\n")
@@ -30,7 +33,7 @@ def test_a_test_with_its_three_steps_is_accepted() -> None:
 
 def test_a_test_without_given_is_accepted() -> None:
     # GIVEN
-    source = written_test(WHEN, "    total = 1 + 1\n", THEN, "    assert total == 2\n")
+    source = written_test(WHEN, "    total = 1 + 1\n", BLANK, THEN, "    assert total == 2\n")
 
     # WHEN
     problems = problems_of(source)
@@ -55,7 +58,7 @@ def test_a_test_without_its_steps_is_reported_with_its_line_and_name() -> None:
 
 def test_a_repeated_step_is_reported() -> None:
     # GIVEN
-    source = written_test(WHEN, "    total = 1\n", THEN, "    assert total\n", THEN)
+    source = written_test(WHEN, "    total = 1\n", BLANK, THEN, "    assert total\n", BLANK, THEN)
 
     # WHEN
     problems = problems_of(source + "    assert total == 1\n")
@@ -66,7 +69,7 @@ def test_a_repeated_step_is_reported() -> None:
 
 def test_steps_out_of_order_are_reported() -> None:
     # GIVEN
-    source = written_test(WHEN, "    total = 1\n", GIVEN, "    value = 1\n", THEN)
+    source = written_test(WHEN, "    total = 1\n", GIVEN, "    value = 1\n", BLANK, THEN)
 
     # WHEN
     problems = problems_of(source + "    assert total == value\n")
@@ -77,7 +80,7 @@ def test_steps_out_of_order_are_reported() -> None:
 
 def test_code_before_the_first_step_is_reported() -> None:
     # GIVEN
-    source = written_test("    value = 1\n", WHEN, "    total = value\n", THEN)
+    source = written_test("    value = 1\n", BLANK, WHEN, "    total = value\n", BLANK, THEN)
 
     # WHEN
     problems = problems_of(source + "    assert total\n")
@@ -88,13 +91,34 @@ def test_code_before_the_first_step_is_reported() -> None:
 
 def test_a_step_without_code_is_reported() -> None:
     # GIVEN
-    source = written_test(GIVEN, WHEN, "    total = 1\n", THEN, "    assert total\n")
+    source = written_test(GIVEN, WHEN, "    total = 1\n", BLANK, THEN, "    assert total\n")
 
     # WHEN
     problems = problems_of(source)
 
     # THEN
     assert problems == ["# GIVEN has no code"]
+
+
+@pytest.mark.parametrize(
+    ("lines", "step"),
+    [
+        ((GIVEN, "    value = 1\n", WHEN, "    total = value\n", BLANK, THEN), "# WHEN"),
+        ((WHEN, "    total = 1\n", THEN), "# THEN"),
+    ],
+    ids=["when", "then"],
+)
+def test_a_step_after_code_without_a_blank_line_is_reported(
+    lines: tuple[str, ...], step: str
+) -> None:
+    # GIVEN
+    source = written_test(*lines)
+
+    # WHEN
+    problems = problems_of(source + "    assert total\n")
+
+    # THEN
+    assert problems == [f"{step} has no blank line before it"]
 
 
 def test_a_step_inside_a_block_is_reported() -> None:
@@ -113,7 +137,7 @@ def test_a_step_inside_a_block_is_reported() -> None:
 def test_a_decorated_test_counts_its_decorators_as_its_first_line() -> None:
     # GIVEN
     source = written_test(
-        WHEN, "    @staticmethod\n", "    def inner() -> int:\n", "        return 1\n", THEN
+        WHEN, "    @staticmethod\n", "    def inner() -> int:\n", "        return 1\n", BLANK, THEN
     )
 
     # WHEN
@@ -175,7 +199,7 @@ def test_main_passes_on_well_written_tests(tmp_path: Path) -> None:
     # GIVEN
     folder = tmp_path / "tests" / "ui"
     folder.mkdir(parents=True)
-    source = written_test(WHEN, "    total = 1\n", THEN, "    assert total\n")
+    source = written_test(WHEN, "    total = 1\n", BLANK, THEN, "    assert total\n")
     (folder / "test_module.py").write_text(source, encoding="utf-8")
 
     # WHEN
