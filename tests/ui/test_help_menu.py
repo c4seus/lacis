@@ -3,7 +3,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices, QKeySequence
 from pytestqt.qtbot import QtBot
 
-from lacis.ui.help_menu import HelpMenu
+from lacis.ui.help_menu import REPORT_PROBLEM_ACTION_TEXT, HelpMenu
 
 
 @pytest.fixture
@@ -58,7 +58,10 @@ def test_reporting_a_problem_opens_the_issue_forms(qtbot: QtBot, opened_urls: li
     # GIVEN
     help_menu = HelpMenu()
     qtbot.addWidget(help_menu)
+    report_problem = next(
+        action for action in help_menu.actions() if action.text() == REPORT_PROBLEM_ACTION_TEXT
+    )
     # WHEN
-    help_menu.report_problem_action.trigger()
+    report_problem.trigger()
     # THEN
     assert opened_urls == [QUrl("https://github.com/c4seus/lacis/issues/new/choose")]

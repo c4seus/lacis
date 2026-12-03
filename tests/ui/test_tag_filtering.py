@@ -11,6 +11,7 @@ from lacis.design.theme_controller import ThemeController
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.tags import TagStore
 from lacis.ui.main_window import MainWindow
+from main_windows import clear_filter_button
 from sample_investigation import INVESTIGATION_NAME
 
 ACME = "company:111111111"
@@ -58,12 +59,9 @@ def test_the_graph_menu_filters_every_view_by_tag(window: MainWindow) -> None:
     assert page.tag == "client"
     assert shown_everywhere(window) == ([ACME], [ACME], [ACME])
     assert page.details_panel.entities_tab.tag_box.currentText() == "Client"
-    review_list = page.queue_column.review_list
-    assert review_list.clear_filter_button is not None
-    assert (
-        review_list.clear_filter_button.accessibleName()
-        == "Tout afficher\u00a0: Tag\u00a0: Client"
-    )
+    button = clear_filter_button(window)
+    assert button is not None
+    assert button.accessibleName() == "Tout afficher\u00a0: Tag\u00a0: Client"
     assert chip.text() == "Filtres · 1 entité masquée"
 
 
@@ -83,13 +81,13 @@ def test_the_review_column_shows_every_tag_again(window: MainWindow) -> None:
     # GIVEN
     page = window.investigation_page
     page.filter_entities("client", page.verdict)
-    review_list = page.queue_column.review_list
-    assert review_list.clear_filter_button is not None
+    button = clear_filter_button(window)
+    assert button is not None
     # WHEN
-    review_list.clear_filter_button.click()
+    button.click()
     # THEN
     assert page.tag is None
-    assert review_list.clear_filter_button is None
+    assert clear_filter_button(window) is None
     assert shown_everywhere(window) == ([ACME, DUPONT], [ACME, DUPONT], [ACME, DUPONT])
     assert page.graph_area.filter_chip.tag_actions[None].isChecked()
     assert page.details_panel.entities_tab.tag_box.currentText() == "Tous les tags"

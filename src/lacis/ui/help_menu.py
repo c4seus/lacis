@@ -23,7 +23,7 @@ class HelpMenu(QMenu):
         self.shortcuts_action = QAction(SHORTCUTS_ACTION_TEXT, self)
         self.shortcuts_action.setShortcut(SHORTCUTS_SHORTCUT)
         self.addAction(self.shortcuts_action)
-        self.report_problem_action = self.add_link(REPORT_PROBLEM_ACTION_TEXT, REPORT_PROBLEM_URL)
+        self.add_link(REPORT_PROBLEM_ACTION_TEXT, REPORT_PROBLEM_URL)
         self.addSeparator()
         self.about_action = QAction(ABOUT_ACTION_TEXT, self)
         self.about_action.setMenuRole(QAction.MenuRole.AboutRole)

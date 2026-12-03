@@ -220,7 +220,6 @@ class ReviewQueueList(QScrollArea):
         super().__init__(parent)
         self.setObjectName("reviewQueue")
         self.entity_filter: QueueFilter | None = None
-        self.clear_filter_button: QPushButton | None = None
         self.setAccessibleName(QUEUE_LIST_ACCESSIBLE_NAME)
         self.setWidgetResizable(True)
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -256,7 +255,6 @@ class ReviewQueueList(QScrollArea):
         self.decision_buttons = []
         self.group_labels = []
         self.empty_labels = []
-        self.clear_filter_button = None
         shown = queue
         if self.entity_filter is not None:
             shown = queue.keeping(self.entity_filter.identifiers)
@@ -283,7 +281,6 @@ class ReviewQueueList(QScrollArea):
         line.addWidget(label, 1)
         line.addWidget(button)
         self.content_layout.addLayout(line)
-        self.clear_filter_button = button
 
     def filter_entities(self, entity_filter: QueueFilter | None) -> None:
         self.entity_filter = entity_filter
