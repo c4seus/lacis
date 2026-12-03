@@ -1,7 +1,7 @@
 import sqlite3
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import timedelta
 from urllib.parse import urlsplit
 
 from lacis.collectors.http_client import SOURCE_NAMES
@@ -10,7 +10,12 @@ from lacis.graph.drawing import KIND_LABELS, is_closed
 from lacis.signals.facts import counted
 from lacis.signals.signal import Severity
 from lacis.signals.store import SignalReport
-from lacis.storage.collection_log import CollectionLog, CollectionLogEntry, RequestStatus
+from lacis.storage.collection_log import (
+    CollectionLog,
+    CollectionLogEntry,
+    LoggedRequest,
+    RequestStatus,
+)
 from lacis.storage.entities import Entity, EntityKind, Link, LinkKind
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.notes import NoteStore
@@ -185,18 +190,9 @@ def entities_summary(rows: tuple[EntityRow, ...]) -> str:
     return f"{entities} · {flagged} signalée{'s' if flagged > 1 else ''}"
 
 
-@dataclass(frozen=True)
-class LogRow:
+@dataclass(frozen=True, kw_only=True)
+class LogRow(LoggedRequest):
     identifier: int
-    requested_at: datetime
-    source: ResponseSource
-    endpoint: str
-    http_status: int | None
-    duration: timedelta
-    served_from_cache: bool
-    status: RequestStatus
-    error: str = ""
-    response_identifier: int | None = None
     parameters: dict[str, str] = field(default_factory=dict)
     fingerprint: str = ""
 
@@ -267,18 +263,17 @@ def log_row(entry: CollectionLogEntry, response_store: ResponseStore) -> LogRow:
         parameters = summary.parameters
         fingerprint = summary.fingerprint
     return LogRow(
-        entry.identifier,
         request.requested_at,
         request.source,
         request.endpoint,
         request.http_status,
         request.duration,
         request.served_from_cache,
-        request.status,
         request.error,
         request.response_identifier,
-        parameters,
-        fingerprint,
+        identifier=entry.identifier,
+        parameters=parameters,
+        fingerprint=fingerprint,
     )
 
 

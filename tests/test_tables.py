@@ -269,15 +269,16 @@ def test_the_log_summary_counts_the_requests_the_cache_and_the_failures(
 
 def cached_row() -> LogRow:
     return LogRow(
-        1,
-        REQUESTED_AT,
-        ResponseSource.BODACC,
-        "relative",
-        200,
-        timedelta(0),
-        True,
-        RequestStatus.SUCCEEDED,
+        REQUESTED_AT, ResponseSource.BODACC, "relative", 200, timedelta(0), True, identifier=1
     )
+
+
+def test_a_row_of_the_log_takes_its_status_from_its_request() -> None:
+    # WHEN
+    row = LogRow(REQUESTED_AT, ResponseSource.BODACC, "relative", 503, timedelta(0), identifier=1)
+    # THEN
+    assert row.status is RequestStatus.FAILED
+    assert not row.succeeded
 
 
 def test_an_empty_log_says_so() -> None:

@@ -7,7 +7,6 @@ from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
 from lacis.design.icons import IconFactory
-from lacis.storage.collection_log import RequestStatus
 from lacis.storage.responses import ResponseSource
 from lacis.tables import NO_SCORE_TEXT, LogRow
 from lacis.ui.data_table import IDENTIFIER_ROLE, TONE_ROLE
@@ -18,52 +17,48 @@ ENDPOINT = "https://recherche-entreprises.api.gouv.fr/search"
 SPOKEN = Qt.ItemDataRole.AccessibleTextRole
 ROWS = (
     LogRow(
-        1,
         REQUESTED_AT,
         ResponseSource.COMPANY_REGISTER,
         ENDPOINT,
         200,
         timedelta(milliseconds=184),
         False,
-        RequestStatus.SUCCEEDED,
         response_identifier=7,
+        identifier=1,
         parameters={"q": "111111111"},
         fingerprint="a" * 64,
     ),
     LogRow(
-        2,
         REQUESTED_AT + timedelta(seconds=5),
         ResponseSource.COMPANY_REGISTER,
         ENDPOINT,
         None,
         timedelta(milliseconds=2),
         True,
-        RequestStatus.SUCCEEDED,
         response_identifier=7,
+        identifier=2,
         parameters={"q": "111111111"},
         fingerprint="a" * 64,
     ),
     LogRow(
-        3,
         REQUESTED_AT + timedelta(seconds=10),
         ResponseSource.BODACC,
         "https://bodacc-datadila.opendatasoft.com/api/records",
         503,
         timedelta(milliseconds=30),
         False,
-        RequestStatus.FAILED,
         error="Le service BODACC est indisponible.",
+        identifier=3,
     ),
     LogRow(
-        4,
         REQUESTED_AT + timedelta(seconds=12),
         ResponseSource.BODACC,
         "https://bodacc-datadila.opendatasoft.com/api/records",
         None,
         timedelta(milliseconds=30),
         False,
-        RequestStatus.FAILED,
         error="Le service BODACC est injoignable.",
+        identifier=4,
     ),
 )
 
