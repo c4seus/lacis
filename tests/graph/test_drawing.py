@@ -17,6 +17,7 @@ from lacis.graph.drawing import (
     graph_drawing,
     lay_out_again,
     lay_out_investigation,
+    read_structure,
 )
 from lacis.graph.layout import IDEAL_DISTANCE, MINIMUM_GAP, ROW_HEIGHTS, spread
 from lacis.signals.signal import Severity, Signal
@@ -269,6 +270,22 @@ def test_a_confirmed_homonym_is_drawn_as_the_same_person(
         "même personne",
         False,
     )
+
+
+def test_the_layout_request_keeps_the_identity_links_out_of_the_rows(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    structure = read_structure(builder.connection)
+    known = {scenario.acme: (10.0, 20.0)}
+    identity = {scenario.jean, scenario.jean_pierre}
+    # WHEN
+    request = structure.layout_request(known)
+    # THEN
+    assert request.entities == structure.entities
+    assert request.known == known
+    assert [pair for pair in request.pairs if set(pair) == identity] != []
+    assert [pair for pair in request.layered_pairs if set(pair) == identity] == []
 
 
 def test_a_registered_office_reached_through_an_establishment_is_not_drawn_twice(
