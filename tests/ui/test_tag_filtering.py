@@ -37,15 +37,24 @@ def shown_everywhere(window: MainWindow) -> tuple[list[str], list[str], list[str
     return graph, queue, table
 
 
-def test_the_graph_menu_filters_every_view_by_tag(window: MainWindow) -> None:
-    page = window.investigation_page
-    chip = page.graph_area.filter_chip
+def test_the_graph_menu_offers_every_tag(window: MainWindow) -> None:
+    # WHEN
+    chip = window.investigation_page.graph_area.filter_chip
+    # THEN
     assert [action.text() for action in chip.tag_menu.actions()] == [
         "Tous les tags",
         "Client",
         "réseau Dupont",
     ]
+
+
+def test_the_graph_menu_filters_every_view_by_tag(window: MainWindow) -> None:
+    # GIVEN
+    page = window.investigation_page
+    chip = page.graph_area.filter_chip
+    # WHEN
     chip.tag_actions["client"].trigger()
+    # THEN
     assert page.tag == "client"
     assert shown_everywhere(window) == ([ACME], [ACME], [ACME])
     assert page.details_panel.entities_tab.tag_box.currentText() == "Client"
@@ -59,20 +68,26 @@ def test_the_graph_menu_filters_every_view_by_tag(window: MainWindow) -> None:
 
 
 def test_the_entities_tab_filters_every_view_by_tag(window: MainWindow) -> None:
+    # GIVEN
     page = window.investigation_page
     tab = page.details_panel.entities_tab
+    # WHEN
     tab.tag_box.setCurrentIndex(tab.tag_box.findData("réseau dupont"))
+    # THEN
     assert page.tag == "réseau dupont"
     assert shown_everywhere(window) == ([DUPONT], [DUPONT], [DUPONT])
     assert page.graph_area.filter_chip.tag_actions["réseau dupont"].isChecked()
 
 
 def test_the_review_column_shows_every_tag_again(window: MainWindow) -> None:
+    # GIVEN
     page = window.investigation_page
     page.filter_entities("client", page.verdict)
     review_list = page.queue_column.review_list
     assert review_list.clear_filter_button is not None
+    # WHEN
     review_list.clear_filter_button.click()
+    # THEN
     assert page.tag is None
     assert review_list.clear_filter_button is None
     assert shown_everywhere(window) == ([ACME, DUPONT], [ACME, DUPONT], [ACME, DUPONT])
@@ -81,17 +96,23 @@ def test_the_review_column_shows_every_tag_again(window: MainWindow) -> None:
 
 
 def test_showing_everything_in_the_graph_clears_the_tag(window: MainWindow) -> None:
+    # GIVEN
     page = window.investigation_page
     page.filter_entities("client", page.verdict)
+    # WHEN
     page.graph_area.filter_chip.show_everything()
+    # THEN
     assert page.tag is None
     assert page.queue_column.review_list.entity_filter is None
 
 
 def test_a_tag_that_disappears_stops_filtering(window: MainWindow) -> None:
+    # GIVEN
     page = window.investigation_page
     page.filter_entities("client", page.verdict)
+    # WHEN
     window.remove_tag(ACME, "client")
+    # THEN
     assert page.tag is None
     assert page.graph_area.filter_chip.graph_filter.tag is None
     assert [action.text() for action in page.graph_area.filter_chip.tag_actions.values()] == [
@@ -101,9 +122,12 @@ def test_a_tag_that_disappears_stops_filtering(window: MainWindow) -> None:
 
 
 def test_the_filter_follows_new_tags(window: MainWindow) -> None:
+    # GIVEN
     page = window.investigation_page
     page.filter_entities("client", page.verdict)
+    # WHEN
     window.add_tag(DUPONT, "client")
+    # THEN
     assert page.tag == "client"
     assert shown_everywhere(window)[1] == [ACME, DUPONT]
 
@@ -114,11 +138,14 @@ def test_an_investigation_without_tags_disables_the_tag_choices(
     theme_controller: ThemeController,
     tmp_path: Path,
 ) -> None:
+    # GIVEN
     library = InvestigationLibrary(tmp_path / "empty")
     library.create(INVESTIGATION_NAME, "")
     window = MainWindow(settings, theme_controller, demo_collection_environment(), library)
     qtbot.addWidget(window)
+    # WHEN
     window.open_investigation(INVESTIGATION_NAME)
+    # THEN
     page = window.investigation_page
     assert not page.graph_area.filter_chip.tag_menu.isEnabled()
     assert page.graph_area.filter_chip.tag_menu.title() == "Tag\u00a0: aucun dans l'enquête"
