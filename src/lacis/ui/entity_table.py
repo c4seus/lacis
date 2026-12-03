@@ -241,7 +241,7 @@ class EntityFilter(QSortFilterProxyModel):
             self.invalidateRowsFilter()
 
     @override
-    def filterAcceptsRow(self, source_row: int, source_parent: Index) -> bool:
+    def filterAcceptsRow(self, source_row: int, _source_parent: Index) -> bool:
         row = self.entity_model.rows[source_row]
         if self.flagged_only and not row.flagged:
             return False

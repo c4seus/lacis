@@ -46,6 +46,7 @@ dev = [
     "ruff>=0.8",
     "types-jsonschema>=4.18",
     "types-Markdown>=3.4",
+    "vulture>=2.16",
 ]
 windows-installer = [
     "nuitka==4.4.1",
@@ -79,6 +80,10 @@ select = ["E", "W", "F", "I", "N", "B", "UP", "SIM", "RUF", "PL", "PT", "C4", "P
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004"]
+
+[tool.vulture]
+ignore_decorators = ["@override"]
+ignore_names = ["args", "autocommit", "foreign_company", "msg"]
 
 [tool.mypy]
 python_version = "3.12"
