@@ -213,6 +213,11 @@ class GraphStructure:
     def initial_positions(self, known: dict[str, Point]) -> dict[str, Point]:
         return initial_positions(self.entities, self.layered_pairs, self.director_only, known)
 
+    def layout_request(self, known: dict[str, Point]) -> LayoutRequest:
+        return LayoutRequest(
+            self.entities, self.pairs, self.layered_pairs, self.director_only, known
+        )
+
 
 def read_structure(connection: sqlite3.Connection) -> GraphStructure:
     graph_store = GraphStore(connection)
@@ -271,14 +276,7 @@ def lay_out_investigation(
     newcomers = {entity.identifier for entity in structure.entities} - set(known)
     if not newcomers:
         return 0
-    request = LayoutRequest(
-        structure.entities,
-        structure.pairs,
-        structure.layered_pairs,
-        structure.director_only,
-        known,
-    )
-    positions = lay_out(request, pause)
+    positions = lay_out(structure.layout_request(known), pause)
     PositionStore(connection).save(
         {identifier: Position(*positions[identifier]) for identifier in sorted(newcomers)}
     )

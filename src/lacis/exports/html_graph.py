@@ -11,7 +11,7 @@ from lacis.design.tokens import DARK_THEME, FONT_FAMILIES, LIGHT_THEME, Colours
 from lacis.details import EntityDetails, entity_details, written_moment
 from lacis.exports.json_export import ExportScope, Plain
 from lacis.graph.drawing import GraphDrawing, GraphNode, graph_drawing, read_structure
-from lacis.graph.layout import LayoutRequest, lay_out
+from lacis.graph.layout import lay_out
 from lacis.product import RESOURCE_DIRECTORY
 from lacis.signals.store import SignalReport
 from lacis.storage.investigations import Investigation
@@ -45,14 +45,7 @@ def placed_drawing(connection: sqlite3.Connection, report: SignalReport | None) 
         return drawing
     structure = read_structure(connection)
     known = {node.identifier: (node.x, node.y) for node in drawing.nodes if node.placed}
-    request = LayoutRequest(
-        structure.entities,
-        structure.pairs,
-        structure.layered_pairs,
-        structure.director_only,
-        known,
-    )
-    positions = lay_out(request)
+    positions = lay_out(structure.layout_request(known))
     nodes = tuple(
         replace(node, x=positions[node.identifier][0], y=positions[node.identifier][1])
         for node in drawing.nodes
