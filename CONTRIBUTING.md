@@ -38,7 +38,7 @@ cd lacis
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
-ruff check . ; ruff format --check . ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; python scripts/check_test_steps.py ; mypy ; pytest --numprocesses auto --cov
+ruff check . ; ruff format --check . ; vulture src ; python scripts/check_no_comments.py ; python scripts/check_french_typography.py ; python scripts/check_test_steps.py ; mypy ; pytest --numprocesses auto --cov
 ```
 
 The PDF report needs Pango, which Windows does not provide. Install [MSYS2](https://www.msys2.org/), then run `pacman -S mingw-w64-ucrt-x86_64-pango mingw-w64-ucrt-x86_64-ntldd` in its shell: WeasyPrint finds Pango in `C:\msys64\ucrt64\bin`. Without it, the PDF tests are skipped and the installer cannot be built.
@@ -60,7 +60,7 @@ The demonstration serves the fictional companies of the « faux plombiers » sce
 | Target | What it does |
 |---|---|
 | `make install` | Installs Lacis in editable mode with the development tools |
-| `make lint` | Runs ruff, the format check and the no-comments check |
+| `make lint` | Runs ruff, the format check, vulture, and the checks of comments, French typography and test steps |
 | `make format` | Fixes lint issues and formats the code |
 | `make types` | Runs mypy in strict mode |
 | `make test` | Runs the tests on the offscreen Qt platform |
@@ -214,6 +214,7 @@ Established acronyms of the domain stay as they are: `siren`, `siret`, `naf`, `b
 
 - **ruff** lints and formats the code. The configuration is in `pyproject.toml`.
 - **mypy** runs in strict mode on `src`, `tests` and `scripts`. `Any` and `# type: ignore` need a reason visible in the code around them.
+- **vulture** looks for dead code in `src` alone, so that code used only by the tests is reported. It skips the methods marked `@override`, which Qt or the standard library call, and the names in the `ignore_names` of `pyproject.toml`, which the standard library reads or Lacis reaches by name. Name an unused parameter of an override with a leading underscore, as `_source_parent`.
 
 ## Tests
 

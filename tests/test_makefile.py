@@ -3,6 +3,8 @@ from pathlib import Path
 
 import pytest
 
+from workflows import workflow_jobs
+
 MAKEFILE = Path(__file__).resolve().parent.parent / "Makefile"
 CONTRIBUTING = MAKEFILE.parent / "CONTRIBUTING.md"
 RULE = re.compile(r"^([a-z][a-z-]*):")
@@ -114,3 +116,22 @@ def test_the_contributing_guide_describes_every_target() -> None:
     described = re.findall(r"^\| `make ([a-z-]+)` \|", guide, re.MULTILINE)
     # THEN
     assert sorted(described) == sorted(set(phony_targets()) - {"help"})
+
+
+def test_make_lint_looks_for_dead_code_in_the_source_alone() -> None:
+    # WHEN
+    lint = recipes()["lint"]
+    # THEN
+    assert "vulture src" in lint
+
+
+def test_the_ci_runs_every_check_of_make_lint() -> None:
+    # GIVEN
+    checks = [command.replace("$(PYTHON)", "python") for command in recipes()["lint"]]
+    # WHEN
+    ci_commands = [
+        command.replace(" --output-format=github", "")
+        for command in re.findall(r"^\s+run: (.+)$", workflow_jobs("ci.yml")["lint"], re.MULTILINE)
+    ]
+    # THEN
+    assert [check for check in checks if check not in ci_commands] == []
