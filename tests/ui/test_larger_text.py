@@ -131,24 +131,44 @@ def select(main_window: MainWindow, label: str) -> None:
 
 
 def test_the_home_screen_keeps_every_text_whole(main_window: MainWindow) -> None:
-    assert layout_problems(main_window) == []
+    # WHEN
+    problems = layout_problems(main_window)
+    # THEN
+    assert problems == []
+
+
+def test_the_creation_panel_keeps_every_text_whole(main_window: MainWindow) -> None:
+    # WHEN
     main_window.home_screen.start_creation()
     settle()
+    # THEN
     assert layout_problems(main_window) == []
 
 
 def test_the_investigation_keeps_every_text_whole(main_window: MainWindow) -> None:
+    # WHEN
     open_the_plumbers(main_window)
+    # THEN
     assert layout_problems(main_window) == []
-    select(main_window, "DUPONT SERVICES")
+
+
+@pytest.mark.parametrize("label", ["DUPONT SERVICES", "Jean Pierre DUPONT\n1980-05"])
+def test_the_sheet_of_an_entity_keeps_every_text_whole(
+    main_window: MainWindow, label: str
+) -> None:
+    # GIVEN
+    open_the_plumbers(main_window)
+    # WHEN
+    select(main_window, label)
+    # THEN
     assert main_window.investigation_page.details_panel.entity_sheet.link_rows
-    assert layout_problems(main_window) == []
-    select(main_window, "Jean Pierre DUPONT\n1980-05")
     assert layout_problems(main_window) == []
 
 
 def test_the_investigation_fits_a_small_screen(main_window: MainWindow) -> None:
+    # WHEN
     open_the_plumbers(main_window)
+    # THEN
     assert main_window.size() == SMALL_SCREEN
     assert main_window.minimumSizeHint().width() <= SMALL_SCREEN.width()
     assert main_window.minimumSizeHint().height() <= SMALL_SCREEN.height()
@@ -157,8 +177,11 @@ def test_the_investigation_fits_a_small_screen(main_window: MainWindow) -> None:
 def test_the_text_size_can_change_while_an_investigation_is_open(
     main_window: MainWindow, theme_controller: ThemeController, text_size: int
 ) -> None:
+    # GIVEN
     open_the_plumbers(main_window)
     select(main_window, "DUPONT SERVICES")
+    # WHEN
     theme_controller.set_text_size(300 - text_size)
     settle()
+    # THEN
     assert layout_problems(main_window) == []
