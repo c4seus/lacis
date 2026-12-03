@@ -38,6 +38,7 @@ dependencies = [
 dev = [
     "jsonschema>=4.18",
     "mypy>=1.13",
+    "pylint>=4.1",
     "pypdf>=4",
     "pytest>=8.3",
     "pytest-cov>=6.0",
@@ -80,6 +81,9 @@ select = ["E", "W", "F", "I", "N", "B", "UP", "SIM", "RUF", "PL", "PT", "C4", "P
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR2004"]
+
+[tool.pylint.similarities]
+min-similarity-lines = 4
 
 [tool.vulture]
 ignore_decorators = ["@override"]

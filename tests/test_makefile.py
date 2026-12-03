@@ -125,6 +125,13 @@ def test_make_lint_looks_for_dead_code_in_the_source_alone() -> None:
     assert "vulture src" in lint
 
 
+def test_make_lint_looks_for_duplicated_code_in_the_source_alone() -> None:
+    # WHEN
+    lint = recipes()["lint"]
+    # THEN
+    assert "pylint --disable=all --enable=duplicate-code --score=n src" in lint
+
+
 def test_the_ci_runs_every_check_of_make_lint() -> None:
     # GIVEN
     checks = [command.replace("$(PYTHON)", "python") for command in recipes()["lint"]]
