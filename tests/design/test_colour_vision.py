@@ -24,6 +24,7 @@ def seen_contrast(theme: Theme, colour: str, vision: ColourVision) -> float:
 def test_the_simulation_moves_reds() -> None:
     # WHEN
     seen = simulated("#ff0000", ColourVision.PROTANOPIA)
+
     # THEN
     assert seen != "#ff0000"
 
@@ -33,6 +34,7 @@ def test_the_simulation_moves_reds() -> None:
 def test_the_simulation_keeps_greys(vision: ColourVision, grey: str) -> None:
     # WHEN
     seen = simulated(grey, vision)
+
     # THEN
     assert seen == grey
 
@@ -45,6 +47,7 @@ def test_the_lines_of_the_graph_stay_visible_without_full_colour_vision(
 ) -> None:
     # WHEN
     contrast = seen_contrast(theme, colour, vision)
+
     # THEN
     assert contrast >= LARGE_TEXT_AND_INTERFACE_MINIMUM_RATIO
 
@@ -57,6 +60,7 @@ def test_the_entities_of_the_graph_stay_visible_without_full_colour_vision(
 ) -> None:
     # WHEN
     contrast = seen_contrast(theme, colour, vision)
+
     # THEN
     assert contrast >= LARGE_SHAPE_MINIMUM_RATIO
 
@@ -64,6 +68,7 @@ def test_the_entities_of_the_graph_stay_visible_without_full_colour_vision(
 def test_each_kind_of_entity_has_its_own_shape() -> None:
     # WHEN
     shapes = set(SHAPES.values())
+
     # THEN
     assert len(shapes) == len(SHAPES)
 
@@ -71,10 +76,12 @@ def test_each_kind_of_entity_has_its_own_shape() -> None:
 def test_each_severity_is_told_by_its_ring_and_not_only_by_its_colour() -> None:
     # GIVEN
     colours = THEMES[0].colours
+
     # WHEN
     signatures = {
         (RING_COUNTS[severity], ring_pen(colours, severity).style()) for severity in Severity
     }
+
     # THEN
     assert len(signatures) == len(Severity)
     assert ring_pen(colours, Severity.LOW).style() == Qt.PenStyle.CustomDashLine
@@ -84,6 +91,7 @@ def test_each_kind_of_link_is_told_by_its_line_and_not_only_by_its_colour() -> N
     # GIVEN
     colours = THEMES[0].colours
     edges = [GraphEdge(kind.value, kind, "source", "target", "") for kind in EdgeKind]
+
     # WHEN
     signatures = {
         (
@@ -93,5 +101,6 @@ def test_each_kind_of_link_is_told_by_its_line_and_not_only_by_its_colour() -> N
         )
         for edge in edges
     }
+
     # THEN
     assert len(signatures) == len(EdgeKind)

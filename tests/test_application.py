@@ -75,6 +75,7 @@ def remove_theme_controllers_created_by_main(
 def test_the_application_has_its_name_organisation_and_version(qapp: QApplication) -> None:
     # WHEN
     configure_application(qapp)
+
     # THEN
     assert qapp.applicationName() == APPLICATION_NAME
     assert qapp.applicationDisplayName() == APPLICATION_NAME
@@ -85,6 +86,7 @@ def test_the_application_has_its_name_organisation_and_version(qapp: QApplicatio
 def test_the_application_is_known_to_the_desktop_with_its_icon(qapp: QApplication) -> None:
     # WHEN
     configure_application(qapp)
+
     # THEN
     assert qapp.desktopFileName() == "io.github.c4seus.lacis"
     assert QSize(16, 16) in qapp.windowIcon().availableSizes()
@@ -94,6 +96,7 @@ def test_the_application_is_known_to_the_desktop_with_its_icon(qapp: QApplicatio
 def test_the_application_uses_the_bundled_inter_font(qapp: QApplication) -> None:
     # WHEN
     configure_application(qapp)
+
     # THEN
     assert QFontInfo(qapp.font()).family() == "Inter"
 
@@ -101,6 +104,7 @@ def test_the_application_uses_the_bundled_inter_font(qapp: QApplication) -> None
 def test_the_application_speaks_french(qapp: QApplication) -> None:
     # WHEN
     configure_application(qapp)
+
     # THEN
     assert QLocale().language() == QLocale.Language.French
     assert QLocale().territory() == QLocale.Country.France
@@ -109,6 +113,7 @@ def test_the_application_speaks_french(qapp: QApplication) -> None:
 def test_creating_the_application_reuses_the_running_one(qapp: QApplication) -> None:
     # WHEN
     application = create_application(["lacis"])
+
     # THEN
     assert application is qapp
 
@@ -119,6 +124,7 @@ def test_the_version_option_prints_the_version_and_exits(
     # WHEN
     with pytest.raises(SystemExit) as exit_information:
         main(["lacis", "--version"])
+
     # THEN
     assert exit_information.value.code == 0
     assert capsys.readouterr().out.strip() == f"Lacis {__version__}"
@@ -129,9 +135,11 @@ def test_python_m_lacis_runs_the_same_command(
 ) -> None:
     # GIVEN
     monkeypatch.setattr(sys, "argv", ["lacis", "--version"])
+
     # WHEN
     with pytest.raises(SystemExit) as exit_information:
         runpy.run_module("lacis", run_name="__main__")
+
     # THEN
     assert exit_information.value.code == 0
     assert capsys.readouterr().out.strip() == f"Lacis {__version__}"
@@ -141,6 +149,7 @@ def test_an_unknown_option_is_refused(capsys: pytest.CaptureFixture[str]) -> Non
     # WHEN
     with pytest.raises(SystemExit) as exit_information:
         main(["lacis", "--unknown"])
+
     # THEN
     assert exit_information.value.code == 2
     assert "--unknown" in capsys.readouterr().err
@@ -161,8 +170,10 @@ def test_the_command_without_option_shows_the_main_window_and_runs_the_event_loo
         return 0
 
     monkeypatch.setattr(QApplication, "exec", staticmethod(run_event_loop_once))
+
     # WHEN
     status = main(["lacis"])
+
     # THEN
     assert status == 0
     assert len(visible_main_windows) == 1
@@ -174,8 +185,10 @@ def test_the_command_applies_the_theme_of_the_system(
 ) -> None:
     # GIVEN
     monkeypatch.setattr(QApplication, "exec", staticmethod(lambda: 0))
+
     # WHEN
     main(["lacis"])
+
     # THEN
     assert len(qapp.findChildren(ThemeController)) == 1
     assert qapp.styleSheet() == build_style_sheet(LIGHT_THEME)
@@ -184,6 +197,7 @@ def test_the_command_applies_the_theme_of_the_system(
 def test_settings_are_stored_in_an_ini_file_of_the_user(isolated_user_settings: Path) -> None:
     # WHEN
     settings = create_settings()
+
     # THEN
     assert settings.format() == QSettings.Format.IniFormat
     assert Path(settings.fileName()) == isolated_user_settings / "Lacis" / "Lacis.ini"
@@ -194,8 +208,10 @@ def test_the_command_writes_its_start_to_the_log(
 ) -> None:
     # GIVEN
     monkeypatch.setattr(QApplication, "exec", staticmethod(lambda: 0))
+
     # WHEN
     main(["lacis"])
+
     # THEN
     log_text = (isolated_log_directory / "lacis.log").read_text(encoding="utf-8")
     assert f"Lacis {__version__} started" in log_text
@@ -206,8 +222,10 @@ def test_the_command_shows_unexpected_errors_in_a_dialog(
 ) -> None:
     # GIVEN
     monkeypatch.setattr(QApplication, "exec", staticmethod(lambda: 0))
+
     # WHEN
     main(["lacis"])
+
     # THEN
     assert isinstance(getattr(sys.excepthook, "__self__", None), UnexpectedErrorHandler)
 
@@ -230,8 +248,10 @@ def test_the_command_collects_from_the_real_apis_by_default(
 ) -> None:
     # GIVEN
     monkeypatch.setattr(QApplication, "exec", staticmethod(lambda: 0))
+
     # WHEN
     main(["lacis"])
+
     # THEN
     [main_window] = shown_main_windows
     assert main_window.collection_environment is REAL_COLLECTION_ENVIRONMENT
@@ -243,8 +263,10 @@ def test_the_demo_option_starts_lacis_on_the_fake_api(
 ) -> None:
     # GIVEN
     monkeypatch.setattr(QApplication, "exec", staticmethod(lambda: 0))
+
     # WHEN
     main(["lacis", "--demo"])
+
     # THEN
     [main_window] = shown_main_windows
     assert main_window.windowTitle() == DEMO_WINDOW_TITLE
@@ -258,9 +280,11 @@ def test_the_demo_collects_from_the_fictional_companies(
     monkeypatch.setattr(QApplication, "exec", staticmethod(lambda: 0))
     main(["lacis", "--demo"])
     [main_window] = shown_main_windows
+
     # WHEN
     with httpx.Client(transport=main_window.collection_environment.transport) as client:
         response = client.get(COMPANY_SEARCH_URL, params={"q": "111111111"})
+
     # THEN
     assert response.json()["results"][0]["nom_complet"] == "ACME PLOMBERIE"
 
@@ -281,8 +305,10 @@ def test_the_demo_never_writes_to_the_real_data_directory(
     monkeypatch.setattr(
         QApplication, "exec", staticmethod(create_an_investigation_during_the_demo)
     )
+
     # WHEN
     status = main(["lacis", "--demo"])
+
     # THEN
     assert status == 0
     [demo_directory] = demo_directories
@@ -297,8 +323,10 @@ def test_the_demo_writes_its_data_directory_to_the_log(
 ) -> None:
     # GIVEN
     monkeypatch.setattr(QApplication, "exec", staticmethod(lambda: 0))
+
     # WHEN
     main(["lacis", "--demo"])
+
     # THEN
     log_text = (isolated_log_directory / "lacis.log").read_text(encoding="utf-8")
     assert "Demonstration mode on the fake API, data directory" in log_text
@@ -314,6 +342,7 @@ def printed_help(capsys: pytest.CaptureFixture[str]) -> str:
 def test_the_help_describes_the_demo_option(capsys: pytest.CaptureFixture[str]) -> None:
     # WHEN
     help_text = printed_help(capsys)
+
     # THEN
     assert "--demo" in help_text
     assert "entreprises fictives" in help_text
@@ -326,8 +355,10 @@ def test_the_pdf_check_writes_a_sample_report_and_quits(
     # GIVEN
     destination = tmp_path / "essai.pdf"
     windows_before = set(qapp.topLevelWidgets())
+
     # WHEN
     status = main(["lacis", "--check-pdf", str(destination)])
+
     # THEN
     assert status == 0
     assert destination.read_bytes().startswith(b"%PDF-")
@@ -344,8 +375,10 @@ def test_the_pdf_check_says_why_the_pdf_cannot_be_written(
 
     monkeypatch.setattr(pdf_report, "weasyprint_module", missing_engine)
     destination = tmp_path / "essai.pdf"
+
     # WHEN
     status = main(["lacis", "--check-pdf", str(destination)])
+
     # THEN
     assert status == 1
     assert capsys.readouterr().err == f"{CHECK_PDF_FAILED}{UNAVAILABLE_TEXT}\n"
@@ -360,8 +393,10 @@ def test_the_pdf_check_says_why_the_file_cannot_be_written(
         raise FileNotFoundError(2, "No such file or directory")
 
     monkeypatch.setattr("lacis.exports.formats.write_pdf_report", unwritable)
+
     # WHEN
     status = main(["lacis", "--check-pdf", str(tmp_path / "absent" / "essai.pdf")])
+
     # THEN
     assert status == 1
     assert capsys.readouterr().err == f"{CHECK_PDF_FAILED}No such file or directory\n"
@@ -370,6 +405,7 @@ def test_the_pdf_check_says_why_the_file_cannot_be_written(
 def test_the_help_describes_the_pdf_check(capsys: pytest.CaptureFixture[str]) -> None:
     # WHEN
     help_text = printed_help(capsys)
+
     # THEN
     assert "--check-pdf FICHIER" in help_text
     assert "vérifier que l'export PDF fonctionne" in help_text
@@ -380,7 +416,9 @@ def test_windows_left_by_the_command_are_deleted_after_each_test(qapp: QApplicat
     windows_before = set(qapp.topLevelWidgets())
     left_window = QWidget()
     left_window.show()
+
     # WHEN
     delete_windows_created_since(qapp, windows_before)
+
     # THEN
     assert set(qapp.topLevelWidgets()) == windows_before

@@ -26,8 +26,10 @@ def test_recorded_expansions_are_read_in_the_order_they_started(
         STARTED_AT, ExpansionOperation.ADDED, "company:111111111", "ACME PLOMBERIE", 0, 1
     )
     log.record(later)
+
     # WHEN
     log.record(earlier)
+
     # THEN
     assert log.expansions() == [earlier, later]
 
@@ -37,6 +39,7 @@ def test_an_investigation_starts_without_recorded_expansions(
 ) -> None:
     # WHEN
     expansions = ExpansionLog(investigation_connection).expansions()
+
     # THEN
     assert expansions == []
 
@@ -44,5 +47,6 @@ def test_an_investigation_starts_without_recorded_expansions(
 def test_every_operation_has_a_label() -> None:
     # WHEN
     labels = [operation.label for operation in ExpansionOperation]
+
     # THEN
     assert labels == ["Ajout depuis la recherche", "Extension", "Actualisation"]

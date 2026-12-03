@@ -22,6 +22,7 @@ from windows_installer_inputs import USAGE_ERROR, installer_inputs_changed, main
 def test_a_change_to_what_the_installer_is_built_from_rebuilds_it(paths: list[str]) -> None:
     # WHEN
     changed = installer_inputs_changed(paths)
+
     # THEN
     assert changed
 
@@ -44,6 +45,7 @@ def test_a_change_outside_what_the_installer_is_built_from_does_not_rebuild_it(
 ) -> None:
     # WHEN
     changed = installer_inputs_changed(paths)
+
     # THEN
     assert not changed
 
@@ -82,8 +84,10 @@ def test_main_writes_whether_the_installer_must_be_rebuilt(
     # GIVEN
     base = commit_file(repository, "README.md")
     head = commit_file(repository, changed_path)
+
     # WHEN
     status = main([base, head])
+
     # THEN
     assert status == 0
     assert capsys.readouterr().out == f"{output}\n"
@@ -92,6 +96,7 @@ def test_main_writes_whether_the_installer_must_be_rebuilt(
 def test_main_requires_a_base_and_a_head(capsys: pytest.CaptureFixture[str]) -> None:
     # WHEN
     status = main(["only-one"])
+
     # THEN
     assert status == USAGE_ERROR
     assert capsys.readouterr().out == "usage: windows_installer_inputs.py BASE HEAD\n"

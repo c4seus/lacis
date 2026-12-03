@@ -61,8 +61,10 @@ def test_the_whole_investigation_is_exported_from_the_file_menu(
     # GIVEN
     destination = tmp_path / "export.json"
     answers = answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
+
     # WHEN
     window.main_menu_bar.export_actions["json"].trigger()
+
     # THEN
     assert answers.offers == [
         ExportOffer(INVESTIGATION_NAME, documents_directory(), 9, None, JSON_FORMAT)
@@ -88,8 +90,10 @@ def test_the_filtered_view_exports_only_the_entities_shown(
     window.investigation_page.graph_area.filter_chip.change(GraphFilter(hidden_kinds=hidden))
     destination = tmp_path / "vue.json"
     answers = answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, True, destination))
+
     # WHEN
     window.exports.export_investigation("json")
+
     # THEN
     companies = {scenario.acme, scenario.dupont_services, scenario.holding, scenario.invest}
     document = read_export(destination)
@@ -110,8 +114,10 @@ def test_the_whole_investigation_can_be_exported_while_a_filter_is_active(
     window.investigation_page.graph_area.filter_chip.change(GraphFilter(hidden_kinds=hidden))
     destination = tmp_path / "tout.json"
     answers = answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
+
     # WHEN
     window.exports.export_investigation("json")
+
     # THEN
     assert answers.offers[0].shown is not None
     assert answers.offers[0].shown < answers.offers[0].total
@@ -124,8 +130,10 @@ def test_a_cancelled_export_writes_nothing(
     # GIVEN
     answers = answer_with(monkeypatch, window, None)
     notified = len(window.notification_area.notifications)
+
     # WHEN
     window.exports.export_investigation("json")
+
     # THEN
     assert len(answers.offers) == 1
     assert list(tmp_path.glob("*.json")) == []
@@ -138,8 +146,10 @@ def test_an_export_that_cannot_be_written_is_reported(
     # GIVEN
     destination = tmp_path / "absent" / "export.json"
     answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
+
     # WHEN
     window.exports.export_investigation("json")
+
     # THEN
     message, kind = last_notification(window)
     assert message.startswith("Impossible d'écrire l'export\u00a0: ")
@@ -156,8 +166,10 @@ def test_an_export_of_a_vanished_investigation_is_reported(
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
     destination = tmp_path / "export.json"
     answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, destination))
+
     # WHEN
     window.exports.export_investigation("json")
+
     # THEN
     message, kind = last_notification(window)
     assert message
@@ -171,8 +183,10 @@ def test_nothing_is_exported_outside_an_investigation(
     # GIVEN
     window.show_home()
     answers = answer_with(monkeypatch, window, ExportRequest(JSON_FORMAT, False, tmp_path))
+
     # WHEN
     window.exports.export_investigation("json")
+
     # THEN
     assert answers.offers == []
 
@@ -191,8 +205,10 @@ def test_the_export_dialog_is_asked(
     # GIVEN
     monkeypatch.setattr(ExportDialog, "exec", lambda _dialog: answer)
     offer = ExportOffer(INVESTIGATION_NAME, tmp_path, 9, None, JSON_FORMAT)
+
     # WHEN
     request = window.exports.ask_export(offer)
+
     # THEN
     if requested:
         assert request == ExportRequest(
@@ -209,8 +225,10 @@ def test_the_report_is_exported_from_the_file_menu(
     destination = tmp_path / "rapport.md"
     request = ExportRequest(MARKDOWN_REPORT_FORMAT, False, destination)
     answers = answer_with(monkeypatch, window, request)
+
     # WHEN
     window.main_menu_bar.export_actions["markdown_report"].trigger()
+
     # THEN
     assert answers.offers[0].chosen_format is MARKDOWN_REPORT_FORMAT
     text = destination.read_text(encoding="utf-8")
@@ -229,8 +247,10 @@ def test_the_obsidian_vault_is_exported_from_the_file_menu(
     destination = tmp_path / "coffre"
     request = ExportRequest(OBSIDIAN_FORMAT, False, destination)
     answers = answer_with(monkeypatch, window, request)
+
     # WHEN
     window.main_menu_bar.export_actions["obsidian"].trigger()
+
     # THEN
     assert answers.offers[0].chosen_format is OBSIDIAN_FORMAT
     assert (destination / f"Enquête {INVESTIGATION_NAME}.md").is_file()
@@ -249,8 +269,10 @@ def test_the_graph_is_exported_for_other_tools_from_the_file_menu(
     file_name = f"graphe{export.extension}"
     destination = tmp_path / file_name
     answers = answer_with(monkeypatch, window, ExportRequest(export, False, destination))
+
     # WHEN
     window.main_menu_bar.export_actions[export.key].trigger()
+
     # THEN
     assert answers.offers[0].chosen_format is export
     assert "ACME PLOMBERIE" in destination.read_text(encoding="utf-8")
@@ -273,8 +295,10 @@ def test_the_pdf_report_is_exported_from_the_file_menu(
     answers = answer_with(
         monkeypatch, window, ExportRequest(PDF_REPORT_FORMAT, False, destination)
     )
+
     # WHEN
     window.main_menu_bar.export_actions["pdf_report"].trigger()
+
     # THEN
     assert answers.offers[0].chosen_format is PDF_REPORT_FORMAT
     [(content, path)] = written
@@ -296,8 +320,10 @@ def test_a_pdf_report_without_weasyprint_is_reported(
     monkeypatch.setattr(pdf_report, "weasyprint_module", missing_library)
     destination = tmp_path / "rapport.pdf"
     answer_with(monkeypatch, window, ExportRequest(PDF_REPORT_FORMAT, False, destination))
+
     # WHEN
     window.exports.export_investigation("pdf_report")
+
     # THEN
     message = (
         "Impossible d'écrire l'export\u00a0: l'export PDF a besoin de WeasyPrint et de la "

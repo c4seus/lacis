@@ -35,8 +35,10 @@ def test_the_graph_knows_which_entities_have_a_note(
 ) -> None:
     # GIVEN
     acme, dupont = noted
+
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     assert drawing.require_node(acme).noted
     assert not drawing.require_node(dupont).noted
@@ -51,8 +53,10 @@ def test_a_noted_entity_carries_its_marker_in_the_graph(
     acme, _ = noted
     scene = GraphScene(icon_factory.colours_provider)
     drawing = graph_drawing(builder.connection)
+
     # WHEN
     scene.show_drawing(drawing)
+
     # THEN
     item = scene.node_items[acme]
     assert item.boundingRect().contains(note_marker_area(item.node))
@@ -73,9 +77,11 @@ def test_a_noted_entity_is_painted_with_its_marker(
     scene.show_drawing(graph_drawing(builder.connection))
     image = blank_image()
     painter = QPainter(image)
+
     # WHEN
     scene.render(painter)
     painter.end()
+
     # THEN
     assert image != blank_image()
 
@@ -85,8 +91,10 @@ def test_the_entity_rows_know_which_entities_have_a_note(
 ) -> None:
     # GIVEN
     acme, dupont = noted
+
     # WHEN
     rows = tuple(entity_rows(builder.connection, None))
+
     # THEN
     assert {row.identifier: row.noted for row in rows} == {acme: True, dupont: False}
 
@@ -97,8 +105,10 @@ def test_the_entities_table_shows_which_entities_have_a_note(
     # GIVEN
     rows = tuple(entity_rows(builder.connection, None))
     model = EntityTableModel(icon_factory.colours_provider)
+
     # WHEN
     model.show_rows(rows)
+
     # THEN
     cells = [model.index(index, EntityColumn.NOTE) for index in range(len(rows))]
     assert [cell.data() for cell in cells] == ["Oui", ""]
@@ -113,7 +123,9 @@ def test_the_legend_draws_the_note_marker(qtbot: QtBot, icon_factory: IconFactor
     # GIVEN
     swatch = NoteSwatch(icon_factory.colours_provider)
     qtbot.addWidget(swatch)
+
     # WHEN
     picture = swatch.grab()
+
     # THEN
     assert not picture.isNull()

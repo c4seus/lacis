@@ -73,6 +73,7 @@ def shown(
 def test_an_empty_sheet_waits_for_a_selection(sheet: EntitySheet) -> None:
     # WHEN
     details = sheet.details
+
     # THEN
     assert details is None
     assert sheet.empty_label.text() == "La fiche de l'entité sélectionnée s'affichera ici."
@@ -84,6 +85,7 @@ def test_a_company_sheet_shows_its_head(
 ) -> None:
     # WHEN
     details = shown(sheet, builder, scenario, scenario.dupont_services)
+
     # THEN
     assert sheet.kind_label.text() == "Entreprise"
     assert [label.text() for label in sheet.badge_labels] == ["Fermée"]
@@ -102,8 +104,10 @@ def test_an_expanded_entity_offers_to_expand_it_again(
 ) -> None:
     # GIVEN
     jean = builder.person("Jean", "DUPONT", expanded=True)
+
     # WHEN
     shown(sheet, builder, scenario, jean)
+
     # THEN
     assert sheet.expand_button.text() == "Étendre à nouveau"
     assert sheet.expanded_label.isVisible()
@@ -127,8 +131,10 @@ def test_each_kind_has_its_sheet(
 ) -> None:
     # GIVEN
     entity, kind_label, expandable, with_directory = expected
+
     # WHEN
     shown(sheet, builder, scenario, getattr(scenario, entity))
+
     # THEN
     assert sheet.kind_label.text() == kind_label
     assert sheet.expand_button.isVisible() is expandable
@@ -140,8 +146,10 @@ def test_the_depth_menu_offers_three_depths(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     texts = [action.text() for action in sheet.depth_menu.actions()]
+
     # THEN
     assert texts == ["Profondeur 1", "Profondeur 2", "Profondeur 3"]
 
@@ -157,9 +165,11 @@ def test_the_depth_menu_chooses_how_far_to_expand(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     with qtbot.waitSignal(sheet.expansion_requested) as requested:
         sheet.depth_menu.actions()[2].trigger()
+
     # THEN
     assert requested.args == [scenario.dupont_services, "DUPONT SERVICES", 3, False]
 
@@ -169,9 +179,11 @@ def test_the_expand_button_expands_to_the_first_depth(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     with qtbot.waitSignal(sheet.expansion_requested) as requested:
         sheet.expand_button.click()
+
     # THEN
     assert requested.args == [scenario.dupont_services, "DUPONT SERVICES", 1, False]
 
@@ -200,9 +212,11 @@ def test_the_keyboard_opens_the_depth_menu(
         QTest.keyClick(menu, Qt.Key.Key_Return)
 
     menu.aboutToShow.connect(lambda: QTimer.singleShot(0, choose_the_second_depth))
+
     # WHEN
     with qtbot.waitSignal(sheet.expansion_requested) as requested:
         QTest.keyClick(sheet.expand_button, *keys)
+
     # THEN
     assert requested.args == [scenario.dupont_services, "DUPONT SERVICES", 2, False]
     assert not menu.isVisible()
@@ -213,10 +227,12 @@ def test_other_keys_leave_the_depth_menu_closed(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     with qtbot.assertNotEmitted(sheet.depth_menu.aboutToShow):
         QTest.keyClick(sheet.expand_button, Qt.Key.Key_Down)
         QTest.keyClick(sheet.expand_button, Qt.Key.Key_Up, Qt.KeyboardModifier.AltModifier)
+
     # THEN
     assert not sheet.depth_menu.isVisible()
 
@@ -226,8 +242,10 @@ def test_the_expand_button_tells_how_to_open_the_depth_menu(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     description = sheet.expand_button.accessibleDescription()
+
     # THEN
     assert description == DEPTH_MENU_HINT
 
@@ -238,9 +256,11 @@ def test_expanding_again_refreshes_the_entity(
     # GIVEN
     jean = builder.person("Jean", "DUPONT", expanded=True)
     shown(sheet, builder, scenario, jean)
+
     # WHEN
     with qtbot.waitSignal(sheet.expansion_requested) as requested:
         sheet.depth_menu.actions()[1].trigger()
+
     # THEN
     assert requested.args == [jean, "Jean DUPONT", 2, True]
 
@@ -253,8 +273,10 @@ def test_the_directory_link_opens_the_entity_page(
 ) -> None:
     # GIVEN
     details = shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     sheet.directory_button.click()
+
     # THEN
     assert opened_urls == [QUrl(details.directory_url)]
 
@@ -264,9 +286,11 @@ def test_copying_puts_the_identifier_in_the_clipboard(
 ) -> None:
     # GIVEN
     details = shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     with qtbot.waitSignal(sheet.copied) as copied:
         sheet.copy_button.click()
+
     # THEN
     assert QGuiApplication.clipboard().text() == details.copy_value
     assert copied.args == [f"«\u00a0{details.copy_value}\u00a0» copié dans le presse-papiers."]
@@ -280,6 +304,7 @@ def test_actions_without_an_entity_do_nothing(
         sheet.expand(1)
         sheet.copy()
         sheet.open_directory()
+
     # THEN
     assert opened_urls == []
 
@@ -289,6 +314,7 @@ def test_the_signals_name_the_entities_that_justify_them(
 ) -> None:
     # WHEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # THEN
     [card] = sheet.signal_cards
     assert card.property("severity") == "high"
@@ -311,9 +337,11 @@ def test_clicking_a_justifying_entity_selects_it(
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
     chip = sheet.signal_cards[0].chips[0]
+
     # WHEN
     with qtbot.waitSignal(sheet.entity_chosen) as chosen:
         QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
+
     # THEN
     assert chosen.args == [scenario.acme]
 
@@ -329,9 +357,11 @@ def test_a_justifying_entity_is_selected_with_the_keyboard(
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
     chip = sheet.signal_cards[0].chips[0]
+
     # WHEN
     with qtbot.waitSignal(sheet.entity_chosen) as chosen:
         QTest.keyClick(chip, key)
+
     # THEN
     assert chosen.args == [scenario.acme]
 
@@ -343,10 +373,12 @@ def test_other_keys_and_buttons_leave_a_justifying_entity_alone(
     shown(sheet, builder, scenario, scenario.dupont_services)
     chip = sheet.signal_cards[0].chips[0]
     chosen = chosen_entities(sheet)
+
     # WHEN
     QTest.keyClick(chip, Qt.Key.Key_A)
     QTest.mouseClick(chip, Qt.MouseButton.RightButton)
     qtbot.wait(10)
+
     # THEN
     assert chosen == []
 
@@ -356,8 +388,10 @@ def test_a_justifying_entity_is_reached_with_the_tab_key(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     policy = sheet.signal_cards[0].chips[0].focusPolicy()
+
     # THEN
     assert policy & Qt.FocusPolicy.TabFocus
 
@@ -367,6 +401,7 @@ def test_the_links_of_the_entity_are_listed(
 ) -> None:
     # WHEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # THEN
     assert [(row.role_label.text(), row.chip.label.text()) for row in sheet.link_rows] == [
         ("Président", "Jean DUPONT"),
@@ -382,9 +417,11 @@ def test_clicking_a_link_selects_its_entity(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     with qtbot.waitSignal(sheet.entity_chosen) as chosen:
         QTest.mouseClick(sheet.link_rows[0].chip, Qt.MouseButton.LeftButton)
+
     # THEN
     assert chosen.args == [scenario.jean]
 
@@ -394,6 +431,7 @@ def test_the_sources_show_their_date_and_fingerprint(
 ) -> None:
     # WHEN
     details = shown(sheet, builder, scenario, scenario.dupont_services)
+
     # THEN
     [row] = sheet.source_rows
     [source] = details.sources
@@ -410,9 +448,11 @@ def test_the_raw_button_of_a_source_asks_for_its_raw_response(
     # GIVEN
     details = shown(sheet, builder, scenario, scenario.dupont_services)
     [row] = sheet.source_rows
+
     # WHEN
     with qtbot.waitSignal(sheet.raw_requested) as requested:
         row.raw_button.click()
+
     # THEN
     assert requested.args == [details.sources[0].response_identifier]
 
@@ -427,8 +467,10 @@ def test_medium_and_low_signals_have_their_own_colour(
     # GIVEN
     details = details_of(builder, scenario, scenario.dupont_services)
     card = replace(details.signals[0], severity=severity)
+
     # WHEN
     sheet.show_details(replace(details, signals=(card,)))
+
     # THEN
     assert sheet.signal_cards[0].property("severity") == severity.value
 
@@ -441,8 +483,10 @@ def test_an_entity_without_signals_links_or_sources_shows_its_annotations(
     builder.connection.execute("DELETE FROM entity_source")
     details = entity_details(builder.connection, lonely, None)
     assert details is not None
+
     # WHEN
     sheet.show_details(details)
+
     # THEN
     assert [title.title for title in sheet.section_titles] == ["Verdict", "Notes", "Tags"]
     assert not sheet.facts.isVisible()
@@ -451,8 +495,10 @@ def test_an_entity_without_signals_links_or_sources_shows_its_annotations(
 def test_a_flow_layout_wants_the_size_of_its_visible_widgets_and_margins(qtbot: QtBot) -> None:
     # GIVEN
     _container, layout, label = wrapping_label_layout(qtbot)
+
     # WHEN
     hint = layout.sizeHint()
+
     # THEN
     assert hint == QSize(label.sizeHint().width() + 6, label.sizeHint().height() + 4)
 
@@ -474,8 +520,10 @@ def wrapping_label_layout(qtbot: QtBot) -> tuple[QWidget, FlowLayout, QLabel]:
 def test_a_flow_layout_is_as_high_as_its_wrapped_widget(qtbot: QtBot) -> None:
     # GIVEN
     _container, layout, label = wrapping_label_layout(qtbot)
+
     # WHEN
     height = layout.heightForWidth(106)
+
     # THEN
     assert height == label.heightForWidth(100) + 4
     assert label.heightForWidth(100) > label.sizeHint().height()
@@ -484,9 +532,11 @@ def test_a_flow_layout_is_as_high_as_its_wrapped_widget(qtbot: QtBot) -> None:
 def test_a_flow_layout_narrows_a_wrapping_widget_to_its_width(qtbot: QtBot) -> None:
     # GIVEN
     container, layout, label = wrapping_label_layout(qtbot)
+
     # WHEN
     container.resize(106, layout.heightForWidth(106))
     container.show()
+
     # THEN
     assert label.width() == 100
 
@@ -494,6 +544,7 @@ def test_a_flow_layout_narrows_a_wrapping_widget_to_its_width(qtbot: QtBot) -> N
 def test_an_empty_flow_layout_wants_no_room() -> None:
     # WHEN
     hint = FlowLayout().sizeHint()
+
     # THEN
     assert hint == QSize(0, 0)
 
@@ -501,8 +552,10 @@ def test_an_empty_flow_layout_wants_no_room() -> None:
 def test_a_flow_layout_holds_its_widgets_on_one_line_at_best(qtbot: QtBot) -> None:
     # GIVEN
     _container, layout, _labels = six_labels_layout(qtbot)
+
     # WHEN
     hint = layout.sizeHint()
+
     # THEN
     assert hint == QSize(6 * 60 + 5 * 4, 20)
     assert layout.count() == 6
@@ -523,8 +576,10 @@ def six_labels_layout(qtbot: QtBot) -> tuple[QWidget, FlowLayout, list[QLabel]]:
 def test_a_flow_layout_needs_the_width_of_its_widest_widget(qtbot: QtBot) -> None:
     # GIVEN
     _container, layout, _labels = six_labels_layout(qtbot)
+
     # WHEN
     minimum = layout.minimumSize()
+
     # THEN
     assert minimum.width() == 60
     assert layout.expandingDirections() == Qt.Orientation(0)
@@ -533,8 +588,10 @@ def test_a_flow_layout_needs_the_width_of_its_widest_widget(qtbot: QtBot) -> Non
 def test_a_flow_layout_wraps_its_widgets(qtbot: QtBot) -> None:
     # GIVEN
     _container, layout, _labels = six_labels_layout(qtbot)
+
     # WHEN
     height = layout.heightForWidth(130)
+
     # THEN
     assert height == 3 * 20 + 2 * 2
 
@@ -542,9 +599,11 @@ def test_a_flow_layout_wraps_its_widgets(qtbot: QtBot) -> None:
 def test_a_wrapped_widget_goes_to_the_next_line(qtbot: QtBot) -> None:
     # GIVEN
     container, _layout, labels = six_labels_layout(qtbot)
+
     # WHEN
     container.resize(130, 64)
     container.show()
+
     # THEN
     assert labels[2].y() == 22
 
@@ -552,8 +611,10 @@ def test_a_wrapped_widget_goes_to_the_next_line(qtbot: QtBot) -> None:
 def test_a_flow_layout_has_no_item_past_its_end(qtbot: QtBot) -> None:
     # GIVEN
     _container, layout, _labels = six_labels_layout(qtbot)
+
     # WHEN
     found = (layout.itemAt(9), layout.takeAt(9))
+
     # THEN
     assert found == (None, None)
 
@@ -561,8 +622,10 @@ def test_a_flow_layout_has_no_item_past_its_end(qtbot: QtBot) -> None:
 def test_a_widget_taken_from_a_flow_layout_leaves_it(qtbot: QtBot) -> None:
     # GIVEN
     _container, layout, _labels = six_labels_layout(qtbot)
+
     # WHEN
     taken = layout.takeAt(0)
+
     # THEN
     assert taken is not None
     assert layout.count() == 5
@@ -573,8 +636,10 @@ def test_a_hidden_widget_takes_no_room_in_a_flow_layout(qtbot: QtBot) -> None:
     _container, layout, labels = six_labels_layout(qtbot)
     labels[0].hide()
     labels[1].hide()
+
     # WHEN
     height = layout.heightForWidth(130)
+
     # THEN
     assert height == 2 * 20 + 2
 
@@ -583,6 +648,7 @@ def test_the_raw_response_dialog_shows_the_text(qtbot: QtBot) -> None:
     # WHEN
     dialog = RawResponseDialog(7, '{\n  "nom": "ACME"\n}')
     qtbot.addWidget(dialog)
+
     # THEN
     assert dialog.windowTitle() == "Réponse brute n° 7"
     assert dialog.text_view.toPlainText() == '{\n  "nom": "ACME"\n}'
@@ -595,6 +661,7 @@ def test_a_person_sheet_lists_its_decisions(
 ) -> None:
     # WHEN
     shown(sheet, builder, scenario, scenario.jean)
+
     # THEN
     assert "DÉCISIONS D'HOMONYMIE" in [title.title_label.text() for title in sheet.section_titles]
     [row] = sheet.decision_rows
@@ -613,9 +680,11 @@ def test_a_decision_is_withdrawn_with_the_keyboard(
     shown(sheet, builder, scenario, scenario.jean)
     [row] = sheet.decision_rows
     row.withdraw_button.setFocus()
+
     # WHEN
     with qtbot.waitSignal(sheet.decision_withdrawal_requested) as withdrawal:
         QTest.keyClick(row.withdraw_button, Qt.Key.Key_Space)
+
     # THEN
     assert withdrawal.args == [
         (scenario.jean, scenario.jean_pierre),
@@ -628,6 +697,7 @@ def test_a_company_sheet_lists_no_decision(
 ) -> None:
     # WHEN
     shown(sheet, builder, scenario, scenario.acme)
+
     # THEN
     assert sheet.decision_rows == []
 
@@ -637,6 +707,7 @@ def test_the_provenance_of_a_link_is_named_and_closed(
 ) -> None:
     # WHEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # THEN
     row = sheet.link_rows[0]
     assert row.provenance_button.accessibleName() == (
@@ -662,8 +733,10 @@ def test_the_provenance_of_a_link_opens_with_the_keyboard(
     shown(sheet, builder, scenario, scenario.dupont_services)
     row = sheet.link_rows[0]
     row.provenance_button.setFocus()
+
     # WHEN
     QTest.keyClick(row.provenance_button, Qt.Key.Key_Space)
+
     # THEN
     assert row.provenance_button.isChecked()
     assert row.provenance.isVisibleTo(sheet)
@@ -677,9 +750,11 @@ def test_the_raw_response_of_a_link_opens_with_the_keyboard(
 ) -> None:
     # GIVEN
     [source] = opened_provenance(sheet, builder, scenario).source_rows
+
     # WHEN
     with qtbot.waitSignal(sheet.raw_requested) as requested:
         QTest.keyClick(source.raw_button, Qt.Key.Key_Space)
+
     # THEN
     assert requested.args == [source.line.response_identifier]
 
@@ -689,8 +764,10 @@ def test_the_provenance_of_a_link_closes_with_the_keyboard(
 ) -> None:
     # GIVEN
     row = opened_provenance(sheet, builder, scenario)
+
     # WHEN
     QTest.keyClick(row.provenance_button, Qt.Key.Key_Space)
+
     # THEN
     assert not row.provenance.isVisibleTo(sheet)
 
@@ -700,6 +777,7 @@ def test_a_same_person_link_comes_from_the_decision_of_the_investigator(
 ) -> None:
     # WHEN
     shown(sheet, builder, scenario, scenario.jean)
+
     # THEN
     [row] = [row for row in sheet.link_rows if row.line.role == "Même personne"]
     assert row.source_rows == []
@@ -716,8 +794,10 @@ def test_a_reference_chip_is_a_link_to_an_entity_of_some_kind(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     interface = interface_of(sheet.signal_cards[0].chips[1])
+
     # THEN
     assert interface.role() is QAccessible.Role.Link
     assert interface.text(QAccessible.Text.Name) == "Sélectionner Jean DUPONT"
@@ -731,9 +811,11 @@ def test_pressing_a_reference_chip_selects_its_entity(
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
     chip = sheet.signal_cards[0].chips[1]
+
     # WHEN
     with qtbot.waitSignal(sheet.entity_chosen) as chosen:
         press(chip)
+
     # THEN
     assert chosen.args == [scenario.jean]
 
@@ -743,6 +825,7 @@ def test_a_signal_card_is_a_group_with_its_explanation_and_score(
 ) -> None:
     # WHEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # THEN
     [card] = sheet.signal_cards
     interface = interface_of(card)
@@ -761,8 +844,10 @@ def test_the_provenance_button_of_a_link_is_an_expandable_button(
 ) -> None:
     # GIVEN
     shown(sheet, builder, scenario, scenario.dupont_services)
+
     # WHEN
     interface = interface_of(sheet.link_rows[0].provenance_button)
+
     # THEN
     assert interface.role() is QAccessible.Role.Button
     assert interface.state().expandable
@@ -782,8 +867,10 @@ def test_the_provenance_of_a_link_tells_whether_it_is_expanded(
     )
     shown(sheet, builder, scenario, scenario.dupont_services)
     button = sheet.link_rows[0].provenance_button
+
     # WHEN
     press(button)
+
     # THEN
     assert interface_of(button).state().expanded
     assert sheet.link_rows[0].provenance.isVisibleTo(sheet)
@@ -794,8 +881,10 @@ def test_a_role_label_has_the_width_of_the_role_column(qtbot: QtBot) -> None:
     # GIVEN
     parent = QWidget()
     qtbot.addWidget(parent)
+
     # WHEN
     label = RoleLabel("Directeur général", parent)
+
     # THEN
     assert label.width() == LINK_ROLE_WIDTH
     assert label.wordWrap()
@@ -806,8 +895,10 @@ def test_a_role_label_widens_with_its_font(qtbot: QtBot) -> None:
     parent = QWidget()
     qtbot.addWidget(parent)
     label = RoleLabel("Directeur général", parent)
+
     # WHEN
     label.setStyleSheet("font-size: 40px;")
+
     # THEN
     assert label.width() > LINK_ROLE_WIDTH
     assert label.width() >= label.fontMetrics().horizontalAdvance("Directeur")
@@ -818,8 +909,10 @@ def test_the_notes_section_shows_the_note_of_the_entity(
 ) -> None:
     # GIVEN
     NoteStore(builder.connection).save(scenario.acme, "Gérant de paille ?")
+
     # WHEN
     shown(sheet, builder, scenario, scenario.acme)
+
     # THEN
     editor = sheet.note_editor
     assert editor is not None
@@ -839,9 +932,11 @@ def test_the_notes_section_sends_the_edited_note(
     editor = sheet.note_editor
     assert editor is not None
     editor.editor.setPlainText("Gérant de paille.")
+
     # WHEN
     with qtbot.waitSignal(sheet.note_edited) as edited:
         editor.flush()
+
     # THEN
     assert edited.args == [scenario.acme, "Gérant de paille."]
 
@@ -852,8 +947,10 @@ def test_a_note_saved_for_another_entity_leaves_the_notes_title_alone(
     # GIVEN
     NoteStore(builder.connection).save(scenario.acme, "Gérant de paille ?")
     shown(sheet, builder, scenario, scenario.acme)
+
     # WHEN
     sheet.show_saved_note(scenario.dupont_services, None)
+
     # THEN
     assert notes_title(sheet).accessibleName() == "Notes, 1 note"
 
@@ -864,8 +961,10 @@ def test_an_erased_note_empties_the_notes_title(
     # GIVEN
     NoteStore(builder.connection).save(scenario.acme, "Gérant de paille ?")
     shown(sheet, builder, scenario, scenario.acme)
+
     # WHEN
     sheet.show_saved_note(scenario.acme, None)
+
     # THEN
     assert notes_title(sheet).accessibleName() == "Notes, aucune"
 
@@ -878,8 +977,10 @@ def test_a_saved_note_does_not_rebuild_the_sheet(
     editor = sheet.note_editor
     NoteStore(builder.connection).save(scenario.acme, "Gérant de paille ?")
     details = details_of(builder, scenario, scenario.acme)
+
     # WHEN
     sheet.show_details(details)
+
     # THEN
     assert sheet.note_editor is editor
     assert sheet.details == details
@@ -893,9 +994,11 @@ def test_leaving_an_entity_saves_its_note(
     editor = sheet.note_editor
     assert editor is not None
     editor.editor.setPlainText("À revoir.")
+
     # WHEN
     with qtbot.waitSignal(sheet.note_edited) as edited:
         shown(sheet, builder, scenario, scenario.dupont_services)
+
     # THEN
     assert edited.args == [scenario.acme, "À revoir."]
     assert sheet.note_editor is not None
@@ -913,9 +1016,11 @@ def test_rebuilding_the_sheet_keeps_the_text_being_written(
     builder.company("NOUVELLE SOCIETE", identifier="company:999999999")
     details = entity_details(builder.connection, scenario.acme, None)
     assert details is not None
+
     # WHEN
     with qtbot.waitSignal(sheet.note_edited):
         sheet.show_details(details)
+
     # THEN
     assert sheet.note_editor is not editor
     assert sheet.note_editor is not None

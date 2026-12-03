@@ -47,8 +47,10 @@ def named_field() -> QLineEdit:
 def test_a_window_where_everything_is_named_has_no_finding(qtbot: QtBot) -> None:
     # GIVEN
     window = window_with(qtbot, QPushButton("Rechercher"), named_tool_button(), named_field())
+
     # WHEN
     findings = interactive_widgets_without_accessible_name(window)
+
     # THEN
     assert findings == []
 
@@ -64,8 +66,10 @@ def test_an_unnamed_interactive_widget_is_reported(
     # GIVEN
     unnamed_widget = create_unnamed_widget()
     window = window_with(qtbot, QPushButton("Rechercher"), unnamed_widget)
+
     # WHEN
     findings = interactive_widgets_without_accessible_name(window)
+
     # THEN
     assert findings == [unnamed_widget]
 
@@ -75,8 +79,10 @@ def test_an_unnamed_custom_widget_that_takes_the_focus_is_reported(qtbot: QtBot)
     custom_widget = QWidget()
     custom_widget.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
     window = window_with(qtbot, custom_widget)
+
     # WHEN
     findings = interactive_widgets_without_accessible_name(window)
+
     # THEN
     assert findings == [custom_widget]
 
@@ -91,8 +97,10 @@ def labelled_field(qtbot: QtBot) -> tuple[QLineEdit, QWidget]:
 def test_a_field_takes_the_name_of_its_label(qtbot: QtBot) -> None:
     # GIVEN
     field, _window = labelled_field(qtbot)
+
     # WHEN
     name = accessible_name(field)
+
     # THEN
     assert name == "Nom de l'enquête"
 
@@ -100,8 +108,10 @@ def test_a_field_takes_the_name_of_its_label(qtbot: QtBot) -> None:
 def test_a_field_named_by_its_label_is_not_reported(qtbot: QtBot) -> None:
     # GIVEN
     _field, window = labelled_field(qtbot)
+
     # WHEN
     findings = interactive_widgets_without_accessible_name(window)
+
     # THEN
     assert findings == []
 
@@ -111,8 +121,10 @@ def test_hidden_and_decorative_widgets_are_ignored(qtbot: QtBot) -> None:
     hidden_button = QToolButton()
     window = window_with(qtbot, QLabel("Lacis"), QWidget(), hidden_button)
     hidden_button.hide()
+
     # WHEN
     findings = interactive_widgets_without_accessible_name(window)
+
     # THEN
     assert findings == []
 
@@ -122,8 +134,10 @@ def test_a_named_widget_that_hands_its_focus_to_a_proxy_is_not_reported(qtbot: Q
     view = QGraphicsView()
     view.setAccessibleName("Graphe de l'enquête")
     window = window_with(qtbot, view)
+
     # WHEN
     findings = interactive_widgets_without_accessible_name(window)
+
     # THEN
     assert view.viewport().focusProxy() is view
     assert findings == []
@@ -133,8 +147,10 @@ def test_an_unnamed_widget_that_hands_its_focus_to_a_proxy_is_reported(qtbot: Qt
     # GIVEN
     view = QGraphicsView()
     window = window_with(qtbot, view)
+
     # WHEN
     findings = interactive_widgets_without_accessible_name(window)
+
     # THEN
     assert findings == [view]
 
@@ -145,8 +161,10 @@ def test_the_tab_order_follows_the_focus_chain(qtbot: QtBot) -> None:
     search_button = QPushButton("Rechercher")
     help_button = named_tool_button()
     window = window_with(qtbot, field, search_button, help_button)
+
     # WHEN
     order = tab_order(window)
+
     # THEN
     assert order == [field, search_button, help_button]
 
@@ -158,8 +176,10 @@ def test_the_tab_order_follows_a_changed_focus_chain(qtbot: QtBot) -> None:
     help_button = named_tool_button()
     window = window_with(qtbot, field, search_button, help_button)
     QWidget.setTabOrder(field, help_button)
+
     # WHEN
     order = tab_order(window)
+
     # THEN
     assert order == [field, help_button, search_button]
 
@@ -173,8 +193,10 @@ def test_the_tab_order_skips_disabled_hidden_and_unfocusable_widgets(qtbot: QtBo
     label = QLabel("Lacis")
     window = window_with(qtbot, field, disabled_button, hidden_button, label)
     hidden_button.hide()
+
     # WHEN
     order = tab_order(window)
+
     # THEN
     assert order == [field]
 
@@ -192,10 +214,12 @@ def test_the_tab_order_matches_what_the_tab_key_does(qtbot: QtBot) -> None:
     window.activateWindow()
     qtbot.waitUntil(window.isActiveWindow)
     widgets[0].setFocus()
+
     # WHEN
     visited = [widgets[0]]
     for _ in range(len(widgets) - 1):
         QTest.keyClick(visited[-1], Qt.Key.Key_Tab)
         visited.append(focused_widget())
+
     # THEN
     assert visited == tab_order(window)

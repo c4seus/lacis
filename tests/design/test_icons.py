@@ -78,6 +78,7 @@ def colours_of(image: QImage) -> set[str]:
 def test_every_icon_is_a_valid_svg_file(name: str) -> None:
     # WHEN
     source = read_icon_source(name)
+
     # THEN
     assert QSvgRenderer(QByteArray(source.encode("utf-8"))).isValid()
 
@@ -86,6 +87,7 @@ def test_every_icon_is_a_valid_svg_file(name: str) -> None:
 def test_every_icon_takes_its_colour_from_the_theme(name: str) -> None:
     # WHEN
     source = read_icon_source(name)
+
     # THEN
     assert CURRENT_COLOUR in source
 
@@ -93,8 +95,10 @@ def test_every_icon_takes_its_colour_from_the_theme(name: str) -> None:
 def test_every_svg_file_of_the_icon_directory_is_listed() -> None:
     # GIVEN
     application_masters = {Path(name).stem for name in (LARGE_MASTER, *SMALL_MASTERS.values())}
+
     # WHEN
     files = {path.stem for path in ICON_DIRECTORY.glob("*.svg")}
+
     # THEN
     assert files == {*ICON_NAMES, LOGO_NAME, *application_masters}
 
@@ -103,6 +107,7 @@ def test_an_unknown_icon_is_refused() -> None:
     # WHEN
     with pytest.raises(UnknownIconError) as refusal:
         read_icon_source("unknown")
+
     # THEN
     assert refusal.value.args == ("unknown",)
 
@@ -123,8 +128,10 @@ def test_each_icon_mode_has_its_colour_token(
 ) -> None:
     # GIVEN
     colours = LIGHT_THEME.colours
+
     # WHEN
     colour = icon_colour(colours, mode, state)
+
     # THEN
     assert colour == getattr(colours, token)
 
@@ -132,8 +139,10 @@ def test_each_icon_mode_has_its_colour_token(
 def test_colouring_an_icon_replaces_every_current_colour() -> None:
     # GIVEN
     source = read_icon_source("more")
+
     # WHEN
     coloured = colour_icon_source(source, "#123456")
+
     # THEN
     assert CURRENT_COLOUR not in coloured
     assert coloured.count("#123456") == source.count(CURRENT_COLOUR)
@@ -142,8 +151,10 @@ def test_colouring_an_icon_replaces_every_current_colour() -> None:
 def test_the_logo_keeps_its_colours_in_the_light_theme() -> None:
     # GIVEN
     source = read_icon_source(LOGO_NAME)
+
     # WHEN
     coloured = colour_logo_source(source, LIGHT_THEME.colours)
+
     # THEN
     assert coloured == source
 
@@ -151,6 +162,7 @@ def test_the_logo_keeps_its_colours_in_the_light_theme() -> None:
 def test_the_logo_takes_the_entity_colours_of_the_dark_theme() -> None:
     # WHEN
     dark_logo = colour_logo_source(read_icon_source(LOGO_NAME), DARK_THEME.colours)
+
     # THEN
     assert DARK_THEME.colours.muted_text in dark_logo
     assert DARK_THEME.colours.company in dark_logo
@@ -162,8 +174,10 @@ def test_the_logo_takes_the_entity_colours_of_the_dark_theme() -> None:
 def test_an_icon_is_painted_with_the_colours_provided(qapp: QApplication) -> None:
     # GIVEN
     icon = IconFactory(lambda: LIGHT_THEME.colours).icon("search")
+
     # WHEN
     pixmap = icon.pixmap(PREVIEW_SIZE)
+
     # THEN
     assert most_opaque_colour(pixmap.toImage()) == QColor(LIGHT_THEME.colours.muted_text)
 
@@ -174,8 +188,10 @@ def test_an_icon_follows_the_colours_when_they_change(qapp: QApplication) -> Non
     icon = IconFactory(lambda: current_colours[0]).icon("search")
     icon.pixmap(PREVIEW_SIZE)
     current_colours[0] = DARK_THEME.colours
+
     # WHEN
     pixmap = icon.pixmap(PREVIEW_SIZE)
+
     # THEN
     assert most_opaque_colour(pixmap.toImage()) == QColor(DARK_THEME.colours.muted_text)
 
@@ -183,8 +199,10 @@ def test_an_icon_follows_the_colours_when_they_change(qapp: QApplication) -> Non
 def test_a_disabled_icon_uses_the_faint_colour(qapp: QApplication) -> None:
     # GIVEN
     icon = IconFactory(lambda: LIGHT_THEME.colours).icon("search")
+
     # WHEN
     pixmap = icon.pixmap(PREVIEW_SIZE, QIcon.Mode.Disabled)
+
     # THEN
     assert most_opaque_colour(pixmap.toImage()) == QColor(LIGHT_THEME.colours.faint_text)
 
@@ -198,8 +216,10 @@ def test_an_icon_on_an_accent_background_takes_the_text_on_accent_colour(
 ) -> None:
     # GIVEN
     icon = IconFactory(lambda: DARK_THEME.colours).icon_on_accent("plus")
+
     # WHEN
     pixmap = icon.pixmap(PREVIEW_SIZE, mode)
+
     # THEN
     assert most_opaque_colour(pixmap.toImage()) == QColor(getattr(DARK_THEME.colours, token))
 
@@ -207,8 +227,10 @@ def test_an_icon_on_an_accent_background_takes_the_text_on_accent_colour(
 def test_icons_stay_sharp_on_high_density_screens(qapp: QApplication) -> None:
     # GIVEN
     icon = IconFactory(lambda: LIGHT_THEME.colours).icon("search")
+
     # WHEN
     pixmap = icon.pixmap(PREVIEW_SIZE, 2.0)
+
     # THEN
     assert pixmap.devicePixelRatio() == 2.0
     assert pixmap.size() == PREVIEW_SIZE * 2
@@ -217,8 +239,10 @@ def test_icons_stay_sharp_on_high_density_screens(qapp: QApplication) -> None:
 def test_the_logo_is_painted_with_the_entity_colours(qapp: QApplication) -> None:
     # GIVEN
     logo = IconFactory(lambda: LIGHT_THEME.colours).logo()
+
     # WHEN
     painted_colours = colours_of(logo.pixmap(PREVIEW_SIZE).toImage())
+
     # THEN
     assert {
         LIGHT_THEME.colours.company,
@@ -253,6 +277,7 @@ def test_a_button_icon_takes_the_colour_of_the_light_theme(
 ) -> None:
     # WHEN
     theme_controller.set_preference(ThemePreference.LIGHT)
+
     # THEN
     assert LIGHT_THEME.colours.muted_text in colours_of(search_button.grab().toImage())
 
@@ -262,8 +287,10 @@ def test_a_button_icon_changes_colour_when_the_theme_changes(
 ) -> None:
     # GIVEN
     theme_controller.set_preference(ThemePreference.LIGHT)
+
     # WHEN
     theme_controller.set_preference(ThemePreference.DARK)
+
     # THEN
     dark_colours = colours_of(search_button.grab().toImage())
     assert DARK_THEME.colours.muted_text in dark_colours
@@ -276,9 +303,11 @@ def test_the_icon_engine_paints_directly_on_a_painter(qapp: QApplication) -> Non
     image = QImage(PREVIEW_SIZE, QImage.Format.Format_ARGB32)
     image.fill(Qt.GlobalColor.transparent)
     painter = QPainter(image)
+
     # WHEN
     icon.paint(painter, QRect(QPoint(0, 0), PREVIEW_SIZE))
     painter.end()
+
     # THEN
     assert most_opaque_colour(image) == QColor(LIGHT_THEME.colours.muted_text)
 
@@ -288,8 +317,10 @@ def test_a_copy_of_the_icon_engine_gives_the_same_pixmaps(qapp: QApplication) ->
     engine = ThemedSvgIconEngine(
         lambda mode, state: colour_icon_source(read_icon_source("search"), "#123456")
     )
+
     # WHEN
     pixmap = engine.clone().pixmap(PREVIEW_SIZE, QIcon.Mode.Normal, QIcon.State.Off)
+
     # THEN
     assert pixmap.size() == PREVIEW_SIZE
     assert most_opaque_colour(pixmap.toImage()) == QColor("#123456")
@@ -300,8 +331,10 @@ def test_the_icon_engine_gives_pixmaps(qapp: QApplication) -> None:
     engine = ThemedSvgIconEngine(
         lambda mode, state: colour_icon_source(read_icon_source("search"), "#123456")
     )
+
     # WHEN
     pixmap = engine.pixmap(PREVIEW_SIZE, QIcon.Mode.Normal, QIcon.State.Off)
+
     # THEN
     assert pixmap.size() == PREVIEW_SIZE
     assert most_opaque_colour(pixmap.toImage()) == QColor("#123456")

@@ -85,6 +85,7 @@ def test_the_vault_has_an_index_and_one_note_per_entity_in_folders_by_kind(
 ) -> None:
     # WHEN
     vault = write_vault(builder, scenario, tmp_path / "vault")
+
     # THEN
     assert sorted(notes_of(vault)) == [
         "Adresses/12 RUE DES LILAS 31000 TOULOUSE.md",
@@ -106,6 +107,7 @@ def test_every_wikilink_leads_to_a_note_of_the_vault(
 ) -> None:
     # WHEN
     notes = notes_of(write_vault(builder, scenario, tmp_path / "vault"))
+
     # THEN
     names = {Path(path).stem for path in notes}
     for text in notes.values():
@@ -117,6 +119,7 @@ def test_the_links_between_notes_match_the_links_of_the_investigation(
 ) -> None:
     # WHEN
     notes = notes_of(write_vault(builder, scenario, tmp_path / "vault"))
+
     # THEN
     by_identifier = {}
     for path, text in notes.items():
@@ -136,6 +139,7 @@ def test_an_entity_note_keeps_its_facts_as_front_matter(
 ) -> None:
     # WHEN
     notes = notes_of(write_vault(builder, scenario, tmp_path / "vault"))
+
     # THEN
     acme = notes["Entreprises/ACME PLOMBERIE.md"]
     properties = acme.split("---\n")[1]
@@ -160,6 +164,7 @@ def test_an_entity_note_describes_the_entity_its_links_signals_and_note(
 ) -> None:
     # WHEN
     notes = notes_of(write_vault(builder, scenario, tmp_path / "vault"))
+
     # THEN
     acme = notes["Entreprises/ACME PLOMBERIE.md"].split("---\n", 2)[2]
     assert acme.startswith(
@@ -190,6 +195,7 @@ def test_a_closed_company_note_lists_its_bodacc_notices(
 ) -> None:
     # WHEN
     notes = notes_of(write_vault(builder, scenario, tmp_path / "vault"))
+
     # THEN
     services = notes["Entreprises/DUPONT SERVICES.md"]
     assert "Créée le 01/06/2019 · Fermée le 15/01/2023" in services
@@ -207,6 +213,7 @@ def test_the_index_gives_the_question_the_signals_and_the_entities(
 ) -> None:
     # WHEN
     index = notes_of(write_vault(builder, scenario, tmp_path / "vault"))[INDEX]
+
     # THEN
     assert index.startswith(
         "---\n"
@@ -236,6 +243,7 @@ def test_the_graph_view_hides_the_index_and_colours_each_kind(
 ) -> None:
     # WHEN
     vault = write_vault(builder, scenario, tmp_path / "vault")
+
     # THEN
     settings = json.loads((vault / ".obsidian/graph.json").read_text(encoding="utf-8"))
     assert settings["search"] == '-file:"Enquête faux-plombiers-31"'
@@ -255,8 +263,10 @@ def test_the_filtered_view_writes_only_the_entities_shown(
 ) -> None:
     # GIVEN
     shown = frozenset({scenario.acme, scenario.jean_pierre})
+
     # WHEN
     vault = write_vault(builder, scenario, tmp_path / "vault", shown)
+
     # THEN
     notes = notes_of(vault)
     assert sorted(notes) == [
@@ -278,8 +288,10 @@ def test_an_empty_folder_receives_the_vault_with_unix_line_endings(
     # GIVEN
     destination = tmp_path / "coffre"
     destination.mkdir()
+
     # WHEN
     write_vault(builder, scenario, destination)
+
     # THEN
     written = [path for path in destination.rglob("*") if path.is_file()]
     assert len(written) == 11
@@ -294,8 +306,10 @@ def test_an_entity_without_links_signals_or_sources_has_a_short_note(
     InvestigationBuilder(investigation_connection).foreign_company("NORTH LTD")
     investigation_connection.execute("DELETE FROM entity_source")
     vault = ObsidianVault(investigation_connection, None, ExportScope())
+
     # WHEN
     vault.write(INVESTIGATION, tmp_path / "vault", EXPORTED_AT)
+
     # THEN
     note = (tmp_path / "vault/Entreprises étrangères/NORTH LTD.md").read_text(encoding="utf-8")
     assert (
@@ -318,8 +332,10 @@ def test_a_signal_keeps_its_explanation_without_the_entities_left_out(
     )
     report = SignalReport((signal,), 1, date(2026, 11, 10), "", EXPORTED_AT)
     vault = ObsidianVault(builder.connection, report, ExportScope(frozenset({scenario.acme})))
+
     # WHEN
     vault.write(INVESTIGATION, tmp_path / "vault", EXPORTED_AT)
+
     # THEN
     acme = (tmp_path / "vault/Entreprises/ACME PLOMBERIE.md").read_text(encoding="utf-8")
     assert (
@@ -340,6 +356,7 @@ def test_a_signal_keeps_its_explanation_without_the_entities_left_out(
 def test_note_names_drop_the_characters_files_and_links_refuse(label: str, expected: str) -> None:
     # WHEN
     name = note_name(label)
+
     # THEN
     assert name == expected
 
@@ -356,6 +373,7 @@ def test_note_names_drop_the_characters_files_and_links_refuse(label: str, expec
 def test_tags_keep_letters_digits_and_dashes(tag: str, expected: str) -> None:
     # WHEN
     obsidian_tag = tag_of(tag)
+
     # THEN
     assert obsidian_tag == expected
 
@@ -375,8 +393,10 @@ def test_front_matter_writes_plain_yaml_values() -> None:
         ("none", []),
         ("bad key!", "x"),
     ]
+
     # WHEN
     lines = front_matter(properties)
+
     # THEN
     assert lines == [
         "---",
@@ -403,8 +423,10 @@ def test_homonyms_get_distinct_note_names() -> None:
         NoteSubject("company:1", "Enquête X", "SIREN 1"),
         NoteSubject("company:2", "ACME", "SIREN 2"),
     ]
+
     # WHEN
     names = unique_names(subjects, "Enquête X")
+
     # THEN
     assert names == {
         "company:1": "Enquête X (SIREN 1)",

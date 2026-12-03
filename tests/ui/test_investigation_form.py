@@ -69,8 +69,10 @@ def test_a_field_shows_its_label_and_hint(qtbot: QtBot) -> None:
     # GIVEN
     field = ValidatedField("Nom", "Minuscules sans accent, chiffres et tirets")
     qtbot.addWidget(field)
+
     # WHEN
     field.show()
+
     # THEN
     assert field.label.text() == "Nom"
     assert field.label.buddy() is field.input
@@ -87,8 +89,10 @@ def test_a_problem_replaces_the_hint_next_to_the_field_and_is_announced(
     field = ValidatedField("Nom", "Minuscules sans accent, chiffres et tirets")
     qtbot.addWidget(field)
     field.show()
+
     # WHEN
     field.show_problem(EMPTY_NAME)
+
     # THEN
     assert field.problem_label.isVisible()
     assert field.problem_label.text() == EMPTY_NAME
@@ -105,8 +109,10 @@ def test_a_problem_is_announced_once_until_it_changes(
     field = ValidatedField("Nom", "Minuscules sans accent, chiffres et tirets")
     qtbot.addWidget(field)
     field.show_problem(EMPTY_NAME)
+
     # WHEN
     field.show_problem(EMPTY_NAME)
+
     # THEN
     assert announcements == [(field.input, EMPTY_NAME)]
 
@@ -116,8 +122,10 @@ def test_a_solved_problem_gives_the_hint_back(qtbot: QtBot) -> None:
     field = ValidatedField("Nom", "Minuscules sans accent, chiffres et tirets")
     qtbot.addWidget(field)
     field.show_problem(EMPTY_NAME)
+
     # WHEN
     field.show_problem("")
+
     # THEN
     assert field.input.property("problem") is False
     assert field.input.accessibleDescription() == "Minuscules sans accent, chiffres et tirets"
@@ -128,6 +136,7 @@ def test_the_panel_starts_empty_with_the_focus_on_the_name(
 ) -> None:
     # WHEN
     panel = open_panel(qtbot, library)
+
     # THEN
     fields = panel.fields
     assert panel.isVisible()
@@ -152,8 +161,10 @@ def test_the_name_is_validated_as_the_user_types(
 ) -> None:
     # GIVEN
     panel = open_panel(qtbot, library)
+
     # WHEN
     type_into(panel.fields.name_field, name)
+
     # THEN
     assert panel.fields.name_field.problem == problem
     assert announcements[-1] == (panel.fields.name_field.input, problem)
@@ -163,8 +174,10 @@ def test_a_valid_name_clears_the_problem(qtbot: QtBot, library: InvestigationLib
     # GIVEN
     panel = open_panel(qtbot, library)
     type_into(panel.fields.name_field, "fournisseur-acme")
+
     # WHEN
     type_into(panel.fields.name_field, "faux-plombiers-31")
+
     # THEN
     assert panel.fields.name_field.problem == ""
 
@@ -176,8 +189,10 @@ def test_emptying_the_name_shows_that_it_is_required(
     panel = open_panel(qtbot, library)
     name_field = panel.fields.name_field
     QTest.keyClicks(name_field.input, "a")
+
     # WHEN
     QTest.keyClick(name_field.input, Qt.Key.Key_Backspace)
+
     # THEN
     assert name_field.problem == EMPTY_NAME
 
@@ -189,8 +204,10 @@ def test_a_question_too_long_is_shown_as_the_user_types(
     panel = open_panel(qtbot, library)
     question_field = panel.fields.question_field
     question_field.input.setText("?" * MAXIMUM_QUESTION_LENGTH)
+
     # WHEN
     QTest.keyClicks(question_field.input, "?")
+
     # THEN
     assert question_field.problem == TOO_LONG_QUESTION
 
@@ -203,8 +220,10 @@ def test_a_question_shortened_enough_clears_the_problem(
     question_field = panel.fields.question_field
     question_field.input.setText("?" * MAXIMUM_QUESTION_LENGTH)
     QTest.keyClicks(question_field.input, "?")
+
     # WHEN
     QTest.keyClick(question_field.input, Qt.Key.Key_Backspace)
+
     # THEN
     assert question_field.problem == ""
 
@@ -216,9 +235,11 @@ def test_creating_a_valid_investigation_closes_the_panel(
     panel = open_panel(qtbot, library)
     type_into(panel.fields.name_field, "faux-plombiers-31")
     panel.fields.question_field.input.setText(QUESTION)
+
     # WHEN
     with qtbot.waitSignal(panel.created) as created:
         panel.create_button.click()
+
     # THEN
     assert created.args == ["faux-plombiers-31"]
     assert not panel.isVisible()
@@ -232,9 +253,11 @@ def test_enter_in_a_field_creates_the_investigation(
     # GIVEN
     panel = open_panel(qtbot, library)
     type_into(panel.fields.name_field, "faux-plombiers-31")
+
     # WHEN
     with qtbot.waitSignal(panel.created):
         QTest.keyClick(panel.fields.name_field.input, Qt.Key.Key_Return)
+
     # THEN
     assert "faux-plombiers-31" in library.names()
 
@@ -247,8 +270,10 @@ def test_an_invalid_form_creates_nothing_and_focuses_the_first_problem(
     fields = panel.fields
     fields.question_field.input.setText("?" * (MAXIMUM_QUESTION_LENGTH + 1))
     fields.question_field.input.setFocus()
+
     # WHEN
     panel.create_button.click()
+
     # THEN
     assert library.names() == ["fournisseur-acme"]
     assert panel.isVisible()
@@ -266,8 +291,10 @@ def test_a_question_problem_alone_focuses_the_question(
     fields = panel.fields
     fields.name_field.input.setText("faux-plombiers-31")
     fields.question_field.input.setText("?" * (MAXIMUM_QUESTION_LENGTH + 1))
+
     # WHEN
     panel.create_button.click()
+
     # THEN
     assert fields.question_field.input.hasFocus()
     assert library.names() == ["fournisseur-acme"]
@@ -288,8 +315,10 @@ def test_a_name_taken_meanwhile_is_shown_next_to_the_name(
         raise InvestigationAlreadyExistsError(name)
 
     monkeypatch.setattr(library, "create", taken_meanwhile)
+
     # WHEN
     panel.create_button.click()
+
     # THEN
     expected = "Une enquête nommée «\u00a0faux-plombiers-31\u00a0» existe déjà."
     assert fields.name_field.problem == expected
@@ -309,8 +338,10 @@ def test_a_question_refused_by_the_storage_is_shown_next_to_the_question(
         raise InvalidInvestigationQuestionError(TOO_LONG_QUESTION)
 
     monkeypatch.setattr(library, "create", refused)
+
     # WHEN
     panel.create_button.click()
+
     # THEN
     assert fields.question_field.problem == TOO_LONG_QUESTION
     assert fields.question_field.input.hasFocus()
@@ -331,8 +362,10 @@ def test_a_folder_that_cannot_be_written_is_reported(
         raise PermissionError(errno.EACCES, "Permission denied")
 
     monkeypatch.setattr(library, "create", unwritable)
+
     # WHEN
     panel.create_button.click()
+
     # THEN
     assert warnings == [
         (
@@ -346,6 +379,7 @@ def test_a_folder_that_cannot_be_written_is_reported(
 def test_a_writing_failure_without_reason_shows_the_error() -> None:
     # WHEN
     message = writing_failure_message(OSError("disque plein"))
+
     # THEN
     assert message == "Lacis n'a pas pu écrire dans le dossier des enquêtes (disque plein)."
 
@@ -356,9 +390,11 @@ def test_cancelling_hides_the_panel_and_creates_nothing(
     # GIVEN
     panel = open_panel(qtbot, library)
     type_into(panel.fields.name_field, "faux-plombiers-31")
+
     # WHEN
     with qtbot.waitSignal(panel.cancelled):
         panel.cancel_button.click()
+
     # THEN
     assert not panel.isVisible()
     assert library.names() == ["fournisseur-acme"]
@@ -367,9 +403,11 @@ def test_cancelling_hides_the_panel_and_creates_nothing(
 def test_escape_cancels_the_creation(qtbot: QtBot, library: InvestigationLibrary) -> None:
     # GIVEN
     panel = open_panel(qtbot, library)
+
     # WHEN
     with qtbot.waitSignal(panel.cancelled):
         QTest.keyClick(panel.fields.question_field.input, Qt.Key.Key_Escape)
+
     # THEN
     assert not panel.isVisible()
 
@@ -379,8 +417,10 @@ def test_other_keys_do_not_cancel_the_creation(
 ) -> None:
     # GIVEN
     panel = open_panel(qtbot, library)
+
     # WHEN
     QTest.keyClick(panel, Qt.Key.Key_A)
+
     # THEN
     assert panel.isVisible()
 
@@ -392,8 +432,10 @@ def test_starting_again_clears_the_previous_attempt(
     panel = open_panel(qtbot, library)
     type_into(panel.fields.name_field, "Faux")
     panel.cancel_button.click()
+
     # WHEN
     panel.start()
+
     # THEN
     assert panel.fields.name() == ""
     assert panel.fields.name_field.problem == ""
@@ -424,6 +466,7 @@ def test_the_edit_dialog_shows_the_current_name_and_question(
 ) -> None:
     # WHEN
     dialog = open_edit_dialog(qtbot, library)
+
     # THEN
     assert dialog.windowTitle() == "Modifier l'enquête"
     assert dialog.fields.name() == "fournisseur-acme"
@@ -440,8 +483,10 @@ def test_keeping_the_current_name_is_not_a_problem(
     dialog = open_edit_dialog(qtbot, library)
     QTest.keyClick(dialog.fields.name_field.input, Qt.Key.Key_End)
     QTest.keyClicks(dialog.fields.name_field.input, "x")
+
     # WHEN
     QTest.keyClick(dialog.fields.name_field.input, Qt.Key.Key_Backspace)
+
     # THEN
     assert dialog.fields.name_field.problem == ""
 
@@ -452,9 +497,11 @@ def test_saving_renames_the_investigation_and_changes_its_question(
     # GIVEN
     dialog = open_edit_dialog(qtbot, library)
     dialog.fields.fill("fournisseur-acme-2026", QUESTION)
+
     # WHEN
     with qtbot.waitSignal(dialog.saved) as saved:
         dialog.save_button.click()
+
     # THEN
     assert saved.args == ["fournisseur-acme-2026"]
     assert dialog.result() == EditInvestigationDialog.DialogCode.Accepted
@@ -469,9 +516,11 @@ def test_saving_only_the_question_keeps_the_name(
     # GIVEN
     dialog = open_edit_dialog(qtbot, library)
     dialog.fields.question_field.input.setText(QUESTION)
+
     # WHEN
     with qtbot.waitSignal(dialog.saved):
         QTest.keyClick(dialog.fields.question_field.input, Qt.Key.Key_Return)
+
     # THEN
     assert library.names() == ["fournisseur-acme"]
     with library.open("fournisseur-acme") as opened:
@@ -485,9 +534,11 @@ def test_saving_without_change_writes_nothing(
     dialog = open_edit_dialog(qtbot, library)
     database = library.directory_of("fournisseur-acme") / DATABASE_FILE_NAME
     modified_at = database.stat().st_mtime_ns
+
     # WHEN
     with qtbot.waitSignal(dialog.saved):
         dialog.save_button.click()
+
     # THEN
     assert database.stat().st_mtime_ns == modified_at
 
@@ -499,8 +550,10 @@ def test_a_name_taken_by_another_investigation_is_shown_and_nothing_changes(
     library.create("faux-plombiers-31", QUESTION)
     dialog = open_edit_dialog(qtbot, library)
     dialog.fields.fill("faux-plombiers-31", "Une autre question ?")
+
     # WHEN
     dialog.save_button.click()
+
     # THEN
     expected = "Une enquête nommée «\u00a0faux-plombiers-31\u00a0» existe déjà."
     assert dialog.fields.name_field.problem == expected
@@ -517,8 +570,10 @@ def test_an_investigation_removed_meanwhile_is_reported_next_to_the_name(
     dialog = open_edit_dialog(qtbot, library)
     library.rename("fournisseur-acme", "ailleurs")
     dialog.fields.question_field.input.setText(QUESTION)
+
     # WHEN
     dialog.save_button.click()
+
     # THEN
     assert (
         dialog.fields.name_field.problem
@@ -534,8 +589,10 @@ def test_an_unreadable_database_is_reported_while_editing(
     dialog = open_edit_dialog(qtbot, library)
     (library.directory_of("fournisseur-acme") / DATABASE_FILE_NAME).write_bytes(b"pas SQLite")
     dialog.fields.question_field.input.setText(QUESTION)
+
     # WHEN
     dialog.save_button.click()
+
     # THEN
     assert warnings == [
         ("Impossible de modifier l'enquête", "La base de données de cette enquête est illisible.")
@@ -555,8 +612,10 @@ def test_a_folder_that_cannot_be_renamed_is_reported(
 
     monkeypatch.setattr(library, "rename", locked)
     dialog.fields.name_field.input.setText("fournisseur-acme-2026")
+
     # WHEN
     dialog.save_button.click()
+
     # THEN
     assert warnings == [
         (
@@ -570,8 +629,10 @@ def test_an_invalid_edit_is_not_saved(qtbot: QtBot, library: InvestigationLibrar
     # GIVEN
     dialog = open_edit_dialog(qtbot, library)
     dialog.fields.fill("", ACME_QUESTION)
+
     # WHEN
     dialog.save_button.click()
+
     # THEN
     assert dialog.fields.name_field.problem == "Le nom de l'enquête est obligatoire."
     assert library.names() == ["fournisseur-acme"]
@@ -581,8 +642,10 @@ def test_cancelling_the_edit_changes_nothing(qtbot: QtBot, library: Investigatio
     # GIVEN
     dialog = open_edit_dialog(qtbot, library)
     dialog.fields.fill("fournisseur-acme-2026", QUESTION)
+
     # WHEN
     dialog.cancel_button.click()
+
     # THEN
     assert dialog.result() == EditInvestigationDialog.DialogCode.Rejected
     assert library.names() == ["fournisseur-acme"]

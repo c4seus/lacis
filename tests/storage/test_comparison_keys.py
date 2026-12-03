@@ -21,6 +21,7 @@ def test_texts_are_normalised_without_accents_case_or_punctuation(
 ) -> None:
     # WHEN
     normalised = normalise_text(text)
+
     # THEN
     assert normalised == expected
 
@@ -39,6 +40,7 @@ def test_texts_are_normalised_without_accents_case_or_punctuation(
 def test_two_spellings_of_the_same_address_give_the_same_key(spelling: str) -> None:
     # WHEN
     key = address_key(spelling)
+
     # THEN
     assert key == "12 RUE DES LILAS 31000 TOULOUSE"
 
@@ -66,6 +68,7 @@ def test_street_abbreviations_and_repetitions_are_spelled_out(
     # WHEN
     first_key = address_key(first_spelling)
     second_key = address_key(second_spelling)
+
     # THEN
     assert first_key == second_key
 
@@ -83,6 +86,7 @@ def test_different_addresses_keep_different_keys(first_address: str, second_addr
     # WHEN
     first_key = address_key(first_address)
     second_key = address_key(second_address)
+
     # THEN
     assert first_key != second_key
 
@@ -91,6 +95,7 @@ def test_different_addresses_keep_different_keys(first_address: str, second_addr
 def test_an_address_made_of_its_country_only_keeps_it(address: str, expected: str) -> None:
     # WHEN
     key = address_key(address)
+
     # THEN
     assert key == expected
 
@@ -98,6 +103,7 @@ def test_an_address_made_of_its_country_only_keeps_it(address: str, expected: st
 def test_a_b_that_does_not_follow_a_number_is_kept() -> None:
     # WHEN
     key = address_key("RESIDENCE B 31000 TOULOUSE")
+
     # THEN
     assert key == "RESIDENCE B 31000 TOULOUSE"
 
@@ -114,6 +120,7 @@ def test_a_b_that_does_not_follow_a_number_is_kept() -> None:
 def test_legal_forms_do_not_change_the_key_of_a_company_name(spelling: str) -> None:
     # WHEN
     key = company_name_key(spelling)
+
     # THEN
     assert key == "DUPONT INVEST"
 
@@ -132,6 +139,7 @@ def test_legal_forms_do_not_change_the_key_of_a_company_name(spelling: str) -> N
 def test_a_company_name_key_keeps_the_meaningful_words(name: str, key: str) -> None:
     # WHEN
     found = company_name_key(name)
+
     # THEN
     assert found == key
 
@@ -140,6 +148,7 @@ def test_a_person_name_key_ignores_accents_case_and_hyphens() -> None:
     # WHEN
     hyphenated = person_name_key("Jean-Pierre")
     accented = person_name_key("Hélène")
+
     # THEN
     assert hyphenated == person_name_key("JEAN PIERRE")
     assert accented == "HELENE"

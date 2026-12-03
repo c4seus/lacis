@@ -27,6 +27,7 @@ def context(investigation_connection: sqlite3.Connection) -> InvestigationContex
 def test_the_context_gives_the_day_of_the_computation(context: InvestigationContext) -> None:
     # WHEN
     today = context.today
+
     # THEN
     assert today == TODAY
 
@@ -36,6 +37,7 @@ def test_the_context_gives_entities_by_identifier_and_kind(
 ) -> None:
     # WHEN
     acme = context.entity(ACME)
+
     # THEN
     assert acme is not None
     assert acme.label == "ACME PLOMBERIE"
@@ -52,6 +54,7 @@ def test_the_context_gives_every_link_of_the_investigation(
 ) -> None:
     # WHEN
     links = context.links
+
     # THEN
     assert len(links) == 4
 
@@ -59,6 +62,7 @@ def test_the_context_gives_every_link_of_the_investigation(
 def test_the_context_gives_the_links_of_an_entity(context: InvestigationContext) -> None:
     # WHEN
     links = context.links_of(ACME)
+
     # THEN
     assert {link.kind for link in links} == {LinkKind.MANDATE, LinkKind.REGISTERED_OFFICE}
 
@@ -68,6 +72,7 @@ def test_the_context_gives_the_links_of_an_entity_of_one_kind(
 ) -> None:
     # WHEN
     links = context.links_of(JEAN_DUPONT, LinkKind.MANDATE)
+
     # THEN
     assert {link.target for link in links} == {ACME, DUPONT_SERVICES}
 
@@ -75,6 +80,7 @@ def test_the_context_gives_the_links_of_an_entity_of_one_kind(
 def test_an_entity_without_link_has_none_in_the_context(context: InvestigationContext) -> None:
     # WHEN
     links = context.links_of(LILAS_BOULANGERIE)
+
     # THEN
     assert links == []
 
@@ -82,6 +88,7 @@ def test_an_entity_without_link_has_none_in_the_context(context: InvestigationCo
 def test_the_context_gives_the_neighbours_of_an_entity(context: InvestigationContext) -> None:
     # WHEN
     neighbours = context.neighbours(LILAS_ADDRESS)
+
     # THEN
     assert {entity.identifier for entity in neighbours} == {ACME, DUPONT_SERVICES}
 
@@ -95,6 +102,7 @@ def test_the_context_gives_the_neighbours_of_one_kind_through_one_link_kind(
 ) -> None:
     # WHEN
     neighbours = context.neighbours(ACME, LinkKind.MANDATE, kind)
+
     # THEN
     assert [entity.identifier for entity in neighbours] == identifiers
 
@@ -102,6 +110,7 @@ def test_the_context_gives_the_neighbours_of_one_kind_through_one_link_kind(
 def test_the_context_gives_the_notices_of_a_company(context: InvestigationContext) -> None:
     # WHEN
     notices = context.notices_of(DUPONT_SERVICES)
+
     # THEN
     assert [notice.notice.identifier for notice in notices[NoticeFamily.REMOVAL]] == [
         "B202300150001"
@@ -114,6 +123,7 @@ def test_the_context_computes_each_kind_of_identities_once(
 ) -> None:
     # WHEN
     confirmed = context.identities(include_probable=False)
+
     # THEN
     assert context.identities(include_probable=False) is confirmed
     assert context.identities(include_probable=True) is not confirmed

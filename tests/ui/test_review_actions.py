@@ -99,6 +99,7 @@ def test_a_decision_is_recorded_and_announced(
     # WHEN
     with qtbot.waitSignal(actions.changed):
         actions.decide(people, LABELS, HomonymDecision.SAME_PERSON)
+
     # THEN
     assert decision_of(library, people) is HomonymDecision.SAME_PERSON
     assert notified == [
@@ -117,9 +118,11 @@ def test_a_decision_can_be_undone(
     # GIVEN
     with qtbot.waitSignal(actions.changed):
         actions.decide(people, LABELS, HomonymDecision.SAME_PERSON)
+
     # WHEN
     with qtbot.waitSignal(actions.changed):
         actions.menu_bar.undo_action.trigger()
+
     # THEN
     assert decision_of(library, people) is None
 
@@ -131,8 +134,10 @@ def test_an_undone_decision_can_be_redone(
     with qtbot.waitSignal(actions.changed):
         actions.decide(people, LABELS, HomonymDecision.SAME_PERSON)
     actions.menu_bar.undo_action.trigger()
+
     # WHEN
     actions.menu_bar.redo_action.trigger()
+
     # THEN
     assert decision_of(library, people) is HomonymDecision.SAME_PERSON
 
@@ -150,8 +155,10 @@ def test_a_failed_decision_is_reported_and_not_recorded(
 ) -> None:
     # GIVEN
     library.rename(INVESTIGATION_NAME, "ailleurs")
+
     # WHEN
     actions.decide(people, ("Jean", "Jean Pierre"), HomonymDecision.DIFFERENT_PERSON)
+
     # THEN
     assert notified == [
         (f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable.", NotificationKind.ERROR)
@@ -169,8 +176,10 @@ def test_an_undo_that_fails_is_reported(
     # GIVEN
     actions.decide(people, ("Jean", "Jean Pierre"), HomonymDecision.SAME_PERSON)
     library.rename(INVESTIGATION_NAME, "ailleurs")
+
     # WHEN
     menu_bar.undo_action.trigger()
+
     # THEN
     assert notified[-1] == (
         f"L'enquête «\u00a0{INVESTIGATION_NAME}\u00a0» est introuvable.",
@@ -183,8 +192,10 @@ def test_nothing_is_decided_once_stopped(
 ) -> None:
     # GIVEN
     actions = stopped_actions(menu_bar)
+
     # WHEN
     actions.decide(people, ("Jean", "Jean Pierre"), HomonymDecision.SAME_PERSON)
+
     # THEN
     assert decision_of(library, people) is None
 
@@ -192,8 +203,10 @@ def test_nothing_is_decided_once_stopped(
 def test_nothing_is_expanded_once_stopped(menu_bar: MainMenuBar) -> None:
     # GIVEN
     actions = stopped_actions(menu_bar)
+
     # WHEN
     actions.expand("company:111111111", "ACME PLOMBERIE")
+
     # THEN
     assert actions.expansions == {}
 
@@ -201,8 +214,10 @@ def test_nothing_is_expanded_once_stopped(menu_bar: MainMenuBar) -> None:
 def test_stopping_actions_already_stopped_changes_nothing(menu_bar: MainMenuBar) -> None:
     # GIVEN
     actions = stopped_actions(menu_bar)
+
     # WHEN
     actions.stop()
+
     # THEN
     assert actions.expansions == {}
 
@@ -221,9 +236,11 @@ def test_a_decision_of_an_earlier_session_can_be_withdrawn(
 ) -> None:
     # GIVEN
     record_the_same_person(library, people)
+
     # WHEN
     with qtbot.waitSignal(actions.changed):
         actions.withdraw(people, LABELS)
+
     # THEN
     assert decision_of(library, people) is None
     assert notified == [(WITHDRAWAL_TEXT, NotificationKind.SUCCESS)]
@@ -237,9 +254,11 @@ def test_a_withdrawn_decision_can_be_restored(
     record_the_same_person(library, people)
     with qtbot.waitSignal(actions.changed):
         actions.withdraw(people, LABELS)
+
     # WHEN
     with qtbot.waitSignal(actions.changed):
         actions.menu_bar.undo_action.trigger()
+
     # THEN
     assert decision_of(library, people) is HomonymDecision.SAME_PERSON
 
@@ -252,8 +271,10 @@ def test_a_restored_decision_can_be_withdrawn_again(
     with qtbot.waitSignal(actions.changed):
         actions.withdraw(people, LABELS)
     actions.menu_bar.undo_action.trigger()
+
     # WHEN
     actions.menu_bar.redo_action.trigger()
+
     # THEN
     assert decision_of(library, people) is None
 
@@ -266,6 +287,7 @@ def test_withdrawing_a_decision_that_is_gone_is_reported(
 ) -> None:
     # WHEN
     actions.withdraw(people, ("Jean", "Jean Pierre"))
+
     # THEN
     assert notified == [
         ("Aucune décision n'a été prise sur ces deux personnes.", NotificationKind.ERROR)
@@ -279,8 +301,10 @@ def test_nothing_is_withdrawn_once_stopped(
     # GIVEN
     record_the_same_person(library, people)
     actions = stopped_actions(menu_bar)
+
     # WHEN
     actions.withdraw(people, ("Jean", "Jean Pierre"))
+
     # THEN
     assert decision_of(library, people) is HomonymDecision.SAME_PERSON
 
@@ -309,10 +333,12 @@ def test_an_expansion_runs_in_the_background_and_reports_what_it_found(
     add_acme(qtbot, collection_settings)
     expanding: list[set[str]] = []
     actions.expanding_changed.connect(expanding.append)
+
     # WHEN
     with qtbot.waitSignal(actions.changed, timeout=WAIT_MILLISECONDS):
         actions.expand("company:111111111", "ACME PLOMBERIE")
         actions.expand("company:111111111", "ACME PLOMBERIE")
+
     # THEN
     assert expanding == [{"company:111111111"}, set()]
     assert notified[0] == ("Extension de ACME PLOMBERIE en cours…", NotificationKind.INFORMATION)
@@ -329,6 +355,7 @@ def test_a_failed_expansion_is_reported(
     # WHEN
     with qtbot.waitSignal(actions.changed, timeout=WAIT_MILLISECONDS):
         actions.expand("company:999999999", "INCONNUE")
+
     # THEN
     assert notified[-1] == (
         "Cette entité n'est pas dans l'enquête ou ne peut pas être étendue.",
@@ -343,8 +370,10 @@ def test_leaving_cancels_the_running_expansions(
     add_acme(qtbot, collection_settings)
     actions.expand("company:111111111", "ACME PLOMBERIE")
     job = actions.expansions["company:111111111"]
+
     # WHEN
     actions.stop()
+
     # THEN
     assert actions.expansions == {}
     assert not job.is_running()
@@ -375,8 +404,10 @@ def test_late_news_of_a_cancelled_expansion_is_ignored(
     notified.clear()
     changes: list[bool] = []
     actions.changed.connect(lambda: changes.append(True))
+
     # WHEN
     late_news(actions)
+
     # THEN
     assert notified == []
     assert changes == []
@@ -385,6 +416,7 @@ def test_late_news_of_a_cancelled_expansion_is_ignored(
 def test_the_message_of_a_decision_names_both_people_and_the_decision() -> None:
     # WHEN
     message = decision_message("Marie", "Marie Claire", HomonymDecision.DIFFERENT_PERSON)
+
     # THEN
     assert message == "Marie et Marie Claire\u00a0: personnes différentes. Ctrl+Z pour annuler."
 
@@ -400,6 +432,7 @@ def test_the_message_of_a_decision_names_both_people_and_the_decision() -> None:
 def test_the_message_of_a_failure_explains_it(problem: Exception, expected: str) -> None:
     # WHEN
     message = failure_message(problem)
+
     # THEN
     assert message == expected
 
@@ -412,9 +445,11 @@ def test_the_notices_of_a_company_are_refreshed_in_the_background(
 ) -> None:
     # GIVEN
     add_acme(qtbot, collection_settings)
+
     # WHEN
     with qtbot.waitSignal(actions.changed, timeout=WAIT_MILLISECONDS):
         actions.refresh_notices("company:111111111", "ACME PLOMBERIE")
+
     # THEN
     assert notified[0] == (
         "Rafraîchissement des annonces de ACME PLOMBERIE en cours…",
@@ -428,8 +463,10 @@ def test_the_notices_of_a_company_are_refreshed_in_the_background(
 def test_nothing_is_refreshed_once_stopped(menu_bar: MainMenuBar) -> None:
     # GIVEN
     actions = stopped_actions(menu_bar)
+
     # WHEN
     actions.refresh_notices("company:111111111", "ACME PLOMBERIE")
+
     # THEN
     assert actions.expansions == {}
 
@@ -443,9 +480,11 @@ def test_the_progress_of_an_expansion_is_published_until_it_ends(
     add_acme(qtbot, collection_settings)
     published: list[tuple[RunningCollection, ...]] = []
     actions.collections_changed.connect(published.append)
+
     # WHEN
     with qtbot.waitSignal(actions.changed, timeout=WAIT_MILLISECONDS):
         actions.expand("company:111111111", "ACME PLOMBERIE")
+
     # THEN
     first = published[0]
     assert [collection.title for collection in first] == ["Extension de ACME PLOMBERIE"]
@@ -469,6 +508,7 @@ def test_a_cancelled_expansion_is_reported_as_such(
     actions.collections_changed.connect(published.append)
     lock = investigation_lock(collection_settings)
     lock.acquire()
+
     # WHEN
     try:
         actions.expand("company:111111111", "ACME PLOMBERIE")
@@ -477,6 +517,7 @@ def test_a_cancelled_expansion_is_reported_as_such(
             cancelling = published[-1][0]
     finally:
         lock.release()
+
     # THEN
     assert cancelling.cancelling
     assert cancelling.status_text == "Annulation en cours…"
@@ -498,6 +539,7 @@ def test_a_cancelled_refresh_is_reported_as_such(
     add_acme(qtbot, collection_settings)
     lock = investigation_lock(collection_settings)
     lock.acquire()
+
     # WHEN
     try:
         actions.refresh_notices("company:111111111", "ACME PLOMBERIE")
@@ -505,6 +547,7 @@ def test_a_cancelled_refresh_is_reported_as_such(
             actions.cancel("company:111111111")
     finally:
         lock.release()
+
     # THEN
     assert notified[-1] == (
         "Rafraîchissement des annonces de ACME PLOMBERIE annulé",

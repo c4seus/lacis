@@ -132,6 +132,7 @@ def test_each_person_becomes_one_person_for_each_company_they_run(
             for link in graph_store.links()
             if link.kind is LinkKind.MANDATE and link.source in {JEAN, JEAN_OF_HOLDING}
         }
+
     # THEN
     assert people == {
         JEAN,
@@ -154,6 +155,7 @@ def test_each_new_person_keeps_the_attributes_and_the_sources_of_its_mandates(
 ) -> None:
     # GIVEN
     moved = mandate_link(JEAN_OF_HOLDING, HOLDING, "Président")
+
     # WHEN
     with library.open("ancienne") as opened:
         graph_store = GraphStore(opened.connection)
@@ -163,6 +165,7 @@ def test_each_new_person_keeps_the_attributes_and_the_sources_of_its_mandates(
             for person in (JEAN, JEAN_OF_HOLDING, JEAN_MARC)
         }
         moved_sources = [source.url for source in graph_store.sources_of_link(moved.identifier)]
+
     # THEN
     assert jean_of_holding.label == "Jean DUPONT"
     assert jean_of_holding.attributes["expanded_at"] == EXPANDED_AT
@@ -189,6 +192,7 @@ def test_the_decisions_that_can_be_attributed_are_kept(library: InvestigationLib
             for link in GraphStore(opened.connection).links()
             if link.kind is LinkKind.SAME_PERSON
         }
+
     # THEN
     same = HomonymDecision.SAME_PERSON
     different = HomonymDecision.DIFFERENT_PERSON
@@ -211,6 +215,7 @@ def test_the_namesakes_of_a_split_person_come_back_as_proposals(
                 GraphStore(opened.connection), HomonymDecisionStore(opened.connection)
             )
         }
+
     # THEN
     assert both(JEAN, JEAN_OF_HOLDING) in proposals
 
@@ -221,6 +226,7 @@ def test_the_position_of_a_person_goes_to_its_first_company(
     # WHEN
     with library.open("ancienne") as opened:
         positions = PositionStore(opened.connection).positions()
+
     # THEN
     assert positions[JEAN] == Position(120.0, -40.0, True)
     assert JEAN_OF_HOLDING not in positions
@@ -236,8 +242,10 @@ def test_splitting_people_again_changes_nothing(migrated: OpenInvestigation) -> 
     # GIVEN
     graph_store = GraphStore(migrated.connection)
     before = people_of(graph_store)
+
     # WHEN
     with migrated.connection:
         split_people_by_company(migrated.connection)
+
     # THEN
     assert people_of(graph_store) == before

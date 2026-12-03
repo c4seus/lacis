@@ -76,6 +76,7 @@ def test_the_leads_of_the_fake_plumbers_match_the_design_target(
 ) -> None:
     # WHEN
     leads = unexpanded_leads(graph_store)
+
     # THEN
     assert leads == [
         Lead(
@@ -106,8 +107,10 @@ def test_an_expanded_entity_is_no_longer_a_lead(
     # GIVEN
     plumbers_expanded.expand_address(SHARED_ADDRESS)
     plumbers_expanded.expand_company("333333333")
+
     # WHEN
     identifiers = [lead.identifier for lead in unexpanded_leads(graph_store)]
+
     # THEN
     assert SHARED_ADDRESS not in identifiers
     assert "company:333333333" not in identifiers
@@ -124,8 +127,10 @@ def test_an_expansion_that_stopped_early_stays_a_lead_with_its_reason(
         CollectedEntity(person.identifier, person.label, truncated.attributes),
         graph_store.sources_of_entity(JEAN_DUPONT)[-1],
     )
+
     # WHEN
     leads = {lead.identifier: lead.reason for lead in unexpanded_leads(graph_store)}
+
     # THEN
     assert leads[JEAN_DUPONT] == "Seuls les 100 premiers résultats sur 312 ont été lus"
 
@@ -135,6 +140,7 @@ def test_establishments_and_foreign_companies_are_never_leads(
 ) -> None:
     # WHEN
     kinds = {lead.kind for lead in unexpanded_leads(graph_store)}
+
     # THEN
     assert kinds <= {EntityKind.COMPANY, EntityKind.PERSON, EntityKind.ADDRESS}
     assert any(entity.kind is EntityKind.FOREIGN_COMPANY for entity in graph_store.entities())
@@ -145,8 +151,10 @@ def test_a_company_found_but_not_expanded_waits_for_its_details(
 ) -> None:
     # GIVEN
     plumbers_expanded.expand_person(JEAN_DUPONT)
+
     # WHEN
     reasons = {lead.label: lead.reason for lead in unexpanded_leads(graph_store)}
+
     # THEN
     assert reasons["DUPONT RENOVATION"] == (
         "Établissements, dirigeants et annonces pas encore recherchés"
@@ -162,8 +170,10 @@ def test_a_company_added_from_a_search_is_a_lead_until_expanded(
     # GIVEN
     search_page = CompanyRegister(http_client).search("acme")
     expander.add_company(search_page.companies[0], search_page.response)
+
     # WHEN
     [lead] = unexpanded_leads(graph_store)
+
     # THEN
     assert lead.label == "ACME PLOMBERIE"
     assert lead.reason == "Établissements, dirigeants et annonces pas encore recherchés"
@@ -172,5 +182,6 @@ def test_a_company_added_from_a_search_is_a_lead_until_expanded(
 def test_an_investigation_without_entities_has_no_lead(graph_store: GraphStore) -> None:
     # WHEN
     leads = unexpanded_leads(graph_store)
+
     # THEN
     assert leads == []

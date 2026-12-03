@@ -42,6 +42,7 @@ def test_a_rule_receives_the_investigation_and_returns_signals(
 ) -> None:
     # WHEN
     signal = engine_of(WellConnectedRule()).signals(context)[0]
+
     # THEN
     assert signal.rule == "well_connected"
     assert signal.title == "Entreprise très reliée"
@@ -56,6 +57,7 @@ def test_justifying_entities_are_listed_once_in_their_order(
 ) -> None:
     # WHEN
     signals = engine_of(WellConnectedRule()).signals(context)
+
     # THEN
     assert {signal.subject for signal in signals} == {ACME, DUPONT_SERVICES}
     for signal in signals:
@@ -68,8 +70,10 @@ def test_the_score_is_the_strength_weighted_and_kept_between_0_and_1(
 ) -> None:
     # GIVEN
     rule = FixedRule((strong_finding(ACME, 3.0), strong_finding(DUPONT_SERVICES, -1.0)))
+
     # WHEN
     signals = engine_of(rule).signals(context)
+
     # THEN
     assert {signal.subject: signal.score for signal in signals} == {
         ACME: 0.5,
@@ -80,8 +84,10 @@ def test_the_score_is_the_strength_weighted_and_kept_between_0_and_1(
 def test_a_finding_may_raise_the_severity_of_its_rule(context: InvestigationContext) -> None:
     # GIVEN
     rule = FixedRule((strong_finding(ACME), Finding(DUPONT_SERVICES, 1.0, "Plus faible.")))
+
     # WHEN
     signals = engine_of(rule).signals(context)
+
     # THEN
     assert {signal.subject: signal.severity for signal in signals} == {
         ACME: Severity.HIGH,
@@ -96,8 +102,10 @@ def test_a_finding_never_lowers_the_configured_severity(
     rule = FixedRule((Finding(ACME, 1.0, "Moins grave.", (), Severity.LOW),))
     defaults = defaults_for([rule.name]).replace('severity = "low"', 'severity = "medium"')
     engine = SignalEngine((rule,), load_configuration((rule,), None, defaults))
+
     # WHEN
     [signal] = engine.signals(context)
+
     # THEN
     assert signal.severity is Severity.MEDIUM
 
@@ -111,8 +119,10 @@ def test_signals_come_strongest_first_then_most_severe(context: InvestigationCon
             strong_finding(ACME, 1.0),
         )
     )
+
     # WHEN
     signals = engine_of(rule, WellConnectedRule()).signals(context)
+
     # THEN
     assert [(signal.subject, signal.rule, signal.score) for signal in signals] == [
         (ACME, "fixed", 0.5),
@@ -130,8 +140,10 @@ def test_a_disabled_rule_gives_no_signal(context: InvestigationContext, tmp_path
     engine = engine_of(
         WellConnectedRule(), FixedRule((strong_finding(ACME),)), user_path=user_file
     )
+
     # WHEN
     signals = engine.signals(context)
+
     # THEN
     assert [signal.rule for signal in signals] == ["fixed"]
 
@@ -143,8 +155,10 @@ def test_a_tuned_threshold_changes_the_signals(
     user_file = tmp_path / "signals.toml"
     user_file.write_text("[rules.well_connected]\nminimum_links = 3\n", encoding="utf-8")
     engine = engine_of(WellConnectedRule(), user_path=user_file)
+
     # WHEN
     signals = engine.signals(context)
+
     # THEN
     assert signals == []
 
@@ -154,6 +168,7 @@ def test_without_user_file_the_configured_engine_runs_every_rule_by_default(
 ) -> None:
     # WHEN
     engine = SignalEngine.configured()
+
     # THEN
     assert engine.rules == RULES
     assert engine.signals(context) == []
@@ -164,6 +179,7 @@ def test_the_user_file_lives_in_the_configuration_directory(
 ) -> None:
     # WHEN
     path = user_configuration_path()
+
     # THEN
     assert path == isolated_configuration_directory / "signals.toml"
 
@@ -174,9 +190,11 @@ def test_the_configured_engine_reads_the_user_file_of_the_configuration_director
     # GIVEN
     isolated_configuration_directory.mkdir(parents=True)
     user_configuration_path().write_text("[rules.inconnue]\n", encoding="utf-8")
+
     # WHEN
     with pytest.raises(SignalConfigurationError) as refusal:
         SignalEngine.configured()
+
     # THEN
     assert "la règle «\u00a0inconnue\u00a0» n'existe pas" in str(refusal.value)
 
@@ -185,6 +203,7 @@ def test_an_engine_can_be_configured_with_other_rules_and_file(tmp_path: Path) -
     # WHEN
     with pytest.raises(SignalConfigurationError) as refusal:
         SignalEngine.configured((WellConnectedRule(),), tmp_path / "absent.toml")
+
     # THEN
     assert str(refusal.value) == (
         "Le fichier des réglages par défaut\u00a0: la règle «\u00a0mass_domiciliation\u00a0» "

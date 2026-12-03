@@ -53,6 +53,7 @@ def findings(builder: InvestigationBuilder, settings: RuleSettings) -> list[Find
 def test_the_rule_ships_with_its_default_thresholds() -> None:
     # WHEN
     defaults = load_configuration(RULES)[RULE.name]
+
     # THEN
     assert RULE in RULES
     assert defaults.severity is Severity.LOW
@@ -71,8 +72,10 @@ def test_many_recent_companies_at_one_address_are_flagged(
     activities = mixed_activities(10)
     ages = [RECENT] * 6 + [OLD] * 4
     address = domiciled(builder, list(zip(ages, activities, strict=True)))
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.subject == address
     assert finding.explanation == (
@@ -90,8 +93,10 @@ def test_many_companies_with_the_same_activity_are_flagged(
     # GIVEN
     activities = [REAL_ESTATE] * 5 + mixed_activities(5)
     domiciled(builder, [(OLD, activity) for activity in activities], expanded=True)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.explanation == (
         "10 entreprises de l'enquête ont leur siège à cette adresse, "
@@ -104,8 +109,10 @@ def test_recent_companies_with_the_same_activity_are_more_severe(
 ) -> None:
     # GIVEN
     domiciled(builder, [(RECENT, REAL_ESTATE)] * 10, expanded=True)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.severity is Severity.MEDIUM
     assert finding.explanation == (
@@ -120,8 +127,10 @@ def test_twice_the_minimum_with_both_patterns_is_severe(
 ) -> None:
     # GIVEN
     domiciled(builder, [(RECENT, REAL_ESTATE)] * 20)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.severity is Severity.HIGH
     assert finding.strength == pytest.approx(1.0)
@@ -132,8 +141,10 @@ def test_fewer_companies_than_the_minimum_are_not_flagged(
 ) -> None:
     # GIVEN
     domiciled(builder, [(RECENT, REAL_ESTATE)] * 9)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -145,8 +156,10 @@ def test_many_old_companies_of_various_activities_are_not_flagged(
     activities = mixed_activities(12)
     ages = [OLD] * 8 + [RECENT] * 4
     domiciled(builder, list(zip(ages, activities, strict=True)))
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -156,8 +169,10 @@ def test_unknown_dates_and_activities_count_as_neither_recent_nor_shared(
 ) -> None:
     # GIVEN
     domiciled(builder, [(None, None)] * 10)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -172,8 +187,10 @@ def test_a_company_created_on_the_cutoff_day_is_recent(
         builder,
         [(cutoff if position < 5 else OLD, activities[position]) for position in range(10)],
     )
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert "dont 5 créées depuis moins de 2 ans" in finding.explanation
 
@@ -186,8 +203,10 @@ def test_one_recent_company_is_written_in_the_singular(
         settings, thresholds={**settings.thresholds, "minimum_companies": 2, "recent_years": 1}
     )
     domiciled(builder, [(date(2026, 1, 15), REAL_ESTATE), (OLD, REAL_ESTATE)], expanded=True)
+
     # WHEN
     [finding] = findings(builder, tuned)
+
     # THEN
     assert finding.explanation == (
         "2 entreprises de l'enquête ont leur siège à cette adresse, dont 1 créée depuis moins "
@@ -206,8 +225,10 @@ def test_thresholds_can_be_tuned(builder: InvestigationBuilder, settings: RuleSe
             "minimum_recent_share": 0,
         },
     )
+
     # WHEN
     [finding] = findings(builder, tuned)
+
     # THEN
     assert finding.explanation == ("4 entreprises de l'enquête ont leur siège à cette adresse.")
 
@@ -221,8 +242,10 @@ def test_only_registered_offices_count(
         builder.company(f"AILLEURS {position}", RECENT, REAL_ESTATE)
     other = builder.company("SIEGE", RECENT, REAL_ESTATE)
     builder.registered_office(other, address)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -233,8 +256,10 @@ def test_the_engine_gives_a_scored_signal_with_the_rule_severity(
     # GIVEN
     activities = mixed_activities(10)
     domiciled(builder, [(RECENT, activities[position]) for position in range(10)])
+
     # WHEN
     signals = SignalEngine.configured().signals(builder.context())
+
     # THEN
     [signal] = [signal for signal in signals if signal.rule == RULE.name]
     assert signal.rule == "mass_domiciliation"

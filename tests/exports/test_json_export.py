@@ -84,6 +84,7 @@ def test_the_export_validates_against_its_published_schema(
 ) -> None:
     # WHEN
     document = exported(builder, scenario)
+
     # THEN
     assert schema_errors(document) == []
     assert document["$schema"] == SCHEMA_URL
@@ -103,6 +104,7 @@ def test_the_export_keeps_every_entity_link_and_signal(
 ) -> None:
     # WHEN
     document = exported(builder, scenario)
+
     # THEN
     assert len(document["entities"]) == len(builder.graph_store.entities())
     assert len(document["links"]) == len(builder.graph_store.links())
@@ -120,6 +122,7 @@ def test_the_export_keeps_the_notes_tags_and_verdicts(
 ) -> None:
     # WHEN
     document = exported(builder, scenario)
+
     # THEN
     acme = entity_of(document, scenario.acme)
     assert acme["tags"] == ["réseau Dupont"]
@@ -139,6 +142,7 @@ def test_every_fact_cites_responses_that_are_exported(
 ) -> None:
     # WHEN
     document = exported(builder, scenario)
+
     # THEN
     known = {response["identifier"] for response in document["responses"]}
     collected_links = [link for link in document["links"] if link["kind"] != "same_person"]
@@ -162,8 +166,10 @@ def test_the_filtered_view_exports_only_the_visible_entities_and_their_links(
     # GIVEN
     link = builder.graph_store.links_of(scenario.acme)[0]
     shown = frozenset({link.source, link.target, scenario.holding})
+
     # WHEN
     document = exported(builder, scenario, shown)
+
     # THEN
     assert schema_errors(document) == []
     assert document["scope"] == "filtered_view"
@@ -181,6 +187,7 @@ def test_an_export_without_signals_has_an_empty_list(
     document = InvestigationExport(builder.connection, None, ExportScope()).document(
         INVESTIGATION, EXPORTED_AT
     )
+
     # THEN
     assert document["signals"] == []
 
@@ -193,8 +200,10 @@ def test_the_export_is_written_as_readable_utf8(
     document = InvestigationExport(builder.connection, None, ExportScope()).document(
         INVESTIGATION, EXPORTED_AT
     )
+
     # WHEN
     write_json(document, destination)
+
     # THEN
     text = destination.read_text(encoding="utf-8")
     assert "derrière" in text
@@ -205,6 +214,7 @@ def test_the_export_is_written_as_readable_utf8(
 def test_dates_and_choices_are_exported_as_plain_values() -> None:
     # WHEN
     value = plain({1: (date(2024, 1, 2), Verdict.SUSPECT)})
+
     # THEN
     assert value == {"1": ["2024-01-02", "suspect"]}
 
@@ -213,5 +223,6 @@ def test_a_value_without_a_plain_form_is_refused() -> None:
     # WHEN
     with pytest.raises(TypeError) as refusal:
         plain(object())
+
     # THEN
     assert str(refusal.value) == "object"

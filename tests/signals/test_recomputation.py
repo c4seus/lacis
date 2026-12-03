@@ -62,8 +62,10 @@ def test_signals_are_computed_once_then_read_back(
 ) -> None:
     # GIVEN
     burst_by(builder, builder.person("Paul", "MARTIN"), BURST_DATES)
+
     # WHEN
     first = signals_of(builder, clock).current()
+
     # THEN
     assert [signal.rule for signal in first.signals] == ["creation_burst"]
     assert first.computed_at == clock.moment
@@ -75,8 +77,10 @@ def test_signals_are_computed_once_then_read_back(
 def test_without_a_burst_there_is_no_signal(builder: InvestigationBuilder, clock: Clock) -> None:
     # GIVEN
     burst_by(builder, builder.person("Paul", "MARTIN"), BURST_DATES[:2])
+
     # WHEN
     current = signals_of(builder, clock).current()
+
     # THEN
     assert current.signals == ()
 
@@ -89,8 +93,10 @@ def test_signals_never_show_a_state_older_than_the_last_change(
     burst_by(builder, director, BURST_DATES[:2])
     signals_of(builder, clock).current()
     builder.mandate(director, builder.company("SOCIETE C", BURST_DATES[2]))
+
     # WHEN
     current = signals_of(builder, clock).current()
+
     # THEN
     assert [signal.rule for signal in current.signals] == ["creation_burst"]
     assert current.revision == SignalStore(builder.connection).revision()
@@ -104,8 +110,10 @@ def test_a_homonym_decision_makes_signals_stale(
     signals = signals_of(builder, clock)
     signals.current()
     builder.same_person(jean, jean_pierre)
+
     # WHEN
     current = signals.current()
+
     # THEN
     assert [signal.rule for signal in current.signals] == ["creation_burst"]
 
@@ -119,8 +127,10 @@ def test_withdrawing_a_homonym_decision_makes_signals_stale(
     signals = signals_of(builder, clock)
     signals.current()
     HomonymDecisionStore(builder.connection).withdraw(jean, jean_pierre)
+
     # WHEN
     current = signals.current()
+
     # THEN
     assert current.signals == ()
 
@@ -137,8 +147,10 @@ def test_signals_are_recomputed_on_a_new_day(builder: InvestigationBuilder, cloc
     # GIVEN
     first = signals_of(builder, clock).current()
     clock.moment = datetime(2026, 11, 11, 9, 0, tzinfo=UTC)
+
     # WHEN
     second = signals_of(builder, clock).current()
+
     # THEN
     assert second.computed_on == date(2026, 11, 11)
     assert second.computed_at != first.computed_at
@@ -153,8 +165,10 @@ def test_signals_are_recomputed_when_the_configuration_changes(
     user_file = tmp_path / "signals.toml"
     user_file.write_text("[rules.creation_burst]\nenabled = false\n", encoding="utf-8")
     engine = SignalEngine(RULES, load_configuration(RULES, user_file))
+
     # WHEN
     current = signals_of(builder, clock, engine).current()
+
     # THEN
     assert current.signals == ()
 
@@ -166,8 +180,10 @@ def test_a_forced_recomputation_stores_a_new_report(
     signals = signals_of(builder, clock)
     signals.current()
     clock.moment = datetime(2026, 11, 10, 10, 0, tzinfo=UTC)
+
     # WHEN
     report = signals.recompute()
+
     # THEN
     assert report.computed_at == clock.moment
 
@@ -177,8 +193,10 @@ def test_the_configuration_fingerprint_follows_every_setting(tmp_path: Path) -> 
     default = configuration_fingerprint(SignalEngine.configured())
     user_file = tmp_path / "signals.toml"
     user_file.write_text("[rules.phoenix_scheme]\nwindow_months = 13\n", encoding="utf-8")
+
     # WHEN
     tuned = configuration_fingerprint(SignalEngine.configured(user_path=user_file))
+
     # THEN
     assert tuned != default
 
@@ -186,8 +204,10 @@ def test_the_configuration_fingerprint_follows_every_setting(tmp_path: Path) -> 
 def test_the_configuration_fingerprint_stays_the_same_without_change() -> None:
     # GIVEN
     default = configuration_fingerprint(SignalEngine.configured())
+
     # WHEN
     again = configuration_fingerprint(SignalEngine.configured())
+
     # THEN
     assert again == default
 
@@ -195,8 +215,10 @@ def test_the_configuration_fingerprint_stays_the_same_without_change() -> None:
 def test_the_day_of_a_computation_is_the_local_day() -> None:
     # GIVEN
     moment = datetime(2026, 11, 10, 9, 0, tzinfo=UTC)
+
     # WHEN
     day = local_day(moment)
+
     # THEN
     assert day == moment.astimezone().date()
 
@@ -242,10 +264,12 @@ def test_saving_signals_waits_for_a_writer_instead_of_failing(tmp_path: Path) ->
     writer = ConcurrentWriter(library.directory_of("faux-plombiers-31") / DATABASE_FILE_NAME)
     rule = WriterMeanwhileRule(writer)
     engine = SignalEngine((rule,), load_configuration((rule,), None, defaults_for(["fixed"])))
+
     # WHEN
     with library.open("faux-plombiers-31") as opened:
         report = InvestigationSignals(opened.connection, engine).recompute()
     writer.thread.join(10)
+
     # THEN
     assert report.signals == ()
     assert writer.failures == []

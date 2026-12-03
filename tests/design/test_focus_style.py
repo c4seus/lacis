@@ -107,6 +107,7 @@ def test_the_focused_widget_shows_an_accent_border(
     # WHEN
     widget.setFocus(Qt.FocusReason.TabFocusReason)
     qtbot.waitUntil(widget.hasFocus)
+
     # THEN
     focused_accent = accent_pixels(widget.grab().toImage(), theme.colours.accent)
 

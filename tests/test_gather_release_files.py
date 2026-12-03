@@ -37,6 +37,7 @@ def fingerprint(name: str) -> str:
 def test_a_file_gets_the_name_that_github_serves_it_under(name: str, expected: str) -> None:
     # WHEN
     served = served_name(name)
+
     # THEN
     assert served == expected
 
@@ -44,6 +45,7 @@ def test_a_file_gets_the_name_that_github_serves_it_under(name: str, expected: s
 def test_each_package_artifact_gives_its_single_file_without_the_notes(tmp_path: Path) -> None:
     # WHEN
     files, problems = package_files(artifacts(tmp_path))
+
     # THEN
     assert problems == []
     assert sorted(path.name for path in files) == sorted(PACKAGES.values())
@@ -55,8 +57,10 @@ def test_an_artifact_must_hold_exactly_one_package(tmp_path: Path) -> None:
     (folder / "debian-package" / "lacis_0.2.0~rc1_amd64.buildinfo").write_text("build")
     for path in (folder / "source-archive").iterdir():
         path.unlink()
+
     # WHEN
     _, problems = package_files(folder)
+
     # THEN
     assert problems == [
         "debian-package holds 2 files instead of one package",
@@ -67,8 +71,10 @@ def test_an_artifact_must_hold_exactly_one_package(tmp_path: Path) -> None:
 def test_two_packages_cannot_be_served_under_the_same_name(tmp_path: Path) -> None:
     # GIVEN
     folder = artifacts(tmp_path, {"first": "lacis_1.0~a.deb", "second": "lacis_1.0.a.deb"})
+
     # WHEN
     _, problems = package_files(folder)
+
     # THEN
     assert problems == ["two packages are served as lacis_1.0.a.deb"]
 
@@ -76,8 +82,10 @@ def test_two_packages_cannot_be_served_under_the_same_name(tmp_path: Path) -> No
 def test_a_release_without_any_package_is_refused(tmp_path: Path) -> None:
     # GIVEN
     folder = artifacts(tmp_path, {})
+
     # WHEN
     _, problems = package_files(folder)
+
     # THEN
     assert problems == [f"{folder} holds no package"]
 
@@ -87,8 +95,10 @@ def test_the_release_holds_the_served_names_and_their_fingerprints(tmp_path: Pat
     files, _ = package_files(artifacts(tmp_path))
     served = sorted(served_name(name) for name in PACKAGES.values())
     original = {served_name(name): name for name in PACKAGES.values()}
+
     # WHEN
     checksums = gather(files, tmp_path / "release")
+
     # THEN
     assert checksums == "".join(f"{fingerprint(original[name])}  {name}\n" for name in served)
     assert sorted(path.name for path in (tmp_path / "release").iterdir()) == sorted(
@@ -102,8 +112,10 @@ def test_the_command_gathers_the_release(
 ) -> None:
     # GIVEN
     folder = artifacts(tmp_path)
+
     # WHEN
     status = main([str(folder), str(tmp_path / "release")])
+
     # THEN
     assert status == 0
     assert capsys.readouterr().out.count("  lacis") == len(PACKAGES)
@@ -115,8 +127,10 @@ def test_the_command_lists_the_problems_and_gathers_nothing(
     # GIVEN
     folder = artifacts(tmp_path)
     (folder / "debian-package" / "extra.deb").write_text("extra")
+
     # WHEN
     status = main([str(folder), str(tmp_path / "other")])
+
     # THEN
     assert status == 1
     assert capsys.readouterr().out == "debian-package holds 2 files instead of one package\n"
@@ -128,8 +142,10 @@ def test_the_command_requires_the_artifacts_and_the_release_folder(
 ) -> None:
     # GIVEN
     folder = artifacts(tmp_path)
+
     # WHEN
     status = main([str(folder)])
+
     # THEN
     assert status == 2
     assert capsys.readouterr().out.startswith("usage:")

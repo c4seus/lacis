@@ -53,6 +53,7 @@ def findings(builder: InvestigationBuilder, settings: RuleSettings) -> list[Find
 def test_the_rule_ships_with_its_default_thresholds() -> None:
     # WHEN
     defaults = load_configuration(RULES)[RULE.name]
+
     # THEN
     assert RULE in RULES
     assert defaults.severity is Severity.LOW
@@ -67,8 +68,10 @@ def test_a_recent_transfer_abroad_is_flagged(
     builder.notice(
         company, NoticeFamily.AMENDMENT, date(2025, 9, 15), TRANSFER_SUMMARY, TO_BELGIUM
     )
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.subject == company
     assert finding.justifying_entities == (company,)
@@ -87,8 +90,10 @@ def test_an_old_transfer_is_flagged_less_strongly(
     company = builder.company("HOLDING DUPONT")
     old = OfficeTransfer("Suisse", date(2019, 3, 15), effective_date_stated=True)
     builder.notice(company, NoticeFamily.AMENDMENT, date(2019, 4, 2), TRANSFER_SUMMARY, old)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.strength == 0.5
     assert finding.severity is None
@@ -101,8 +106,10 @@ def test_a_transfer_on_the_cutoff_day_is_recent(
     company = builder.company("HOLDING DUPONT")
     cutoff = OfficeTransfer("Suisse", date(TODAY.year - 5, TODAY.month, TODAY.day), True)
     builder.notice(company, NoticeFamily.AMENDMENT, date(2021, 12, 1), TRANSFER_SUMMARY, cutoff)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.severity is Severity.MEDIUM
 
@@ -116,8 +123,10 @@ def test_the_recent_period_can_be_tuned(
         company, NoticeFamily.AMENDMENT, date(2025, 9, 15), TRANSFER_SUMMARY, TO_BELGIUM
     )
     tuned = replace(settings, thresholds={"recent_years": 1})
+
     # WHEN
     [finding] = findings(builder, tuned)
+
     # THEN
     assert finding.strength == 0.5
 
@@ -129,8 +138,10 @@ def test_a_transfer_without_country_nor_date_says_so(
     company = builder.company("HOLDING DUPONT")
     vague = OfficeTransfer(None, date(2025, 3, 4), effective_date_stated=False)
     builder.notice(company, NoticeFamily.AMENDMENT, date(2025, 3, 4), "Transfert.", vague)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.explanation == (
         "Siège transféré à l'étranger (pays non précisé), selon l'annonce publiée au "
@@ -148,8 +159,10 @@ def test_the_latest_of_several_transfers_is_explained(
     builder.notice(
         company, NoticeFamily.AMENDMENT, date(2025, 9, 15), TRANSFER_SUMMARY, TO_BELGIUM
     )
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.explanation.startswith("Siège transféré à l'étranger (Belgique) le 01/09/2025")
     assert finding.explanation.endswith(", la plus récente de 2 annonces de transfert.")
@@ -162,8 +175,10 @@ def test_notices_without_transfer_abroad_are_not_flagged(
     company = builder.company("DUPONT SERVICES")
     builder.notice(company, NoticeFamily.REMOVAL, date(2023, 1, 20), "Radiation.")
     builder.company("ACME PLOMBERIE")
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -185,8 +200,10 @@ def test_a_company_only_mentioned_in_a_transfer_is_not_flagged(
         ),
         builder.bodacc_response,
     )
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -208,8 +225,10 @@ def test_a_withdrawn_transfer_is_not_flagged(
         )
     )
     builder.notice_store.record_refresh(company, later, [])
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -240,10 +259,12 @@ def test_the_transfer_of_holding_dupont_becomes_a_signal_once_expanded(
 ) -> None:
     # GIVEN
     expander.expand_company("333333333")
+
     # WHEN
     signals = SignalEngine.configured().signals(
         InvestigationContext(investigation_connection, TODAY)
     )
+
     # THEN
     transfers = [signal for signal in signals if signal.rule == RULE.name]
     assert [signal.subject for signal in transfers] == ["company:333333333"]

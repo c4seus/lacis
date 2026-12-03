@@ -57,6 +57,7 @@ def test_each_entity_has_its_kind_status_score_and_links(
 ) -> None:
     # WHEN
     rows = rows_by_identifier(builder, scenario)
+
     # THEN
     assert len(rows) == 9
     dupont = rows[scenario.dupont_services]
@@ -93,6 +94,7 @@ def test_without_signals_no_entity_is_flagged(
 ) -> None:
     # WHEN
     rows = entity_rows(builder.connection, None)
+
     # THEN
     assert not any(row.flagged for row in rows)
 
@@ -102,8 +104,10 @@ def test_the_summary_without_signals_counts_no_flagged_entity(
 ) -> None:
     # GIVEN
     rows = tuple(entity_rows(builder.connection, None))
+
     # WHEN
     summary = entities_summary(rows)
+
     # THEN
     assert summary == "9 entités · 0 signalée"
 
@@ -114,8 +118,10 @@ def test_an_entity_keeps_its_strongest_signal(scenario: PlumbersScenario) -> Non
     strong = Signal("rule", "Forte", scenario.acme, Severity.HIGH, 0.4, "", ())
     medium = Signal("rule", "Moyenne", scenario.acme, Severity.MEDIUM, 0.6, "", ())
     report = SignalReport((weak, strong, medium), 1, REQUESTED_AT.date(), "", REQUESTED_AT)
+
     # WHEN
     mark = strongest_marks(report)[scenario.acme]
+
     # THEN
     assert (mark.severity, mark.score) == (Severity.HIGH, 0.4)
 
@@ -128,8 +134,10 @@ def test_the_summary_counts_the_flagged_entities(names: str, summary: str) -> No
     rows = tuple(
         EntityRow(name, EntityKind.PERSON, name, None, Severity.LOW, 0.2, 0) for name in names
     )
+
     # WHEN
     written = entities_summary(rows)
+
     # THEN
     assert written == summary
 
@@ -153,8 +161,10 @@ def mandate_from(company: Entity) -> Link:
 def test_a_company_known_only_as_director_is_partial() -> None:
     # GIVEN
     company = entity(EntityKind.COMPANY, {})
+
     # WHEN
     status = entity_status(company, [mandate_from(company)])
+
     # THEN
     assert status == EntityStatus("Partielle", BadgeTone.OUTLINE)
 
@@ -162,6 +172,7 @@ def test_a_company_known_only_as_director_is_partial() -> None:
 def test_a_company_known_neither_by_itself_nor_as_director_has_no_status() -> None:
     # WHEN
     status = entity_status(entity(EntityKind.COMPANY, {}), [])
+
     # THEN
     assert status is None
 
@@ -169,6 +180,7 @@ def test_a_company_known_neither_by_itself_nor_as_director_has_no_status() -> No
 def test_an_open_establishment_says_so() -> None:
     # WHEN
     status = entity_status(entity(EntityKind.ESTABLISHMENT, {"is_open": True}), [])
+
     # THEN
     assert status == EntityStatus("Ouvert", BadgeTone.ACTIVE)
 
@@ -228,8 +240,10 @@ def test_the_log_lists_the_requests_from_the_most_recent(builder: InvestigationB
     # GIVEN
     response = record_three_requests(builder)
     moment = REQUESTED_AT.astimezone()
+
     # WHEN
     failed, cached, fetched = log_rows(builder.connection)
+
     # THEN
     assert fetched.written_time == moment.strftime("%H:%M:%S")
     assert fetched.request_text == "Recherche · 111111111"
@@ -261,8 +275,10 @@ def test_the_log_summary_counts_the_requests_the_cache_and_the_failures(
     # GIVEN
     record_three_requests(builder)
     rows = tuple(log_rows(builder.connection))
+
     # WHEN
     summary = log_summary(rows)
+
     # THEN
     assert summary == "3 requêtes · 1 servie par le cache · 1 échec"
 
@@ -276,6 +292,7 @@ def cached_row() -> LogRow:
 def test_a_row_of_the_log_takes_its_status_from_its_request() -> None:
     # WHEN
     row = LogRow(REQUESTED_AT, ResponseSource.BODACC, "relative", 503, timedelta(0), identifier=1)
+
     # THEN
     assert row.status is RequestStatus.FAILED
     assert not row.succeeded
@@ -284,6 +301,7 @@ def test_a_row_of_the_log_takes_its_status_from_its_request() -> None:
 def test_an_empty_log_says_so() -> None:
     # WHEN
     summary = log_summary(())
+
     # THEN
     assert summary == "Aucune requête pour l'instant"
 
@@ -291,8 +309,10 @@ def test_an_empty_log_says_so() -> None:
 def test_the_log_summary_counts_the_cache_and_the_failures() -> None:
     # GIVEN
     cached = cached_row()
+
     # WHEN
     summary = log_summary((cached, cached))
+
     # THEN
     assert summary == "2 requêtes · 2 servies par le cache"
 
@@ -300,5 +320,6 @@ def test_the_log_summary_counts_the_cache_and_the_failures() -> None:
 def test_a_request_to_a_relative_address_is_shown_as_it_is() -> None:
     # WHEN
     text = cached_row().request_text
+
     # THEN
     assert text == "BODACC · relative"

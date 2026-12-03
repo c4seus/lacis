@@ -24,6 +24,7 @@ def test_an_empty_investigation_has_nothing_to_count(
 ) -> None:
     # WHEN
     overview = overview_of(investigation_connection, SignalEngine.configured())
+
     # THEN
     assert (
         overview.entities,
@@ -51,8 +52,10 @@ def test_the_overview_counts_entities_links_homonyms_leads_and_signals(
     HomonymDecisionStore(builder.connection).record(
         marie, marie_claire, HomonymDecision.DIFFERENT_PERSON
     )
+
     # WHEN
     overview = overview_of(builder.connection, SignalEngine.configured())
+
     # THEN
     assert overview.entities == 9
     assert overview.links == 3
@@ -72,6 +75,7 @@ def test_an_overview_without_engine_has_no_signal_count(
 ) -> None:
     # WHEN
     overview = overview_of(investigation_connection, None, "Réglages invalides.")
+
     # THEN
     assert overview.signals is None
     assert overview.report is None
@@ -83,6 +87,7 @@ def test_an_overview_is_read_from_an_investigation_of_the_library(
 ) -> None:
     # WHEN
     overview = read_overview(library, INVESTIGATION_NAME)
+
     # THEN
     assert overview.signals == 0
 
@@ -96,6 +101,7 @@ def test_an_overview_keeps_the_problem_of_the_signal_settings(
 ) -> None:
     # WHEN
     overview = read_overview(library, INVESTIGATION_NAME, refused_engine)
+
     # THEN
     assert overview.signals is None
     assert overview.signal_problem == "Le fichier signals.toml n'est pas valide."
@@ -106,6 +112,7 @@ def test_the_current_report_is_read_when_the_signals_are_configured(
 ) -> None:
     # WHEN
     report = current_report(builder.connection)
+
     # THEN
     assert report is not None
     assert report.signals == ()
@@ -116,5 +123,6 @@ def test_there_is_no_current_report_when_the_signals_are_not_configured(
 ) -> None:
     # WHEN
     report = current_report(investigation_connection, refused_engine)
+
     # THEN
     assert report is None

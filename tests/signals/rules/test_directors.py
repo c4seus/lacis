@@ -24,6 +24,7 @@ def settings() -> RuleSettings:
 def test_excluded_roles_are_read_as_director_roles(settings: RuleSettings) -> None:
     # WHEN
     roles = excluded_roles(settings)
+
     # THEN
     assert roles == {
         DirectorRole.STATUTORY_AUDITOR,
@@ -43,8 +44,10 @@ def test_mandates_give_each_director_of_a_company_with_its_identity(
     builder.mandate(director, company)
     auditor = builder.person("Claire", "AUDIT")
     builder.mandate(auditor, company, "Commissaire aux comptes titulaire")
+
     # WHEN
     [mandate] = mandates(builder.context(), settings)
+
     # THEN
     assert (mandate.director.identifier, mandate.company.identifier, mandate.identity) == (
         director,

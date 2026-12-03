@@ -21,6 +21,7 @@ def editor(qtbot: QtBot) -> VerdictEditor:
 def test_an_entity_without_verdict_offers_every_verdict(editor: VerdictEditor) -> None:
     # WHEN
     choices = [editor.choice.itemText(index) for index in range(editor.choice.count())]
+
     # THEN
     assert choices == [NO_VERDICT_TEXT, "À vérifier", "Suspect", "Écarté", "Confirmé"]
     assert editor.chosen() is None
@@ -37,6 +38,7 @@ def test_choosing_a_verdict_saves_it(
     # WHEN
     with qtbot.waitSignal(editor.changed) as changed:
         editor.choice.setCurrentIndex(editor.choice.findData(verdict.value))
+
     # THEN
     assert changed.args == [ACME, verdict, ""]
     assert editor.reason.isEnabled()
@@ -59,6 +61,7 @@ def recorded_changes(editor: VerdictEditor) -> list[tuple[str, object, str]]:
 def test_the_editor_tells_when_the_verdict_was_decided(qtbot: QtBot) -> None:
     # WHEN
     editor = open_editor(qtbot, EntityVerdict(Verdict.SUSPECT, "", DECIDED))
+
     # THEN
     assert editor.decided_label.text().startswith("Décidé le ")
 
@@ -67,9 +70,11 @@ def test_a_reason_is_saved_when_the_field_is_left(qtbot: QtBot) -> None:
     # GIVEN
     editor = open_editor(qtbot, EntityVerdict(Verdict.SUSPECT, "", DECIDED))
     editor.reason.setText("  Même gérant. ")
+
     # WHEN
     with qtbot.waitSignal(editor.changed) as changed:
         editor.reason.editingFinished.emit()
+
     # THEN
     assert changed.args == [ACME, Verdict.SUSPECT, "Même gérant."]
 
@@ -85,8 +90,10 @@ def test_nothing_is_saved_when_nothing_changed(
     # GIVEN
     editor = open_editor(qtbot, verdict)
     changes = recorded_changes(editor)
+
     # WHEN
     editor.reason.editingFinished.emit()
+
     # THEN
     assert changes == []
 
@@ -94,6 +101,7 @@ def test_nothing_is_saved_when_nothing_changed(
 def test_the_editor_shows_the_reason_of_the_verdict(qtbot: QtBot) -> None:
     # WHEN
     editor = open_editor(qtbot, EntityVerdict(Verdict.DISMISSED, "Homonyme.", DECIDED))
+
     # THEN
     assert editor.reason.text() == "Homonyme."
 
@@ -101,9 +109,11 @@ def test_the_editor_shows_the_reason_of_the_verdict(qtbot: QtBot) -> None:
 def test_withdrawing_a_verdict_drops_its_reason(qtbot: QtBot) -> None:
     # GIVEN
     editor = open_editor(qtbot, EntityVerdict(Verdict.DISMISSED, "Homonyme.", DECIDED))
+
     # WHEN
     with qtbot.waitSignal(editor.changed) as changed:
         editor.choice.setCurrentIndex(0)
+
     # THEN
     assert changed.args == [ACME, None, ""]
     assert not editor.reason.isEnabled()
@@ -112,8 +122,10 @@ def test_withdrawing_a_verdict_drops_its_reason(qtbot: QtBot) -> None:
 def test_a_saved_verdict_is_shown_without_saving_again(editor: VerdictEditor) -> None:
     # GIVEN
     changes = recorded_changes(editor)
+
     # WHEN
     editor.show_verdict(EntityVerdict(Verdict.TO_CHECK, "À revoir.", DECIDED))
+
     # THEN
     assert changes == []
     assert editor.chosen() is Verdict.TO_CHECK
@@ -130,7 +142,9 @@ def test_a_reason_being_written_is_kept_when_the_verdict_is_shown_again(
     editor.activateWindow()
     editor.reason.setFocus()
     editor.reason.setText("En cours")
+
     # WHEN
     editor.show_verdict(verdict)
+
     # THEN
     assert editor.reason.text() == "En cours"

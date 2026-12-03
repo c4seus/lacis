@@ -44,9 +44,11 @@ def test_a_verdict_is_chosen_in_the_sheet(
     # GIVEN
     editor = verdict_editor(window)
     editor.choice.setCurrentIndex(editor.choice.findData(Verdict.SUSPECT.value))
+
     # WHEN
     editor.reason.setText("Même gérant que DUPONT SERVICES.")
     editor.reason.editingFinished.emit()
+
     # THEN
     stored = stored_verdict(library)
     assert stored is not None
@@ -63,8 +65,10 @@ def test_a_verdict_is_withdrawn_in_the_sheet(
 ) -> None:
     # GIVEN
     window.save_verdict(ACME, Verdict.CONFIRMED, "")
+
     # WHEN
     verdict_editor(window).choice.setCurrentIndex(0)
+
     # THEN
     assert stored_verdict(library) is None
     sheet = window.investigation_page.details_panel.entity_sheet
@@ -77,8 +81,10 @@ def test_a_verdict_that_cannot_be_saved_is_reported(
 ) -> None:
     # GIVEN
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
+
     # WHEN
     window.save_verdict(ACME, Verdict.SUSPECT, "")
+
     # THEN
     assert window.notification_area.notifications[-1].message
 
@@ -88,7 +94,9 @@ def test_no_verdict_is_saved_outside_an_investigation(
 ) -> None:
     # GIVEN
     window.show_home()
+
     # WHEN
     window.save_verdict(ACME, Verdict.SUSPECT, "")
+
     # THEN
     assert stored_verdict(library) is None

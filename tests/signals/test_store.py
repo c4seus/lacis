@@ -41,6 +41,7 @@ def report(revision: int, signals: tuple[Signal, ...] = SIGNALS) -> SignalReport
 def test_no_report_is_stored_before_the_first_computation(store: SignalStore) -> None:
     # WHEN
     report = store.report()
+
     # THEN
     assert report is None
     assert store.revision() == 0
@@ -49,6 +50,7 @@ def test_no_report_is_stored_before_the_first_computation(store: SignalStore) ->
 def test_a_report_is_read_back_in_order(store: SignalStore) -> None:
     # WHEN
     saved = store.save(report(4))
+
     # THEN
     assert store.report() == saved == report(4)
 
@@ -56,7 +58,9 @@ def test_a_report_is_read_back_in_order(store: SignalStore) -> None:
 def test_a_new_report_replaces_the_previous_one(store: SignalStore) -> None:
     # GIVEN
     store.save(report(4))
+
     # WHEN
     store.save(report(7, SIGNALS[1:]))
+
     # THEN
     assert store.report() == report(7, SIGNALS[1:])

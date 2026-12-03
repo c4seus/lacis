@@ -10,8 +10,10 @@ def test_the_tracker_counts_requests_and_new_entities() -> None:
     tracker.request_made()
     tracker.entities_found(3)
     tracker.request_made()
+
     # WHEN
     tracker.entities_found(2)
+
     # THEN
     assert reports == [
         ExpansionProgress(1, 0),
@@ -33,5 +35,6 @@ def test_the_tracker_counts_requests_and_new_entities() -> None:
 def test_the_progress_reads_in_french(progress: ExpansionProgress, summary: str) -> None:
     # WHEN
     found = progress.summary
+
     # THEN
     assert found == summary

@@ -58,8 +58,10 @@ def test_the_file_is_a_gexf_1_3_document_about_the_investigation(
 ) -> None:
     # GIVEN
     destination = tmp_path / "graphe.gexf"
+
     # WHEN
     root = written(builder, scenario, destination)
+
     # THEN
     assert root.tag == f"{{{GEXF_NAMESPACE}}}gexf"
     assert root.attrib["version"] == "1.3"
@@ -81,6 +83,7 @@ def test_every_attribute_is_declared_with_its_type(
 ) -> None:
     # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+
     # THEN
     declared = {
         (attributes.attrib["class"], attribute.attrib["id"], attribute.attrib["type"])
@@ -104,6 +107,7 @@ def test_every_entity_is_a_node_with_its_kind_signals_score_and_colour(
 ) -> None:
     # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+
     # THEN
     nodes = {node.attrib["id"]: node for node in root.iterfind(".//gexf:node", NAMESPACES)}
     assert len(nodes) == len(builder.graph_store.entities())
@@ -134,6 +138,7 @@ def test_every_link_is_an_edge_with_its_label_and_kind(
 ) -> None:
     # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+
     # THEN
     edges = list(root.iterfind(".//gexf:edge", NAMESPACES))
     assert len(edges) == len(builder.graph_store.links())
@@ -152,8 +157,10 @@ def test_the_filtered_view_writes_only_the_entities_shown(
 ) -> None:
     # GIVEN
     shown = frozenset({scenario.acme, scenario.jean_pierre})
+
     # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf", shown)
+
     # THEN
     assert {node.attrib["id"] for node in root.iterfind(".//gexf:node", NAMESPACES)} == shown
     assert len(list(root.iterfind(".//gexf:edge", NAMESPACES))) == 1
@@ -164,6 +171,7 @@ def test_every_node_and_edge_lists_the_responses_it_comes_from(
 ) -> None:
     # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+
     # THEN
     elements = [
         *root.iterfind(".//gexf:node", NAMESPACES),
@@ -194,8 +202,10 @@ def test_an_entity_with_several_responses_lists_them_in_the_same_order(
 ) -> None:
     # GIVEN
     builder.notice(scenario.dupont_services, NoticeFamily.INSOLVENCY, date(2022, 11, 3))
+
     # WHEN
     root = written(builder, scenario, tmp_path / "graphe.gexf")
+
     # THEN
     services = next(
         node

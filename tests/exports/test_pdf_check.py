@@ -19,8 +19,10 @@ def page_text(destination: Path) -> str:
 def test_the_sample_report_is_the_report_of_an_empty_investigation(tmp_path: Path) -> None:
     # GIVEN
     destination = tmp_path / "essai.pdf"
+
     # WHEN
     write_sample_report(destination, WRITTEN_AT)
+
     # THEN
     text = page_text(destination)
     assert f"Rapport d'enquête : {SAMPLE_NAME}" in text
@@ -36,8 +38,10 @@ def test_the_sample_report_leaves_no_investigation_behind(
     temporary = tmp_path / "temporaire"
     temporary.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temporary))
+
     # WHEN
     write_sample_report(tmp_path / "essai.pdf", WRITTEN_AT)
+
     # THEN
     assert not any(temporary.rglob("investigation.sqlite3"))
     assert not any(isolated_data_directory.rglob("investigation.sqlite3"))

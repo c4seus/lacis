@@ -45,6 +45,7 @@ def test_the_header_bar_shows_the_brand(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     assert header_bar.brand_label.text() == "Lacis"
     assert header_bar.logo_mark.isVisible()
@@ -55,6 +56,7 @@ def test_the_header_bar_keeps_its_height(
 ) -> None:
     # WHEN
     height = open_header_bar(qtbot, icon_factory, theme_controller).height()
+
     # THEN
     assert height == HEADER_BAR_HEIGHT
 
@@ -64,6 +66,7 @@ def test_the_breadcrumb_starts_on_the_investigations(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     breadcrumb = header_bar.breadcrumb
     assert [label.text() for label in breadcrumb.step_labels] == ["Enquêtes"]
@@ -76,8 +79,10 @@ def test_the_breadcrumb_shows_the_trail_with_the_current_step_last(
     # GIVEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
     breadcrumb = header_bar.breadcrumb
+
     # WHEN
     breadcrumb.set_trail(["Enquêtes", "faux-plombiers-31"])
+
     # THEN
     assert [label.text() for label in breadcrumb.step_labels] == [
         "Enquêtes",
@@ -98,9 +103,11 @@ def test_a_step_before_the_current_one_is_a_link(
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
     breadcrumb = header_bar.breadcrumb
     breadcrumb.set_trail(["Enquêtes", "faux-plombiers-31"])
+
     # WHEN
     with qtbot.waitSignal(breadcrumb.step_activated) as activated:
         breadcrumb.links[0].click()
+
     # THEN
     assert activated.args == [0]
 
@@ -112,8 +119,10 @@ def test_the_current_step_alone_has_no_link(
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
     breadcrumb = header_bar.breadcrumb
     breadcrumb.set_trail(["Enquêtes", "faux-plombiers-31"])
+
     # WHEN
     breadcrumb.set_trail(["Enquêtes"])
+
     # THEN
     assert breadcrumb.links == []
 
@@ -123,6 +132,7 @@ def test_the_version_is_shown_without_its_local_part(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     assert header_bar.version_label.text() == displayed_version(__version__)
     assert "+" not in header_bar.version_label.text()
@@ -139,6 +149,7 @@ def test_the_version_is_shown_without_its_local_part(
 def test_displayed_versions_drop_the_commit_and_date(version: str, expected_text: str) -> None:
     # WHEN
     text = displayed_version(version)
+
     # THEN
     assert text == expected_text
 
@@ -157,8 +168,10 @@ def test_the_header_bar_follows_the_theme(
 ) -> None:
     # GIVEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # WHEN
     theme_controller.set_preference(preference)
+
     # THEN
     header_image = header_bar.grab().toImage()
     assert header_image.pixelColor(header_bar.width() // 2, 4) == QColor(theme.colours.surface)
@@ -171,6 +184,7 @@ def test_the_search_field_explains_what_can_be_searched(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     assert header_bar.search_field.placeholderText() == (
         "Dénomination, SIREN, SIRET, dirigeant ou adresse"
@@ -183,8 +197,10 @@ def test_the_search_icon_sits_inside_the_field_before_the_text(
 ) -> None:
     # GIVEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # WHEN
     theme_controller.set_preference(ThemePreference.LIGHT)
+
     # THEN
     search_icon = header_bar.search_icon
     assert search_icon.parent() is header_bar.search_field
@@ -200,6 +216,7 @@ def test_the_search_button_is_the_primary_button(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     assert header_bar.search_button.text() == "Rechercher"
     assert header_bar.search_button.property("variant") == "primary"
@@ -210,6 +227,7 @@ def test_the_search_stays_inactive_until_the_search_is_available(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     assert not header_bar.search_field.isEnabled()
     assert not header_bar.search_button.isEnabled()
@@ -220,8 +238,10 @@ def test_the_search_becomes_active_once_available(
 ) -> None:
     # GIVEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # WHEN
     header_bar.set_search_enabled(True)
+
     # THEN
     assert header_bar.search_field.isEnabled()
     assert header_bar.search_button.isEnabled()
@@ -238,6 +258,7 @@ def test_the_search_sits_between_the_breadcrumb_and_the_version(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     _, breadcrumb_right = horizontal_span(header_bar, header_bar.breadcrumb)
     search_left, search_right = horizontal_span(header_bar, header_bar.search_field)
@@ -252,6 +273,7 @@ def test_the_help_button_opens_the_help_menu(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     assert header_bar.help_button.accessibleName() == "Aide"
     assert header_bar.help_button.menu() is header_bar.help_menu
@@ -267,8 +289,10 @@ def test_the_help_button_opens_the_documentation(
     opened_urls: list[QUrl] = []
     monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(opened_urls.append))
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # WHEN
     header_bar.help_menu.documentation_action.trigger()
+
     # THEN
     assert opened_urls == [QUrl("https://c4seus.github.io/lacis/guide/")]
 
@@ -278,6 +302,7 @@ def test_the_theme_button_opens_the_theme_choice(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     assert header_bar.theme_button.accessibleName() == "Thème de l'interface"
     assert header_bar.theme_button.menu() is header_bar.theme_menu
@@ -300,8 +325,10 @@ def test_the_theme_choice_changes_the_theme(
 ) -> None:
     # GIVEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # WHEN
     header_bar.theme_menu.preference_actions[ThemePreference.DARK].trigger()
+
     # THEN
     assert theme_controller.preference == ThemePreference.DARK
 
@@ -324,8 +351,10 @@ def test_the_theme_button_shows_the_current_choice(
 ) -> None:
     # GIVEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # WHEN
     theme_controller.set_preference(preference)
+
     # THEN
     shown_icon = header_bar.theme_button.icon().pixmap(ICON_PREVIEW_SIZE).toImage()
     expected_icon = icon_factory.icon(icon_name).pixmap(ICON_PREVIEW_SIZE).toImage()
@@ -337,6 +366,7 @@ def test_every_button_has_a_french_accessible_name(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     names = {
         button.accessibleName() or button.text()
@@ -354,11 +384,13 @@ def test_tab_moves_through_the_controls_in_visual_order(
     header_bar.activateWindow()
     qtbot.waitUntil(header_bar.isActiveWindow)
     header_bar.search_field.setFocus()
+
     # WHEN
     focus_order: list[QWidget] = [header_bar.search_field]
     for _ in range(3):
         QTest.keyClick(focus_order[-1], Qt.Key.Key_Tab)
         focus_order.append(focused_widget())
+
     # THEN
     assert focus_order == [
         header_bar.search_field,
@@ -373,8 +405,10 @@ def test_an_unfocused_button_has_no_accent_border(
 ) -> None:
     # GIVEN
     header_bar = active_light_header_bar(qtbot, icon_factory, theme_controller)
+
     # WHEN
     image = header_bar.help_button.grab().toImage()
+
     # THEN
     assert LIGHT_THEME.colours.accent not in opaque_colours(image)
 
@@ -397,9 +431,11 @@ def test_the_focused_button_shows_a_visible_accent_border(
     # GIVEN
     header_bar = active_light_header_bar(qtbot, icon_factory, theme_controller)
     help_button = header_bar.help_button
+
     # WHEN
     help_button.setFocus(Qt.FocusReason.TabFocusReason)
     qtbot.waitUntil(help_button.hasFocus)
+
     # THEN
     assert LIGHT_THEME.colours.accent in opaque_colours(help_button.grab().toImage())
 
@@ -409,9 +445,11 @@ def test_the_arrow_keys_of_the_search_field_move_through_the_results(qtbot: QtBo
     field = shown_search_field(qtbot)
     moves: list[int] = []
     field.moved.connect(moves.append)
+
     # WHEN
     QTest.keyClick(field, Qt.Key.Key_Down)
     QTest.keyClick(field, Qt.Key.Key_Up)
+
     # THEN
     assert moves == [1, -1]
 
@@ -433,8 +471,10 @@ def test_the_search_field_turns_combobox_keys_into_signals(
     field = shown_search_field(qtbot)
     received: list[None] = []
     getattr(field, signal_name).connect(lambda: received.append(None))
+
     # WHEN
     QTest.keyClick(field, key)
+
     # THEN
     assert received == [None]
 
@@ -442,8 +482,10 @@ def test_the_search_field_turns_combobox_keys_into_signals(
 def test_the_search_field_takes_the_typed_text(qtbot: QtBot) -> None:
     # GIVEN
     field = shown_search_field(qtbot)
+
     # WHEN
     QTest.keyClicks(field, "acme")
+
     # THEN
     assert field.text() == "acme"
 
@@ -461,9 +503,11 @@ def test_the_search_field_says_when_it_loses_the_focus(qtbot: QtBot) -> None:
     window.activateWindow()
     qtbot.waitUntil(window.isActiveWindow)
     field.setFocus()
+
     # WHEN
     with qtbot.waitSignal(field.left):
         other.setFocus()
+
     # THEN
     assert other.hasFocus()
 
@@ -473,6 +517,7 @@ def test_the_search_hint_keeps_its_room_in_the_field(
 ) -> None:
     # WHEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
+
     # THEN
     hint = header_bar.shortcut_hint
     assert header_bar.search_field.textMargins().right() == (
@@ -486,9 +531,11 @@ def test_the_search_hint_follows_a_larger_text(
     # GIVEN
     header_bar = open_header_bar(qtbot, icon_factory, theme_controller)
     right_margin = header_bar.search_field.textMargins().right()
+
     # WHEN
     theme_controller.set_text_size(200)
     qtbot.waitUntil(lambda: header_bar.search_field.textMargins().right() > right_margin)
+
     # THEN
     hint = header_bar.shortcut_hint
     assert header_bar.search_field.textMargins().right() == (

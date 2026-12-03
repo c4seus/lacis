@@ -30,6 +30,7 @@ def editor(qtbot: QtBot) -> NoteEditor:
 def test_the_editor_shows_the_note_and_its_dates(editor: NoteEditor) -> None:
     # WHEN
     text = editor.text()
+
     # THEN
     assert text == NOTE.text
     assert editor.editor.accessibleName() == "Note sur ACME PLOMBERIE"
@@ -42,6 +43,7 @@ def test_the_editor_shows_the_note_and_its_dates(editor: NoteEditor) -> None:
 def test_dates_say_when_there_is_no_note() -> None:
     # WHEN
     dates = written_dates(None)
+
     # THEN
     assert dates == NO_NOTE_TEXT
 
@@ -49,6 +51,7 @@ def test_dates_say_when_there_is_no_note() -> None:
 def test_dates_of_a_note_never_changed_give_only_its_creation() -> None:
     # WHEN
     dates = written_dates(EntityNote("Note.", CREATED, CREATED))
+
     # THEN
     assert " · " not in dates
 
@@ -56,6 +59,7 @@ def test_dates_of_a_note_never_changed_give_only_its_creation() -> None:
 def test_a_change_waits_for_a_pause(editor: NoteEditor) -> None:
     # WHEN
     editor.editor.setPlainText("Gérant de paille ?")
+
     # THEN
     assert editor.timer.isActive()
 
@@ -64,6 +68,7 @@ def test_a_change_is_saved_after_a_pause(qtbot: QtBot, editor: NoteEditor) -> No
     # WHEN
     with qtbot.waitSignal(editor.edited, timeout=SAVE_DELAY_MILLISECONDS * 5) as edited:
         editor.editor.setPlainText("Gérant de paille ?")
+
     # THEN
     assert edited.args == [ACME, "Gérant de paille ?"]
 
@@ -74,8 +79,10 @@ def test_a_saved_change_is_not_saved_again(qtbot: QtBot, editor: NoteEditor) -> 
         editor.editor.setPlainText("Gérant de paille ?")
     saved: list[tuple[str, str]] = []
     editor.edited.connect(lambda identifier, text: saved.append((identifier, text)))
+
     # WHEN
     editor.flush()
+
     # THEN
     assert saved == []
 
@@ -94,9 +101,11 @@ def test_leaving_the_editor_saves_at_once(qtbot: QtBot) -> None:
     editor.editor.setFocus()
     qtbot.waitUntil(editor.editor.hasFocus)
     editor.editor.insertPlainText("À vérifier.")
+
     # WHEN
     with qtbot.waitSignal(editor.edited, timeout=100) as edited:
         other.setFocus()
+
     # THEN
     assert edited.args == [ACME, "À vérifier."]
     assert not editor.timer.isActive()
@@ -107,6 +116,7 @@ def test_kept_text_is_not_saved_again(qtbot: QtBot, editor: NoteEditor) -> None:
     with qtbot.assertNotEmitted(editor.edited):
         editor.keep_text("Texte en cours.")
         editor.flush()
+
     # THEN
     assert editor.text() == "Texte en cours."
     assert not editor.timer.isActive()
@@ -115,9 +125,11 @@ def test_kept_text_is_not_saved_again(qtbot: QtBot, editor: NoteEditor) -> None:
 def test_the_preview_shows_the_note_as_markdown(qtbot: QtBot, editor: NoteEditor) -> None:
     # GIVEN
     editor.editor.setPlainText("Voir **ACME**.")
+
     # WHEN
     with qtbot.waitSignal(editor.edited) as edited:
         editor.mode_button.click()
+
     # THEN
     assert edited.args == [ACME, "Voir **ACME**."]
     assert editor.preview.isVisible()
@@ -129,8 +141,10 @@ def test_the_preview_shows_the_note_as_markdown(qtbot: QtBot, editor: NoteEditor
 def test_the_preview_goes_back_to_the_editor(editor: NoteEditor) -> None:
     # GIVEN
     editor.mode_button.click()
+
     # WHEN
     editor.mode_button.click()
+
     # THEN
     assert editor.editor.isVisible()
     assert not editor.preview.isVisible()
@@ -140,8 +154,10 @@ def test_the_preview_goes_back_to_the_editor(editor: NoteEditor) -> None:
 def test_the_preview_of_an_empty_note_says_so(editor: NoteEditor) -> None:
     # GIVEN
     editor.editor.clear()
+
     # WHEN
     editor.mode_button.click()
+
     # THEN
     assert editor.preview.text() == EMPTY_PREVIEW_TEXT
 
@@ -149,5 +165,6 @@ def test_the_preview_of_an_empty_note_says_so(editor: NoteEditor) -> None:
 def test_saved_dates_are_shown(editor: NoteEditor) -> None:
     # WHEN
     editor.show_saved(None)
+
     # THEN
     assert editor.dates_label.text() == NO_NOTE_TEXT

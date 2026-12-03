@@ -25,8 +25,10 @@ def assigned_names() -> set[str]:
 def test_every_name_that_vulture_ignores_is_still_assigned_in_the_source() -> None:
     # GIVEN
     ignored = ignored_names()
+
     # WHEN
     assigned = assigned_names()
+
     # THEN
     assert [name for name in ignored if name not in assigned] == []
 
@@ -34,5 +36,6 @@ def test_every_name_that_vulture_ignores_is_still_assigned_in_the_source() -> No
 def test_vulture_skips_the_overrides() -> None:
     # WHEN
     settings = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+
     # THEN
     assert settings["tool"]["vulture"]["ignore_decorators"] == ["@override"]

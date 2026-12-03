@@ -39,8 +39,10 @@ def test_an_action_is_described_by_its_text_and_all_its_shortcuts(
     # GIVEN
     action = QAction("Zoom &avant…")
     action.setShortcuts([QKeySequence("Ctrl++"), QKeySequence("Ctrl+=")])
+
     # WHEN
     described = action_line(action) if label is None else action_line(action, label)
+
     # THEN
     assert described == line
 
@@ -61,6 +63,7 @@ def test_the_groups_list_every_shortcut_of_the_menus(
 ) -> None:
     # WHEN
     groups = shortcut_groups(create_menu_bar(qtbot, theme_controller))
+
     # THEN
     assert [group.title for group in groups] == [
         "Enquête",
@@ -92,6 +95,7 @@ def test_the_dialog_lists_the_shortcuts_by_group(qtbot: QtBot) -> None:
         )
     )
     qtbot.addWidget(dialog)
+
     # THEN
     assert dialog.windowTitle() == "Raccourcis clavier"
     assert dialog.lines() == [
@@ -114,8 +118,10 @@ def test_the_help_button_opens_the_shortcuts_dialog(
 ) -> None:
     # GIVEN
     window = open_main_window(qtbot, settings, theme_controller)
+
     # WHEN
     window.header_bar.help_menu.shortcuts_action.trigger()
+
     # THEN
     dialog = window.shortcuts_dialog
     assert dialog is not None
@@ -128,8 +134,10 @@ def test_escape_closes_the_shortcuts_dialog(
 ) -> None:
     # GIVEN
     _window, dialog = open_shortcuts(qtbot, settings, theme_controller)
+
     # WHEN
     QTest.keyClick(dialog.tree, Qt.Key.Key_Escape)
+
     # THEN
     assert not dialog.isVisible()
 
@@ -143,8 +151,10 @@ def test_the_help_button_opens_the_shortcuts_dialog_once(
     window.activateWindow()
     qtbot.waitUntil(window.isActiveWindow)
     window.content_area.setFocus()
+
     # WHEN
     QTest.keyClick(window.content_area, Qt.Key.Key_Slash, Qt.KeyboardModifier.ControlModifier)
+
     # THEN
     assert window.shortcuts_dialog is dialog
     assert dialog.isVisible()
@@ -155,7 +165,9 @@ def test_the_close_button_closes_the_shortcuts_dialog(
 ) -> None:
     # GIVEN
     _window, dialog = open_shortcuts(qtbot, settings, theme_controller)
+
     # WHEN
     dialog.button_box.rejected.emit()
+
     # THEN
     assert not dialog.isVisible()

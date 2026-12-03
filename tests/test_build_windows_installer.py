@@ -133,6 +133,7 @@ def test_the_windows_version_keeps_the_four_numbers_of_the_release(
 ) -> None:
     # WHEN
     found = windows_version(version)
+
     # THEN
     assert found == expected
 
@@ -140,6 +141,7 @@ def test_the_windows_version_keeps_the_four_numbers_of_the_release(
 def test_the_installer_is_named_after_the_python_version() -> None:
     # WHEN
     name = installer_name("0.1.0rc1")
+
     # THEN
     assert name == "lacis-0.1.0rc1-windows-x64-setup"
 
@@ -152,8 +154,10 @@ def test_inno_setup_installed_for_the_current_user_comes_first(tmp_path: Path) -
         "LOCALAPPDATA": str(tmp_path / "local"),
         "ProgramFiles": str(tmp_path / "program-files"),
     }
+
     # WHEN
     compiler = inno_setup_compiler(environment)
+
     # THEN
     assert compiler == for_the_user
 
@@ -166,8 +170,10 @@ def test_inno_setup_installed_for_all_users_is_found(tmp_path: Path) -> None:
         "ProgramFiles": "",
         "ProgramFiles(x86)": str(tmp_path / "program-files-x86"),
     }
+
     # WHEN
     compiler = inno_setup_compiler(environment)
+
     # THEN
     assert compiler == for_all_users
 
@@ -176,8 +182,10 @@ def test_no_compiler_is_found_without_inno_setup_7(tmp_path: Path) -> None:
     # GIVEN
     (tmp_path / "Inno Setup 6").mkdir()
     (tmp_path / "Inno Setup 6" / INNO_SETUP_COMPILER).write_bytes(b"")
+
     # WHEN
     compiler = inno_setup_compiler({"ProgramFiles": str(tmp_path)})
+
     # THEN
     assert compiler is None
 
@@ -185,6 +193,7 @@ def test_no_compiler_is_found_without_inno_setup_7(tmp_path: Path) -> None:
 def test_no_compiler_is_found_without_any_program_folder() -> None:
     # WHEN
     compiler = inno_setup_compiler({})
+
     # THEN
     assert compiler is None
 
@@ -192,6 +201,7 @@ def test_no_compiler_is_found_without_any_program_folder() -> None:
 def test_nuitka_compiles_the_package_with_its_data_and_metadata() -> None:
     # WHEN
     command = nuitka_command(REPOSITORY, "0.1.0rc1")
+
     # THEN
     assert command[:3] == [sys.executable, "-m", "nuitka"]
     assert command[-1] == str(REPOSITORY / "src" / "lacis")
@@ -219,6 +229,7 @@ def test_nuitka_compiles_the_package_with_its_data_and_metadata() -> None:
 def test_inno_setup_gets_the_product_from_lacis_and_the_compiled_folder() -> None:
     # WHEN
     command = inno_setup_command(COMPILER, REPOSITORY, "0.1.0rc1")
+
     # THEN
     assert command[0] == str(COMPILER)
     assert command[-1] == str(REPOSITORY / INSTALLER_SCRIPT)
@@ -240,8 +251,10 @@ def test_inno_setup_gets_the_product_from_lacis_and_the_compiled_folder() -> Non
 def test_every_value_that_the_installer_script_uses_is_defined() -> None:
     # GIVEN
     script = (REPOSITORY / INSTALLER_SCRIPT).read_text(encoding="utf-8")
+
     # WHEN
     used = set(INNO_SETUP_DEFINE.findall(script))
+
     # THEN
     assert used == set(defines(inno_setup_command(COMPILER, REPOSITORY, "0.1.0")))
 
@@ -249,6 +262,7 @@ def test_every_value_that_the_installer_script_uses_is_defined() -> None:
 def test_the_installer_installs_for_the_current_user_and_speaks_french() -> None:
     # WHEN
     script = (REPOSITORY / INSTALLER_SCRIPT).read_text(encoding="utf-8")
+
     # THEN
     assert "PrivilegesRequired=lowest\n" in script
     assert 'MessagesFile: "compiler:Languages\\French.isl"' in script
@@ -257,6 +271,7 @@ def test_the_installer_installs_for_the_current_user_and_speaks_french() -> None
 def test_the_installer_script_keeps_the_data_of_the_user() -> None:
     # WHEN
     script = (REPOSITORY / INSTALLER_SCRIPT).read_text(encoding="utf-8")
+
     # THEN
     assert "[UninstallDelete]" not in script
     assert "{localappdata}" not in script.lower()
@@ -273,6 +288,7 @@ def test_the_build_compiles_adds_the_libraries_then_wraps_the_compiled_folder(
 
     # WHEN
     installer = build(tmp_path, "0.1.0", COMPILER, recorded, bundle)
+
     # THEN
     assert installer == tmp_path / "dist" / "lacis-0.1.0-windows-x64-setup.exe"
     assert recorded.commands == [
@@ -293,8 +309,10 @@ def test_the_command_builds_the_installer_with_or_without_the_v(
     environment = {"LOCALAPPDATA": str(tmp_path), "LACIS_PANGO_PREFIX": str(msys2.prefix)}
     distribution_directory(tmp_path).mkdir(parents=True)
     recorded = RecordedCommands()
+
     # WHEN
     status = main(tmp_path, [version], environment, recorded, msys2)
+
     # THEN
     assert status == 0
     assert capsys.readouterr().out == "dist/lacis-0.1.0-windows-x64-setup.exe: lacis 0.1.0\n"
@@ -307,8 +325,10 @@ def test_the_command_stops_before_compiling_without_a_version(
 ) -> None:
     # GIVEN
     recorded = RecordedCommands()
+
     # WHEN
     status = main(tmp_path, [], {}, recorded, refusing_reader)
+
     # THEN
     assert status == 2
     assert capsys.readouterr().out.startswith("usage:")
@@ -320,8 +340,10 @@ def test_the_command_stops_before_compiling_without_the_version_of_lacis(
 ) -> None:
     # GIVEN
     recorded = RecordedCommands()
+
     # WHEN
     status = main(tmp_path, [""], {}, recorded, refusing_reader)
+
     # THEN
     assert status == 2
     assert "pip install -e .[windows-installer]" in capsys.readouterr().out
@@ -333,8 +355,10 @@ def test_the_command_stops_before_compiling_without_inno_setup(
 ) -> None:
     # GIVEN
     recorded = RecordedCommands()
+
     # WHEN
     status = main(tmp_path, ["0.1.0"], {"LOCALAPPDATA": str(tmp_path)}, recorded, refusing_reader)
+
     # THEN
     assert status == 2
     assert capsys.readouterr().out.startswith("Inno Setup 7 is missing")
@@ -351,8 +375,10 @@ def test_the_command_stops_before_compiling_without_pango(
         "LOCALAPPDATA": str(tmp_path),
         "LACIS_PANGO_PREFIX": str(tmp_path / "msys64" / "ucrt64"),
     }
+
     # WHEN
     status = main(tmp_path, ["0.1.0"], environment, recorded, refusing_reader)
+
     # THEN
     assert status == 2
     hint = capsys.readouterr().out
@@ -364,8 +390,10 @@ def test_the_command_stops_before_compiling_without_pango(
 def test_the_windows_build_uses_the_inno_setup_version_that_the_script_looks_for() -> None:
     # GIVEN
     workflow = WORKFLOW.read_text(encoding="utf-8")
+
     # WHEN
     pinned = re.search(r'INNO_SETUP_VERSION: "(\d+)\.\d+\.\d+"', workflow)
+
     # THEN
     assert pinned is not None
     assert Path(f"Inno Setup {pinned.group(1)}") == INNO_SETUP_DIRECTORY
@@ -375,6 +403,7 @@ def test_the_windows_build_uses_the_inno_setup_version_that_the_script_looks_for
 def test_the_windows_build_installs_lacis_with_its_windows_extra() -> None:
     # WHEN
     workflow = WORKFLOW.read_text(encoding="utf-8")
+
     # THEN
     assert '-e ".[windows-installer]"' in workflow
 
@@ -383,8 +412,10 @@ def test_nuitka_is_pinned_so_that_its_upgrades_go_through_their_own_pull_request
     # GIVEN
     project = tomllib.loads((REPOSITORY / "pyproject.toml").read_text(encoding="utf-8"))
     requirements = project["project"]["optional-dependencies"]["windows-installer"]
+
     # WHEN
     [nuitka] = [requirement for requirement in requirements if requirement.startswith("nuitka")]
+
     # THEN
     assert re.fullmatch(r"nuitka==\d+(\.\d+)+", nuitka)
 
@@ -392,6 +423,7 @@ def test_nuitka_is_pinned_so_that_its_upgrades_go_through_their_own_pull_request
 def test_the_compilation_cache_is_named_after_the_versions_of_python_and_nuitka() -> None:
     # WHEN
     workflow = WORKFLOW.read_text(encoding="utf-8")
+
     # THEN
     assert '"prefix=nuitka-$env:RUNNER_OS-python-$python-nuitka-$nuitka-"' in workflow
     assert "key: ${{ steps.compilation-cache.outputs.prefix }}${{ github.sha }}\n" in workflow
@@ -401,6 +433,7 @@ def test_the_compilation_cache_is_named_after_the_versions_of_python_and_nuitka(
 def test_the_windows_checks_follow_the_names_that_lacis_uses() -> None:
     # WHEN
     workflow = WORKFLOW.read_text(encoding="utf-8")
+
     # THEN
     assert workflow_value("INSTALLATION_DIRECTORY") == f"Programs\\{PRODUCT_NAME}"
     assert workflow_value("DATA_DIRECTORY") == f"{ORGANIZATION_NAME}\\{APPLICATION_NAME}"
@@ -414,6 +447,7 @@ def test_the_windows_checks_follow_the_names_that_lacis_uses() -> None:
 def test_the_libraries_come_from_msys2_by_default() -> None:
     # WHEN
     prefix = pango_prefix({})
+
     # THEN
     assert prefix == DEFAULT_PANGO_PREFIX == Path("C:/msys64/ucrt64")
 
@@ -421,6 +455,7 @@ def test_the_libraries_come_from_msys2_by_default() -> None:
 def test_the_libraries_come_from_another_prefix_when_one_is_given(tmp_path: Path) -> None:
     # WHEN
     prefix = pango_prefix({"LACIS_PANGO_PREFIX": str(tmp_path)})
+
     # THEN
     assert prefix == tmp_path
 
@@ -428,6 +463,7 @@ def test_the_libraries_come_from_another_prefix_when_one_is_given(tmp_path: Path
 def test_pango_is_not_installed_in_an_empty_prefix(tmp_path: Path) -> None:
     # WHEN
     installed = pango_is_installed(tmp_path / "msys64" / "ucrt64")
+
     # THEN
     assert not installed
 
@@ -437,8 +473,10 @@ def test_pango_is_installed_with_its_dependency_walker_and_package_manager(
 ) -> None:
     # GIVEN
     msys2 = FakeMsys2(tmp_path / "msys64" / "ucrt64")
+
     # WHEN
     installed = pango_is_installed(msys2.prefix)
+
     # THEN
     assert installed
 
@@ -447,8 +485,10 @@ def test_pango_is_not_installed_without_its_dependency_walker(tmp_path: Path) ->
     # GIVEN
     msys2 = FakeMsys2(tmp_path / "msys64" / "ucrt64")
     (msys2.prefix / "bin" / DEPENDENCY_WALKER).unlink()
+
     # WHEN
     installed = pango_is_installed(msys2.prefix)
+
     # THEN
     assert not installed
 
@@ -459,8 +499,10 @@ def test_the_bundle_holds_the_libraries_that_weasyprint_loads() -> None:
     assert specification is not None
     assert specification.origin is not None
     loader = (Path(specification.origin).parent / "text" / "ffi.py").read_text(encoding="utf-8")
+
     # WHEN
     loaded = set(LIBRARY_NAME.findall(loader))
+
     # THEN
     assert BUNDLED_PANGO in WEASYPRINT_LIBRARIES
     assert set(WEASYPRINT_LIBRARIES) - LOADED_SINCE_WEASYPRINT_63 <= loaded
@@ -469,6 +511,7 @@ def test_the_bundle_holds_the_libraries_that_weasyprint_loads() -> None:
 def test_only_the_dependencies_found_in_msys2_are_bundled() -> None:
     # WHEN
     bundled = dependencies_in(WALKER_OUTPUT, Path(PREFIX / "bin"))
+
     # THEN
     assert bundled == [
         "libfontconfig-1.dll",
@@ -481,6 +524,7 @@ def test_only_the_dependencies_found_in_msys2_are_bundled() -> None:
 def test_each_library_is_traced_to_its_package_and_version() -> None:
     # WHEN
     owners = owners_in(OWNERS_OUTPUT)
+
     # THEN
     assert owners == {
         "mingw-w64-ucrt-x86_64-pango": (
@@ -497,8 +541,10 @@ def test_the_bundle_copies_the_libraries_and_their_licenses(tmp_path: Path) -> N
     msys2 = FakeMsys2(tmp_path / "msys64" / "ucrt64")
     distribution = tmp_path / "lacis.dist"
     distribution.mkdir()
+
     # WHEN
     libraries = bundle_pango(distribution, msys2.prefix, msys2)
+
     # THEN
     assert libraries == sorted(
         {*WEASYPRINT_LIBRARIES, "libglib-2.0-0.dll", "zlib1.dll"}, key=str.casefold
@@ -525,6 +571,7 @@ def test_the_bundle_copies_the_libraries_and_their_licenses(tmp_path: Path) -> N
 def test_the_windows_build_takes_pango_from_msys2() -> None:
     # WHEN
     workflow = WORKFLOW.read_text(encoding="utf-8")
+
     # THEN
     assert "uses: msys2/setup-msys2@v2" in workflow
     assert all(f"            {package}\n" in workflow for package in PANGO_PACKAGES)
@@ -534,6 +581,7 @@ def test_the_windows_build_takes_pango_from_msys2() -> None:
 def test_the_installed_lacis_writes_a_pdf_report() -> None:
     # WHEN
     workflow = WORKFLOW.read_text(encoding="utf-8")
+
     # THEN
     assert 'ArgumentList = "--check-pdf", $report' in workflow
     assert 'if ($header -ne "%PDF-")' in workflow

@@ -23,9 +23,11 @@ def test_an_announcement_reaches_the_accessibility_layer(
         update_accessibility(event)
 
     monkeypatch.setattr(announcements, "QAccessible", SimpleNamespace(updateAccessibility=record))
+
     # WHEN
     announce(widget, "Le nom de l'enquête est obligatoire.")
     announce(widget, "3 résultats dans le registre national.", POLITE)
+
     # THEN
     assert events == [
         ("Le nom de l'enquête est obligatoire.", ASSERTIVE),

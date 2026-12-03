@@ -67,6 +67,7 @@ def identifiers_in(value: object) -> Iterator[str]:
 def test_the_luhn_check_recognises_valid_and_invalid_numbers(number: str, valid: bool) -> None:
     # WHEN
     passes = passes_luhn_check(number)
+
     # THEN
     assert passes is valid
 
@@ -76,10 +77,12 @@ def test_every_siren_and_siret_of_the_scenario_fails_the_luhn_check(
 ) -> None:
     # GIVEN
     records: list[object] = []
+
     # WHEN
     for siren in ALL_SIRENS:
         records.extend(search(client, q=siren))
         records.extend(notices_of(client, siren))
+
     # THEN
     identifiers = set(identifiers_in(records))
     assert set(ALL_SIRENS) <= identifiers
@@ -93,6 +96,7 @@ def test_every_company_answers_with_the_structure_of_the_real_api(
 ) -> None:
     # WHEN
     [result] = search(client, q=siren)
+
     # THEN
     assert set(result) == COMPANY_KEYS
 
@@ -103,6 +107,7 @@ def test_every_notice_answers_with_the_structure_of_the_real_api(
 ) -> None:
     # WHEN
     records = notices_of(client, siren)
+
     # THEN
     assert all(set(record) == NOTICE_KEYS for record in records)
 
@@ -110,6 +115,7 @@ def test_every_notice_answers_with_the_structure_of_the_real_api(
 def test_the_shared_address_gathers_both_plumbers(client: httpx.Client) -> None:
     # WHEN
     results = search(client, q="12 rue des lilas toulouse")
+
     # THEN
     assert names(results) == ["ACME PLOMBERIE", "DUPONT SERVICES"]
     assert [result["etat_administratif"] for result in results] == ["A", "C"]
@@ -120,6 +126,7 @@ def test_the_hidden_company_at_the_shared_address_shows_its_city_only(
 ) -> None:
     # WHEN
     [hidden] = search(client, q="999999999")
+
     # THEN
     assert hidden["siege"]["adresse"] == "31000 TOULOUSE"
 
@@ -127,6 +134,7 @@ def test_the_hidden_company_at_the_shared_address_shows_its_city_only(
 def test_a_search_by_city_also_finds_the_hidden_company(client: httpx.Client) -> None:
     # WHEN
     found = names(search(client, q="toulouse"))
+
     # THEN
     assert found == ["ACME PLOMBERIE", "DUPONT SERVICES", "[NON-DIFFUSIBLE]"]
 
@@ -143,6 +151,7 @@ def test_the_same_street_in_another_city_is_another_address(
 ) -> None:
     # WHEN
     found = names(search(client, q=query))
+
     # THEN
     assert found == expected
 
@@ -150,6 +159,7 @@ def test_the_same_street_in_another_city_is_another_address(
 def test_a_search_for_plumbers_in_toulouse_finds_acme(client: httpx.Client) -> None:
     # WHEN
     found = names(search(client, q="plomberie toulouse"))
+
     # THEN
     assert found == ["ACME PLOMBERIE"]
 
@@ -166,6 +176,7 @@ def test_jean_dupont_and_his_namesakes_direct_several_companies(
 ) -> None:
     # WHEN
     found = names(search(client, nom_personne="dupont", prenoms_personne=first_names))
+
     # THEN
     assert found == expected
 
@@ -175,6 +186,7 @@ def test_acme_is_directed_by_a_person_a_holding_a_foreign_company_and_a_hidden_p
 ) -> None:
     # WHEN
     [acme] = search(client, q="111111111")
+
     # THEN
     assert [
         (director.get("nom") or director.get("denomination"), director["qualite"])
@@ -192,6 +204,7 @@ def test_acme_is_directed_by_a_person_a_holding_a_foreign_company_and_a_hidden_p
 def test_the_hidden_director_of_acme_is_not_found_by_name(client: httpx.Client) -> None:
     # WHEN
     found = names(search(client, nom_personne="leroux"))
+
     # THEN
     assert found == []
 
@@ -209,6 +222,7 @@ def test_the_notices_tell_the_history_of_each_company(
 ) -> None:
     # WHEN
     records = notices_of(client, siren)
+
     # THEN
     assert [record["familleavis"] for record in records] == families
 
@@ -216,6 +230,7 @@ def test_the_notices_tell_the_history_of_each_company(
 def test_a_notice_names_the_court_registry_that_published_it(client: httpx.Client) -> None:
     # WHEN
     records = notices_of(client, "333333333")
+
     # THEN
     assert [record["tribunal"] for record in records] == [
         "GREFFE DU TRIBUNAL DE COMMERCE DE MARSEILLE"
@@ -229,6 +244,7 @@ def test_the_liquidation_of_dupont_services_is_described_by_its_judgments(
     judgments = [
         json.loads(record["jugement"])["nature"] for record in notices_of(client, "222222222")[1:]
     ]
+
     # THEN
     assert judgments == [
         "Jugement de clôture pour insuffisance d'actif",

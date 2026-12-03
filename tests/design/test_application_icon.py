@@ -36,6 +36,7 @@ def opaque(image: QImage, x: int, y: int) -> QColor:
 def test_small_sizes_use_masters_drawn_on_their_pixel_grid(size: int, master: str) -> None:
     # WHEN
     path = master_for(size)
+
     # THEN
     assert path.name == master
     assert path.parent == APPLICATION_ICON_DIRECTORY
@@ -44,6 +45,7 @@ def test_small_sizes_use_masters_drawn_on_their_pixel_grid(size: int, master: st
 def test_the_16_pixel_icon_is_sharp() -> None:
     # WHEN
     icon = rendered_application_icon(16)
+
     # THEN
     assert icon.size() == QSize(16, 16)
     assert all(opaque(icon, x, y) == COMPANY_BLUE for x in range(2, 7) for y in range(2, 7))
@@ -56,6 +58,7 @@ def test_the_16_pixel_icon_is_sharp() -> None:
 def test_the_24_pixel_icon_is_sharp() -> None:
     # WHEN
     icon = rendered_application_icon(24)
+
     # THEN
     assert all(opaque(icon, x, y) == COMPANY_BLUE for x in range(4, 8) for y in range(5, 9))
     assert all(opaque(icon, x, y) == LINK_GREY for x in range(10, 14) for y in (6, 7))
@@ -65,6 +68,7 @@ def test_the_24_pixel_icon_is_sharp() -> None:
 def test_large_sizes_are_drawn_from_the_vector_master() -> None:
     # WHEN
     icon = rendered_application_icon(512)
+
     # THEN
     assert icon.size() == QSize(512, 512)
     assert opaque(icon, 160, 175) == COMPANY_BLUE
@@ -74,6 +78,7 @@ def test_large_sizes_are_drawn_from_the_vector_master() -> None:
 def test_the_window_icon_has_every_size(qapp: QApplication) -> None:
     # WHEN
     icon = application_icon()
+
     # THEN
     assert icon.availableSizes() == [QSize(size, size) for size in WINDOW_ICON_SIZES]
     assert icon.pixmap(QSize(16, 16)).toImage().pixelColor(4, 4) == COMPANY_BLUE
