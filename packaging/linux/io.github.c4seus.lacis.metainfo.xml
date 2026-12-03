@@ -107,6 +107,12 @@
   </screenshots>
 
   <releases>
+    <release version="1.0.0" date="2026-12-03" type="stable">
+      <description>
+        <p>First stable version, with notes, tags and verdicts on every entity, a report previewed in Lacis and exported in Markdown or as a tagged PDF with an evidence appendix, and exports to JSON, Obsidian, Gephi, Maltego and a standalone HTML page. Investigations opened with 1.0.0 can no longer be opened with 0.3.0.</p>
+        <p xml:lang="fr">Première version stable, avec des notes, des tags et des verdicts sur chaque entité, un rapport prévisualisé dans Lacis et exporté en Markdown ou en PDF balisé avec une annexe de preuves, et des exports en JSON, vers Obsidian, Gephi, Maltego et une page HTML autonome. Les enquêtes ouvertes avec la 1.0.0 ne s'ouvrent plus avec la 0.3.0.</p>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-11-18" type="stable">
       <description>
         <p>Accessibility: a list view of the graph for screen readers, high contrast themes, text up to 200 %, reduced motion, no information given by colour alone, and a keyboard focus that follows the screen. Audited against WCAG 2.2 level AA with Orca and NVDA.</p>
