@@ -48,6 +48,7 @@ from lacis.graph.roles import DirectorRole, director_role
 def test_a_role_is_mapped_to_a_fixed_french_label(quality: str | None, role: DirectorRole) -> None:
     # WHEN
     found = director_role(quality)
+
     # THEN
     assert found is role
 
@@ -55,6 +56,7 @@ def test_a_role_is_mapped_to_a_fixed_french_label(quality: str | None, role: Dir
 def test_the_labels_are_french_and_distinct() -> None:
     # WHEN
     labels = [role.value for role in DirectorRole]
+
     # THEN
     assert len(set(labels)) == len(labels)
     assert DirectorRole.ALTERNATE_AUDITOR.value == "Commissaire aux comptes suppléant"

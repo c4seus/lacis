@@ -50,6 +50,7 @@ def test_the_error_dialog_explains_in_french_and_gives_the_log_path(
     # WHEN
     dialog = ErrorDialog(log_file)
     qtbot.addWidget(dialog)
+
     # THEN
     assert dialog.windowTitle() == "Erreur inattendue"
     assert dialog.text().startswith("Lacis a rencontré une erreur inattendue.")
@@ -68,8 +69,10 @@ def test_the_error_dialog_opens_the_log_directory(
     monkeypatch.setattr(QDesktopServices, "openUrl", staticmethod(opened_urls.append))
     dialog = ErrorDialog(log_file)
     qtbot.addWidget(dialog)
+
     # WHEN
     dialog.open_log_directory_button.click()
+
     # THEN
     assert opened_urls == [QUrl.fromLocalFile(str(log_file.parent))]
 
@@ -79,8 +82,10 @@ def test_an_unexpected_error_is_logged_with_its_traceback(
 ) -> None:
     # GIVEN
     handler = UnexpectedErrorHandler(log_file, parent_window)
+
     # WHEN
     handler.handle(*raised(ValueError("SIREN invalide")))
+
     # THEN
     assert handler.error_dialog is not None
     qtbot.addWidget(handler.error_dialog)
@@ -95,8 +100,10 @@ def test_an_unexpected_error_shows_the_dialog_over_the_window(
 ) -> None:
     # GIVEN
     handler = UnexpectedErrorHandler(log_file, parent_window)
+
     # WHEN
     handler.handle(*raised(RuntimeError("boom")))
+
     # THEN
     dialog = handler.error_dialog
     assert dialog is not None
@@ -116,8 +123,10 @@ def test_a_second_error_does_not_stack_another_dialog(
     first_dialog = handler.error_dialog
     assert first_dialog is not None
     qtbot.addWidget(first_dialog)
+
     # WHEN
     handler.handle(*raised(RuntimeError("second")))
+
     # THEN
     assert handler.error_dialog is first_dialog
     assert "RuntimeError: second" in log_file.read_text(encoding="utf-8")
@@ -133,8 +142,10 @@ def test_a_new_error_after_closing_the_dialog_opens_it_again(
     assert first_dialog is not None
     qtbot.addWidget(first_dialog)
     first_dialog.close()
+
     # WHEN
     handler.handle(*raised(RuntimeError("second")))
+
     # THEN
     assert handler.error_dialog is not first_dialog
     assert handler.error_dialog is not None
@@ -152,8 +163,10 @@ def test_interrupting_with_ctrl_c_keeps_the_default_behaviour(
         lambda exception_type, exception, traceback: received.append(exception_type),
     )
     handler = UnexpectedErrorHandler(log_file)
+
     # WHEN
     handler.handle(*raised(KeyboardInterrupt()))
+
     # THEN
     assert received == [KeyboardInterrupt]
     assert handler.error_dialog is None
@@ -170,8 +183,10 @@ def test_an_error_in_an_action_shows_the_dialog_instead_of_closing(
         raise RuntimeError("expansion failed")
 
     action.triggered.connect(fail)
+
     # WHEN
     action.triggered.emit()
+
     # THEN
     assert handler.error_dialog is not None
     qtbot.addWidget(handler.error_dialog)

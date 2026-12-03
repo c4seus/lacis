@@ -48,8 +48,10 @@ def test_a_successful_request_is_recorded_with_all_its_details(
         duration=timedelta(milliseconds=184),
         response_identifier=response.identifier,
     )
+
     # WHEN
     entry = collection_log.record(request)
+
     # THEN
     assert entry.request == request
     assert collection_log.entry(entry.identifier) == entry
@@ -69,6 +71,7 @@ def test_a_request_served_from_the_cache_is_recorded_as_such(
             served_from_cache=True,
         )
     )
+
     # THEN
     assert entry.request.served_from_cache
     assert entry.request.duration == timedelta(0)
@@ -88,6 +91,7 @@ def test_a_request_refused_by_the_server_is_recorded_with_its_status_and_error(
             error="Trop de requêtes\u00a0: nouvel essai dans 2 secondes.",
         )
     )
+
     # THEN
     assert entry.request.http_status == 429
     assert entry.request.error == "Trop de requêtes\u00a0: nouvel essai dans 2 secondes."
@@ -108,6 +112,7 @@ def test_a_request_that_never_reached_the_server_is_recorded_without_status(
             error="Délai dépassé",
         )
     )
+
     # THEN
     assert entry.request.http_status is None
     assert entry.request.duration == timedelta(seconds=10)
@@ -124,6 +129,7 @@ def test_durations_are_kept_to_the_millisecond(collection_log: CollectionLog) ->
             timedelta(microseconds=1_234_567),
         )
     )
+
     # THEN
     assert entry.request.duration == timedelta(milliseconds=1235)
 
@@ -140,9 +146,11 @@ def test_a_log_entry_cannot_cite_a_response_that_was_never_stored(
         timedelta(milliseconds=12),
         response_identifier=404,
     )
+
     # WHEN
     with pytest.raises(sqlite3.IntegrityError) as refusal:
         collection_log.record(request)
+
     # THEN
     assert str(refusal.value) == "FOREIGN KEY constraint failed"
 
@@ -151,6 +159,7 @@ def test_an_unknown_entry_is_refused(collection_log: CollectionLog) -> None:
     # WHEN
     with pytest.raises(KeyError) as refusal:
         collection_log.entry(404)
+
     # THEN
     assert refusal.value.args == (404,)
 
@@ -197,6 +206,7 @@ def minutes_of(entries: list[CollectionLogEntry]) -> list[int]:
 def test_the_log_is_read_from_the_most_recent_to_the_oldest(filled_log: CollectionLog) -> None:
     # WHEN
     minutes = minutes_of(filled_log.entries())
+
     # THEN
     assert minutes == [20, 18, 16, 14, 12, 10]
 
@@ -206,8 +216,10 @@ def test_requests_at_the_same_time_keep_their_recording_order_reversed(
 ) -> None:
     # GIVEN
     first = collection_log.record(request_at(10, ResponseSource.BODACC, 200))
+
     # WHEN
     second = collection_log.record(request_at(10, ResponseSource.BODACC, 200))
+
     # THEN
     assert [entry.identifier for entry in collection_log.entries()] == [
         second.identifier,
@@ -224,6 +236,7 @@ def test_the_log_can_be_filtered_by_source(
 ) -> None:
     # WHEN
     entries = filled_log.entries(source=source)
+
     # THEN
     assert minutes_of(entries) == minutes
 
@@ -237,6 +250,7 @@ def test_the_log_can_be_filtered_by_status(
 ) -> None:
     # WHEN
     entries = filled_log.entries(status=status)
+
     # THEN
     assert minutes_of(entries) == minutes
 
@@ -246,6 +260,7 @@ def test_the_log_can_be_filtered_by_source_and_status(filled_log: CollectionLog)
     failed_register_requests = filled_log.entries(
         source=ResponseSource.COMPANY_REGISTER, status=RequestStatus.FAILED
     )
+
     # THEN
     assert minutes_of(failed_register_requests) == [18, 14]
 
@@ -267,6 +282,7 @@ def test_a_request_succeeds_only_with_a_2xx_status_and_no_error(
 ) -> None:
     # WHEN
     request_status = request_at(10, ResponseSource.BODACC, http_status, error).status
+
     # THEN
     assert request_status is status
 
@@ -274,6 +290,7 @@ def test_a_request_succeeds_only_with_a_2xx_status_and_no_error(
 def test_a_request_served_from_the_cache_succeeds_without_an_http_status() -> None:
     # WHEN
     cached_request = request_from_cache_at(10, ResponseSource.BODACC)
+
     # THEN
     assert cached_request.status is RequestStatus.SUCCEEDED
 
@@ -281,8 +298,10 @@ def test_a_request_served_from_the_cache_succeeds_without_an_http_status() -> No
 def test_a_request_served_from_the_cache_fails_with_an_error() -> None:
     # GIVEN
     cached_request = request_from_cache_at(10, ResponseSource.BODACC)
+
     # WHEN
     unreadable = replace(cached_request, error="Réponse illisible")
+
     # THEN
     assert unreadable.status is RequestStatus.FAILED
 
@@ -290,5 +309,6 @@ def test_a_request_served_from_the_cache_fails_with_an_error() -> None:
 def test_an_empty_log_has_no_entries(collection_log: CollectionLog) -> None:
     # WHEN
     entries = collection_log.entries()
+
     # THEN
     assert entries == []

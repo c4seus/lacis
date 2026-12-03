@@ -49,6 +49,7 @@ def test_an_empty_investigation_draws_nothing(
 ) -> None:
     # WHEN
     drawing = graph_drawing(investigation_connection)
+
     # THEN
     assert drawing == GraphDrawing()
 
@@ -58,6 +59,7 @@ def test_each_entity_kind_has_its_shape_and_size(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     expected = {
         scenario.acme: (EntityKind.COMPANY, NodeShape.ROUNDED_SQUARE, 34.0, "entreprise"),
@@ -92,6 +94,7 @@ def test_labels_put_the_birth_month_and_the_town_on_a_second_line(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     assert drawn_node(drawing, scenario.jean).label == "Jean DUPONT\n1980-05"
     assert drawn_node(drawing, scenario.address).label == "12 RUE DES LILAS\n31000 TOULOUSE"
@@ -110,8 +113,10 @@ def test_labels_stay_on_one_line_without_birth_month_or_postcode(
     builder.connection.commit()
     builder.address("CHEMIN DU MOULIN TOULOUSE")
     builder.address("5 PLACE DU MARCHE 31000", postcode="31000")
+
     # WHEN
     labels = {node.label for node in graph_drawing(builder.connection).nodes}
+
     # THEN
     assert labels == {"Marie MARTIN", "CHEMIN DU MOULIN TOULOUSE", "5 PLACE DU MARCHE 31000"}
 
@@ -121,6 +126,7 @@ def test_closed_companies_and_establishments_are_marked(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     closed = {node.identifier for node in drawing.nodes if node.closed}
     assert closed == {scenario.dupont_services, scenario.dupont_office}
@@ -131,6 +137,7 @@ def test_companies_known_only_as_directors_are_partial(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     partial = {node.identifier for node in drawing.nodes if node.partial}
     assert partial == {scenario.holding}
@@ -141,6 +148,7 @@ def test_entities_are_drawn_in_rows_from_directors_to_addresses(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     rows = {
         scenario.jean: 0,
@@ -162,6 +170,7 @@ def test_entities_sit_near_their_neighbours_without_overlapping(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     acme = drawn_node(drawing, scenario.acme)
     dupont_services = drawn_node(drawing, scenario.dupont_services)
@@ -181,6 +190,7 @@ def test_unknown_identifiers_have_no_node(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     assert drawing.node("company:000000000") is None
     assert drawing.require_node(scenario.acme).label == "ACME PLOMBERIE"
@@ -190,9 +200,11 @@ def test_unknown_identifiers_have_no_node(
 def test_an_unknown_node_cannot_be_required(builder: InvestigationBuilder) -> None:
     # GIVEN
     drawing = graph_drawing(builder.connection)
+
     # WHEN
     with pytest.raises(KeyError) as refusal:
         drawing.require_node("company:000000000")
+
     # THEN
     assert refusal.value.args == ("company:000000000",)
 
@@ -210,6 +222,7 @@ def test_crowded_positions_spread_around_their_centre(
 ) -> None:
     # WHEN
     spread_positions = spread(positions)
+
     # THEN
     assert spread_positions == expected
 
@@ -217,6 +230,7 @@ def test_crowded_positions_spread_around_their_centre(
 def test_a_crowd_near_another_position_spreads_around_their_common_centre() -> None:
     # WHEN
     spread_positions = spread({"a": 0.0, "b": 0.0, "c": 200.0})
+
     # THEN
     start = (0.0 - MINIMUM_GAP + 200.0 - 2 * MINIMUM_GAP) / 3
     assert spread_positions == pytest.approx(
@@ -233,6 +247,7 @@ def test_mandates_are_drawn_from_the_director_with_the_role(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     [mandate] = edges_between(drawing, scenario.holding, scenario.acme)
     assert (mandate.kind, mandate.source, mandate.target, mandate.label) == (
@@ -249,6 +264,7 @@ def test_establishments_are_tied_to_their_company_and_address_without_label(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     for first, second in (
         (scenario.acme_office, scenario.acme),
@@ -263,6 +279,7 @@ def test_a_confirmed_homonym_is_drawn_as_the_same_person(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     [identity] = edges_between(drawing, scenario.jean, scenario.jean_pierre)
     assert (identity.kind, identity.label, identity.has_arrow) == (
@@ -279,8 +296,10 @@ def test_the_layout_request_keeps_the_identity_links_out_of_the_rows(
     structure = read_structure(builder.connection)
     known = {scenario.acme: (10.0, 20.0)}
     identity = {scenario.jean, scenario.jean_pierre}
+
     # WHEN
     request = structure.layout_request(known)
+
     # THEN
     assert request.entities == structure.entities
     assert request.known == known
@@ -294,8 +313,10 @@ def test_a_registered_office_reached_through_an_establishment_is_not_drawn_twice
     # GIVEN
     other_address = builder.address("3 RUE DU PORT 31000 TOULOUSE", postcode="31000")
     builder.registered_office(scenario.holding, other_address)
+
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     assert edges_between(drawing, scenario.acme, scenario.address) == []
     [office] = edges_between(drawing, scenario.holding, other_address)
@@ -307,8 +328,10 @@ def test_a_registered_office_reached_through_an_establishment_is_not_drawn_twice
 def test_an_edge_knows_its_other_end(end: str, other: str) -> None:
     # GIVEN
     edge = GraphEdge("link:1", EdgeKind.DIRECTS, "person:1", "company:1", "Gérant")
+
     # WHEN
     found = edge.other_end(end)
+
     # THEN
     assert found == other
 
@@ -317,8 +340,10 @@ def test_an_edge_knows_its_other_end(end: str, other: str) -> None:
 def test_an_edge_touches_its_ends_only(end: str, touched: bool) -> None:
     # GIVEN
     edge = GraphEdge("link:1", EdgeKind.DIRECTS, "person:1", "company:1", "Gérant")
+
     # WHEN
     touches = edge.touches(end)
+
     # THEN
     assert touches is touched
 
@@ -342,6 +367,7 @@ def test_flagged_entities_keep_their_highest_severity() -> None:
             signal("company:1", Severity.MEDIUM),
         )
     )
+
     # THEN
     assert severities == {
         "company:1": Severity.HIGH,
@@ -360,6 +386,7 @@ def test_signal_subjects_and_their_evidence_are_flagged_in_the_drawing(
         builder.connection,
         report(signal(scenario.dupont_services, Severity.HIGH, scenario.acme, scenario.jean)),
     )
+
     # THEN
     flagged = {node.identifier: node.severity for node in drawing.nodes if node.severity}
     assert flagged == {
@@ -375,6 +402,7 @@ def test_a_new_graph_waits_for_its_layout(
 ) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     assert drawing.needs_layout
     assert not any(node.placed for node in drawing.nodes)
@@ -384,6 +412,7 @@ def test_a_new_graph_waits_for_its_layout(
 def test_a_laid_out_graph_keeps_its_positions(builder: InvestigationBuilder) -> None:
     # WHEN
     placed = lay_out_investigation(builder.connection)
+
     # THEN
     drawing = graph_drawing(builder.connection)
     stored = PositionStore(builder.connection).positions()
@@ -398,8 +427,10 @@ def test_laying_out_a_laid_out_graph_changes_nothing(builder: InvestigationBuild
     # GIVEN
     lay_out_investigation(builder.connection)
     drawing = graph_drawing(builder.connection)
+
     # WHEN
     placed = lay_out_investigation(builder.connection)
+
     # THEN
     assert placed == 0
     assert graph_drawing(builder.connection) == drawing
@@ -416,8 +447,10 @@ def test_entities_do_not_jump_after_an_expansion(
     newcomer = builder.company("DUPONT RENOVATION")
     builder.mandate(scenario.jean, newcomer)
     builder.registered_office(newcomer, scenario.address)
+
     # WHEN
     placed = lay_out_investigation(builder.connection)
+
     # THEN
     after = {node.identifier: (node.x, node.y) for node in graph_drawing(builder.connection).nodes}
     assert placed == 1
@@ -433,8 +466,10 @@ def test_entities_added_after_a_layout_wait_for_their_place(
     newcomer = builder.company("DUPONT RENOVATION")
     builder.mandate(scenario.jean, newcomer)
     builder.registered_office(newcomer, scenario.address)
+
     # WHEN
     waiting = graph_drawing(builder.connection)
+
     # THEN
     assert [node.identifier for node in waiting.nodes if not node.placed] == [newcomer]
 
@@ -456,6 +491,7 @@ def test_laying_out_lets_other_connections_write_meanwhile(
     with library.open(INVESTIGATION_NAME) as layout_side:
         placed = lay_out_investigation(layout_side.connection, write_elsewhere)
         positions = PositionStore(layout_side.connection).positions()
+
     # THEN
     assert placed == 9
     assert len(positions) == 9
@@ -469,8 +505,10 @@ def test_positions_moved_by_the_investigator_are_kept_by_the_layout(
     PositionStore(builder.connection).move({scenario.acme: (-900.0, -900.0)})
     newcomer = builder.company("DUPONT RENOVATION")
     builder.mandate(scenario.jean_pierre, newcomer)
+
     # WHEN
     lay_out_investigation(builder.connection)
+
     # THEN
     stored = PositionStore(builder.connection).positions()
     assert stored[scenario.acme] == Position(-900.0, -900.0, moved_by_investigator=True)
@@ -486,8 +524,10 @@ def test_laying_out_again_keeps_only_the_moved_positions(
     store = PositionStore(builder.connection)
     store.save({scenario.acme: Position(5000.0, 5000.0)})
     store.move({scenario.holding: (-700.0, 0.0)})
+
     # WHEN
     placed = lay_out_again(builder.connection)
+
     # THEN
     stored = store.positions()
     assert placed == 8

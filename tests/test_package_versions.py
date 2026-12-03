@@ -22,6 +22,7 @@ def test_python_versions_become_package_versions_that_sort_the_same_way(
 ) -> None:
     # WHEN
     found = package_version(python_version)
+
     # THEN
     assert found == expected
 
@@ -33,6 +34,7 @@ def test_python_versions_become_package_versions_that_sort_the_same_way(
 def test_every_version_hatchling_gives_is_valid(version: str) -> None:
     # WHEN
     valid = is_valid_version(version)
+
     # THEN
     assert valid
 
@@ -41,6 +43,7 @@ def test_every_version_hatchling_gives_is_valid(version: str) -> None:
 def test_anything_else_is_not_a_version(version: str) -> None:
     # WHEN
     valid = is_valid_version(version)
+
     # THEN
     assert not valid
 
@@ -48,6 +51,7 @@ def test_anything_else_is_not_a_version(version: str) -> None:
 def test_the_build_date_follows_source_date_epoch() -> None:
     # WHEN
     date = build_date({"SOURCE_DATE_EPOCH": "1794499200"})
+
     # THEN
     assert date == datetime(2026, 11, 12, 16, 0, tzinfo=UTC)
 
@@ -55,5 +59,6 @@ def test_the_build_date_follows_source_date_epoch() -> None:
 def test_the_build_date_is_in_utc_without_source_date_epoch() -> None:
     # WHEN
     date = build_date({})
+
     # THEN
     assert date.tzinfo is UTC

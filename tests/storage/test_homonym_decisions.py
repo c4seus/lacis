@@ -57,6 +57,7 @@ def test_a_same_person_decision_is_recorded_with_its_date(
 ) -> None:
     # WHEN
     recorded = decision_store.record(JEAN_PIERRE, JEAN, HomonymDecision.SAME_PERSON)
+
     # THEN
     first, second = sorted((JEAN, JEAN_PIERRE))
     assert recorded == RecordedDecision(first, second, HomonymDecision.SAME_PERSON, DECIDED_AT)
@@ -69,6 +70,7 @@ def test_a_different_person_decision_is_recorded_with_its_date(
 ) -> None:
     # WHEN
     decision_store.record(JEAN, JEAN_MARC, HomonymDecision.DIFFERENT_PERSON)
+
     # THEN
     recorded = decision_store.decision_between(JEAN_MARC, JEAN)
     assert recorded is not None
@@ -86,6 +88,7 @@ def test_a_different_person_decision_is_recorded_with_its_date(
 def test_the_decisions_read_in_french(decision: HomonymDecision, text: str) -> None:
     # WHEN
     value = decision.value
+
     # THEN
     assert value == text
 
@@ -96,8 +99,10 @@ def test_a_new_decision_replaces_the_previous_one(
     # GIVEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.DIFFERENT_PERSON)
     wall_clock.advance(timedelta(hours=1))
+
     # WHEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
+
     # THEN
     [recorded] = decision_store.decisions()
     assert recorded.decision is HomonymDecision.SAME_PERSON
@@ -110,8 +115,10 @@ def test_every_decision_is_listed_in_the_order_it_was_taken(
     # GIVEN
     decision_store.record(JEAN, JEAN_MARC, HomonymDecision.DIFFERENT_PERSON)
     wall_clock.advance(timedelta(minutes=5))
+
     # WHEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
+
     # THEN
     assert [recorded.decision for recorded in decision_store.decisions()] == [
         HomonymDecision.DIFFERENT_PERSON,
@@ -128,6 +135,7 @@ def test_every_decision_is_listed_in_the_order_it_was_taken(
 def test_a_pair_without_decision_has_none(decision_store: HomonymDecisionStore) -> None:
     # WHEN
     decision = decision_store.decision_between(JEAN, JEAN_MARC)
+
     # THEN
     assert decision is None
     assert decision_store.decisions() == []
@@ -147,6 +155,7 @@ def test_only_two_different_people_can_be_decided_on(
     # WHEN
     with pytest.raises(InvalidHomonymDecisionError) as refusal:
         decision_store.record(first, second, HomonymDecision.SAME_PERSON)
+
     # THEN
     assert str(refusal.value) == message
 
@@ -156,9 +165,11 @@ def test_a_decision_needs_people_of_the_investigation(
 ) -> None:
     # GIVEN
     stranger = person_identifier("MARTIN", "Paul", "1990-01", "555555555")
+
     # WHEN
     with pytest.raises(sqlite3.IntegrityError) as refusal:
         decision_store.record(JEAN, stranger, HomonymDecision.DIFFERENT_PERSON)
+
     # THEN
     assert str(refusal.value) == "FOREIGN KEY constraint failed"
 
@@ -166,6 +177,7 @@ def test_a_decision_needs_people_of_the_investigation(
 def test_decisions_are_dated_in_utc() -> None:
     # WHEN
     moment = current_time()
+
     # THEN
     assert moment.tzinfo is UTC
 
@@ -178,8 +190,10 @@ def test_a_decision_can_be_undone(
 ) -> None:
     # GIVEN
     recorded = decision_store.record(JEAN, JEAN_PIERRE, decision)
+
     # WHEN
     withdrawn = decision_store.withdraw(JEAN_PIERRE, JEAN)
+
     # THEN
     assert withdrawn == recorded
     assert decision_store.decision_between(JEAN, JEAN_PIERRE) is None
@@ -190,8 +204,10 @@ def test_undoing_a_decision_leaves_the_others(decision_store: HomonymDecisionSto
     # GIVEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
     decision_store.record(JEAN, JEAN_MARC, HomonymDecision.DIFFERENT_PERSON)
+
     # WHEN
     decision_store.withdraw(JEAN, JEAN_MARC)
+
     # THEN
     [remaining] = decision_store.decisions()
     assert remaining.decision is HomonymDecision.SAME_PERSON
@@ -203,6 +219,7 @@ def test_undoing_a_missing_decision_is_reported_in_french(
     # WHEN
     with pytest.raises(HomonymDecisionNotFoundError) as failure:
         decision_store.withdraw(JEAN, JEAN_MARC)
+
     # THEN
     assert str(failure.value) == "Aucune décision n'a été prise sur ces deux personnes."
 
@@ -220,6 +237,7 @@ def test_a_confirmed_match_adds_a_same_person_link(
 ) -> None:
     # WHEN
     decision_store.record(JEAN_PIERRE, JEAN, HomonymDecision.SAME_PERSON)
+
     # THEN
     [link] = same_person_links(investigation_connection)
     assert {link.source, link.target} == {JEAN, JEAN_PIERRE}
@@ -235,8 +253,10 @@ def test_confirming_twice_keeps_one_link_dated_by_the_last_decision(
     # GIVEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
     wall_clock.advance(timedelta(days=1))
+
     # WHEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
+
     # THEN
     [link] = same_person_links(investigation_connection)
     assert link.first_collected_at == DECIDED_AT
@@ -248,6 +268,7 @@ def test_a_rejected_match_has_no_same_person_link(
 ) -> None:
     # WHEN
     decision_store.record(JEAN, JEAN_MARC, HomonymDecision.DIFFERENT_PERSON)
+
     # THEN
     assert same_person_links(investigation_connection) == []
 
@@ -257,8 +278,10 @@ def test_rejecting_a_confirmed_match_removes_its_link(
 ) -> None:
     # GIVEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
+
     # WHEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.DIFFERENT_PERSON)
+
     # THEN
     assert same_person_links(investigation_connection) == []
 
@@ -268,7 +291,9 @@ def test_undoing_a_confirmed_match_removes_its_link(
 ) -> None:
     # GIVEN
     decision_store.record(JEAN, JEAN_PIERRE, HomonymDecision.SAME_PERSON)
+
     # WHEN
     decision_store.withdraw(JEAN, JEAN_PIERRE)
+
     # THEN
     assert same_person_links(investigation_connection) == []

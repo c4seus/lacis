@@ -56,6 +56,7 @@ def test_the_dialog_offers_the_whole_investigation_in_the_folder_given(
 ) -> None:
     # WHEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # THEN
     assert dialog.windowTitle() == "Exporter l'enquête"
     assert dialog.format_box.currentData() == "json"
@@ -73,6 +74,7 @@ def test_the_dialog_offers_the_whole_investigation_in_the_folder_given(
 def test_the_filtered_view_cannot_be_chosen_without_a_filter(qtbot: QtBot, tmp_path: Path) -> None:
     # WHEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # THEN
     button = dialog.filtered_button
     assert not button.isEnabled()
@@ -83,6 +85,7 @@ def test_the_filtered_view_cannot_be_chosen_without_a_filter(qtbot: QtBot, tmp_p
 def test_the_filtered_view_counts_the_entities_shown(qtbot: QtBot, tmp_path: Path) -> None:
     # WHEN
     dialog = open_dialog(qtbot, tmp_path, shown=1)
+
     # THEN
     assert dialog.filtered_button.isEnabled()
     assert dialog.filtered_button.text() == "La &vue filtrée, 1 entité"
@@ -92,8 +95,10 @@ def test_the_filtered_view_counts_the_entities_shown(qtbot: QtBot, tmp_path: Pat
 def test_choosing_the_filtered_view_asks_for_it(qtbot: QtBot, tmp_path: Path) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path, shown=1)
+
     # WHEN
     dialog.filtered_button.click()
+
     # THEN
     request = dialog.request()
     assert request.filtered
@@ -107,9 +112,11 @@ def test_the_dialog_can_start_on_the_filtered_view_while_a_filter_is_active(
 ) -> None:
     # GIVEN
     offer = ExportOffer(NAME, tmp_path, 9, shown, MARKDOWN_REPORT_FORMAT, filtered=True)
+
     # WHEN
     dialog = ExportDialog(offer, None, refusing_chooser, refusing_folder_chooser)
     qtbot.addWidget(dialog)
+
     # THEN
     assert dialog.request().filtered is filtered
     assert dialog.whole_button.isChecked() is not filtered
@@ -119,8 +126,10 @@ def test_the_extension_follows_the_format(qtbot: QtBot, tmp_path: Path) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
     dialog.path_field.setText(str(tmp_path / "rapport.txt"))
+
     # WHEN
     dialog.follow_format()
+
     # THEN
     assert dialog.path_field.text() == str(tmp_path / "rapport.json")
 
@@ -131,8 +140,10 @@ def test_an_empty_destination_stays_empty_when_the_format_changes(
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
     dialog.path_field.clear()
+
     # WHEN
     dialog.follow_format()
+
     # THEN
     assert dialog.path_field.text() == ""
 
@@ -146,8 +157,10 @@ def test_the_destination_is_chosen_in_a_file_dialog(qtbot: QtBot, tmp_path: Path
         return str(tmp_path / "choisi.json")
 
     dialog = open_dialog(qtbot, tmp_path, choose_path=chooser)
+
     # WHEN
     dialog.choose_button.click()
+
     # THEN
     assert asked == [
         (dialog, "Exporter l'enquête", str(tmp_path / f"{NAME}.json"), "JSON (*.json)")
@@ -158,8 +171,10 @@ def test_the_destination_is_chosen_in_a_file_dialog(qtbot: QtBot, tmp_path: Path
 def test_a_cancelled_file_dialog_keeps_the_destination(qtbot: QtBot, tmp_path: Path) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # WHEN
     dialog.choose_button.click()
+
     # THEN
     assert dialog.destination() == tmp_path / f"{NAME}.json"
 
@@ -177,8 +192,10 @@ def test_a_destination_that_cannot_be_written_blocks_the_export(
 ) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # WHEN
     dialog.path_field.setText(str(tmp_path / relative_path) if relative_path else "  ")
+
     # THEN
     assert dialog.problem_label.text() == problem
     assert not dialog.problem_label.isHidden()
@@ -189,8 +206,10 @@ def test_a_destination_that_cannot_be_written_blocks_the_export(
 def test_an_existing_file_is_replaced_after_a_warning(qtbot: QtBot, tmp_path: Path) -> None:
     # GIVEN
     (tmp_path / f"{NAME}.json").write_text("{}", encoding="utf-8")
+
     # WHEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # THEN
     assert dialog.problem_label.text() == REPLACED_TEXT
     assert dialog.export_button.isEnabled()
@@ -199,8 +218,10 @@ def test_an_existing_file_is_replaced_after_a_warning(qtbot: QtBot, tmp_path: Pa
 def test_the_destination_accepts_the_home_shortcut(qtbot: QtBot, tmp_path: Path) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # WHEN
     dialog.path_field.setText("~/export.json")
+
     # THEN
     assert dialog.destination() == Path.home() / "export.json"
 
@@ -216,8 +237,10 @@ def test_the_file_dialog_returns_the_chosen_path(
     )
     parent = QWidget()
     qtbot.addWidget(parent)
+
     # WHEN
     path = save_file_name(parent, "Exporter l'enquête", str(tmp_path), "JSON (*.json)")
+
     # THEN
     assert path == chosen
 
@@ -225,8 +248,10 @@ def test_the_file_dialog_returns_the_chosen_path(
 def test_the_dialog_offers_every_export_format(qtbot: QtBot, tmp_path: Path) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # WHEN
     keys = [dialog.format_box.itemData(index) for index in range(dialog.format_box.count())]
+
     # THEN
     assert keys == [
         "markdown_report",
@@ -244,8 +269,10 @@ def test_choosing_another_format_changes_the_extension_of_the_destination(
 ) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # WHEN
     dialog.format_box.setCurrentIndex(dialog.format_box.findData("markdown_report"))
+
     # THEN
     request = dialog.request()
     assert request.export_format is MARKDOWN_REPORT_FORMAT
@@ -257,8 +284,10 @@ def test_the_obsidian_vault_is_a_folder_named_after_the_investigation(
 ) -> None:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
+
     # WHEN
     choose_vault(dialog)
+
     # THEN
     assert dialog.destination() == tmp_path / NAME
     assert dialog.choose_button.accessibleName() == "Choisir le dossier de destination"
@@ -273,8 +302,10 @@ def test_leaving_the_vault_gives_back_a_file_destination(qtbot: QtBot, tmp_path:
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
     choose_vault(dialog)
+
     # WHEN
     dialog.format_box.setCurrentIndex(dialog.format_box.findData("json"))
+
     # THEN
     assert dialog.destination() == tmp_path / f"{NAME}.json"
     assert dialog.choose_button.accessibleName() == "Choisir le fichier de destination"
@@ -284,8 +315,10 @@ def test_a_name_with_dots_keeps_them_in_the_vault(qtbot: QtBot, tmp_path: Path) 
     # GIVEN
     dialog = open_dialog(qtbot, tmp_path)
     dialog.path_field.setText(str(tmp_path / "enquête.v2.json"))
+
     # WHEN
     choose_vault(dialog)
+
     # THEN
     assert dialog.destination() == tmp_path / "enquête.v2"
 
@@ -295,8 +328,10 @@ def test_a_name_with_dots_keeps_them_when_the_format_changes(qtbot: QtBot, tmp_p
     dialog = open_dialog(qtbot, tmp_path)
     dialog.path_field.setText(str(tmp_path / "enquête.v2.json"))
     choose_vault(dialog)
+
     # WHEN
     dialog.format_box.setCurrentIndex(dialog.format_box.findData("markdown_report"))
+
     # THEN
     assert dialog.destination() == tmp_path / "enquête.v2.md"
 
@@ -305,8 +340,10 @@ def test_an_empty_folder_can_receive_the_vault(qtbot: QtBot, tmp_path: Path) -> 
     # GIVEN
     (tmp_path / NAME).mkdir()
     dialog = open_dialog(qtbot, tmp_path)
+
     # WHEN
     choose_vault(dialog)
+
     # THEN
     assert dialog.problem_label.isHidden()
     assert dialog.export_button.isEnabled()
@@ -333,6 +370,7 @@ def test_a_vault_destination_that_cannot_be_used_blocks_the_export(
         (vault / "note.md").write_text("", encoding="utf-8")
     elif prepare == "file":
         vault.write_text("", encoding="utf-8")
+
     # WHEN
     if prepare == "missing parent":
         dialog.path_field.setText(str(tmp_path / "absent" / NAME))
@@ -340,6 +378,7 @@ def test_a_vault_destination_that_cannot_be_used_blocks_the_export(
         dialog.path_field.setText(" ")
     else:
         dialog.check_destination()
+
     # THEN
     assert dialog.problem_label.text() == problem
     assert not dialog.export_button.isEnabled()
@@ -355,8 +394,10 @@ def test_the_vault_folder_is_chosen_in_a_folder_dialog(qtbot: QtBot, tmp_path: P
 
     dialog = open_dialog(qtbot, tmp_path, choose_folder=chooser)
     choose_vault(dialog)
+
     # WHEN
     dialog.choose_button.click()
+
     # THEN
     assert asked == [(dialog, "Exporter l'enquête", str(tmp_path / NAME))]
     assert dialog.destination() == tmp_path / "coffre"
@@ -372,7 +413,9 @@ def test_the_folder_dialog_returns_the_chosen_folder(
     )
     parent = QWidget()
     qtbot.addWidget(parent)
+
     # WHEN
     folder = existing_folder(parent, "Exporter l'enquête", str(tmp_path))
+
     # THEN
     assert folder == str(tmp_path)

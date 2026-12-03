@@ -121,8 +121,10 @@ def test_a_company_is_added_from_a_search_result(
     # GIVEN
     search_page = company_register.search("dupont services")
     [dupont_services] = search_page.companies
+
     # WHEN
     changes = expander.add_company(dupont_services, search_page.response)
+
     # THEN
     assert changes.new_entities == (DUPONT_SERVICES,)
     assert changes.new_links == ()
@@ -138,8 +140,10 @@ def test_adding_a_company_does_not_expand_it(
 ) -> None:
     # GIVEN
     search_page = company_register.search("acme plomberie")
+
     # WHEN
     expander.add_company(search_page.companies[0], search_page.response)
+
     # THEN
     assert [entity.kind for entity in graph_store.entities()] == [EntityKind.COMPANY]
     assert graph_store.links() == []
@@ -151,8 +155,10 @@ def test_adding_a_company_twice_adds_nothing_new(
     # GIVEN
     search_page = company_register.search("dupont services")
     expander.add_company(search_page.companies[0], search_page.response)
+
     # WHEN
     changes = expander.add_company(search_page.companies[0], search_page.response)
+
     # THEN
     assert changes == GraphChanges()
     assert len(graph_store.entities()) == 1
@@ -164,8 +170,10 @@ def test_a_saved_fragment_gives_its_new_entities_and_links(
     # GIVEN
     search_page = company_register.search("acme plomberie")
     fragment = company_fragment(search_page.companies[0])
+
     # WHEN
     changes = expander.save_fragment(fragment, search_page.response)
+
     # THEN
     assert set(changes.new_entities) == {entity.identifier for entity in fragment.entities}
     assert set(changes.new_links) == {link.identifier for link in fragment.links}
@@ -179,8 +187,10 @@ def test_a_fragment_saved_twice_adds_its_entities_and_links_once(
     search_page = company_register.search("acme plomberie")
     fragment = company_fragment(search_page.companies[0])
     expander.save_fragment(fragment, search_page.response)
+
     # WHEN
     changes = expander.save_fragment(fragment, search_page.response)
+
     # THEN
     assert changes == GraphChanges()
     assert len(graph_store.links()) == len(fragment.links)
@@ -191,6 +201,7 @@ def test_expanding_dupont_services_gives_its_establishment_address_and_directors
 ) -> None:
     # WHEN
     changes = expander.expand_company("222 222 222")
+
     # THEN
     assert set(changes.new_entities) == {
         DUPONT_SERVICES,
@@ -212,6 +223,7 @@ def test_an_expanded_company_records_when_it_was_expanded_and_from_which_respons
 ) -> None:
     # WHEN
     expander.expand_company("222222222")
+
     # THEN
     company = graph_store.require_entity(DUPONT_SERVICES)
     assert company.attributes["expanded_at"] == EXPANDED_AT.isoformat()
@@ -228,8 +240,10 @@ def test_expanding_the_same_company_twice_adds_nothing_new(
     expander.expand_company("222222222")
     entities_after_first_expansion = graph_store.entities()
     requests_after_first_expansion = len(fake_api.requests)
+
     # WHEN
     changes = expander.expand_company("222222222")
+
     # THEN
     assert changes == GraphChanges()
     assert len(graph_store.entities()) == len(entities_after_first_expansion)
@@ -242,8 +256,10 @@ def test_refreshing_an_expanded_company_adds_nothing_new(
     # GIVEN
     expander.expand_company("222222222")
     entities_after_first_expansion = graph_store.entities()
+
     # WHEN
     changes = expander.expand_company("222222222", refresh=True)
+
     # THEN
     assert changes == GraphChanges()
     assert len(graph_store.entities()) == len(entities_after_first_expansion)
@@ -256,8 +272,10 @@ def test_expanding_a_company_added_from_a_search_keeps_it_and_adds_the_rest(
     # GIVEN
     search_page = company_register.search("dupont services")
     expander.add_company(search_page.companies[0], search_page.response)
+
     # WHEN
     changes = expander.expand_company("222222222")
+
     # THEN
     assert DUPONT_SERVICES not in changes.new_entities
     assert JEAN_DUPONT in changes.new_entities
@@ -266,8 +284,10 @@ def test_expanding_a_company_added_from_a_search_keeps_it_and_adds_the_rest(
 def test_a_second_company_at_the_same_address_shares_it(expander: GraphExpander) -> None:
     # GIVEN
     expander.expand_company("111111111")
+
     # WHEN
     changes = expander.expand_company("222222222")
+
     # THEN
     assert SHARED_ADDRESS not in changes.new_entities
     assert DUPONT_SERVICES in changes.new_entities
@@ -279,6 +299,7 @@ def test_expanding_an_unknown_siren_reaches_the_caller_with_a_french_message(
     # WHEN
     with pytest.raises(ExpansionError) as failure:
         expander.expand_company("123456780")
+
     # THEN
     assert str(failure.value) == (
         "Aucune entreprise ne porte le SIREN 123 456 780 dans le registre national."
@@ -290,6 +311,7 @@ def test_expanding_requires_a_siren(expander: GraphExpander, fake_api: FakeApi) 
     # WHEN
     with pytest.raises(InvalidQueryError):
         expander.expand_company("ACME")
+
     # THEN
     assert fake_api.requests == []
 
@@ -297,6 +319,7 @@ def test_expanding_requires_a_siren(expander: GraphExpander, fake_api: FakeApi) 
 def test_expansions_are_dated_in_utc() -> None:
     # WHEN
     moment = current_time()
+
     # THEN
     assert moment.tzinfo is UTC
 
@@ -306,6 +329,7 @@ def test_expanding_dupont_services_fetches_its_bodacc_notices(
 ) -> None:
     # WHEN
     changes = expander.expand_company("222222222")
+
     # THEN
     assert set(changes.new_notices) == {"B202300030001", "A202200030002", "A202200030003"}
     notices = notice_store.notices_of_company(DUPONT_SERVICES)
@@ -323,6 +347,7 @@ def test_expanding_a_company_keeps_the_transfer_of_its_office_abroad(
 ) -> None:
     # WHEN
     expander.expand_company("333333333")
+
     # THEN
     notices = notice_store.notices_of_company(company_identifier("333333333"))
     transfers = [
@@ -337,8 +362,10 @@ def test_expanding_a_company_keeps_the_transfer_of_its_office_abroad(
 def test_expanding_twice_adds_no_notice(expander: GraphExpander) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     changes = expander.expand_company("222222222", refresh=True)
+
     # THEN
     assert changes.new_notices == ()
     assert changes.withdrawn_notices == ()
@@ -364,8 +391,10 @@ def test_a_notice_is_only_linked_to_companies_of_the_investigation(
     fake_api.scenario = replace(
         FAKE_PLUMBERS_SCENARIO, notices=(*FAKE_PLUMBERS_SCENARIO.notices, sale)
     )
+
     # WHEN
     expander.expand_company("222222222")
+
     # THEN
     sale_notices = notice_store.notices_of_company(DUPONT_SERVICES)[NoticeFamily.SALE]
     assert [item.notice.identifier for item in sale_notices] == ["A202400990001"]
@@ -389,8 +418,10 @@ def test_a_notice_no_longer_returned_on_refresh_is_withdrawn(
         ),
     )
     wall_clock.advance(timedelta(days=2))
+
     # WHEN
     changes = expander.expand_company("222222222")
+
     # THEN
     assert changes.withdrawn_notices == ("A202200030003",)
     withdrawn = notice_store.require_notice("A202200030003")
@@ -414,8 +445,10 @@ def test_refreshing_the_notices_finds_new_and_withdrawn_ones(
         ),
     )
     wall_clock.advance(timedelta(hours=1))
+
     # WHEN
     report = expander.refresh_notices(DUPONT_SERVICES)
+
     # THEN
     assert report.changes.withdrawn_notices == ("A202200030003",)
     assert report.changes.new_notices == ()
@@ -427,6 +460,7 @@ def test_only_the_notices_of_a_known_company_are_refreshed(expander: GraphExpand
     # WHEN
     with pytest.raises(ExpansionError) as refusal:
         expander.refresh_notices("company:222222222")
+
     # THEN
     assert str(refusal.value) == UNKNOWN_ENTITY_MESSAGE
 
@@ -459,8 +493,10 @@ def test_an_incomplete_notice_list_withdraws_nothing(
         ),
     )
     wall_clock.advance(timedelta(days=2))
+
     # WHEN
     changes = one_notice_expander.expand_company("222222222")
+
     # THEN
     assert changes.withdrawn_notices == ()
     assert not notice_store.require_notice("A202200030003").is_withdrawn
@@ -498,8 +534,10 @@ def test_expanding_jean_dupont_finds_the_companies_run_under_his_name(
 ) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     changes = expander.expand_person(JEAN_DUPONT)
+
     # THEN
     assert set(changes.new_entities) == {
         ACME,
@@ -527,8 +565,10 @@ def test_namesakes_in_two_companies_are_two_people(
 ) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     expander.expand_person(JEAN_DUPONT)
+
     # THEN
     namesakes = [
         entity.identifier
@@ -543,8 +583,10 @@ def test_the_people_found_by_a_complete_search_count_as_searched(
 ) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     expander.expand_person(JEAN_DUPONT)
+
     # THEN
     for person in (JEAN_DUPONT_OF_HOLDING, JEAN_PIERRE_DUPONT, JEAN_MARC_DUPONT):
         assert is_expanded(graph_store, person)
@@ -560,8 +602,10 @@ def test_the_people_found_by_a_search_that_stopped_early_are_not_searched(
     with_a_fifth_mandate_of_jean_dupont(fake_api)
     expander = one_result_per_page(investigation_connection, http_client)
     expander.expand_company("222222222")
+
     # WHEN
     expander.expand_person(JEAN_DUPONT)
+
     # THEN
     assert not is_expanded(graph_store, JEAN_DUPONT_OF_HOLDING)
 
@@ -571,8 +615,10 @@ def test_a_person_expansion_adds_companies_without_expanding_them(
 ) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     expander.expand_person(JEAN_DUPONT)
+
     # THEN
     acme = graph_store.require_entity(ACME)
     assert acme.label == "ACME PLOMBERIE"
@@ -586,8 +632,10 @@ def test_an_expanded_person_records_when_it_was_expanded(
 ) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     expander.expand_person(JEAN_DUPONT)
+
     # THEN
     jean = graph_store.require_entity(JEAN_DUPONT)
     assert jean.attributes["expanded_at"] == EXPANDED_AT.isoformat()
@@ -598,8 +646,10 @@ def test_expanding_a_person_twice_adds_nothing_new(expander: GraphExpander) -> N
     # GIVEN
     expander.expand_company("222222222")
     expander.expand_person(JEAN_DUPONT)
+
     # WHEN
     changes = expander.expand_person(JEAN_DUPONT)
+
     # THEN
     assert changes == GraphChanges()
 
@@ -619,8 +669,10 @@ def test_a_person_born_another_month_is_not_taken_for_the_one_expanded(
         FAKE_PLUMBERS_SCENARIO, companies=(*FAKE_PLUMBERS_SCENARIO.companies, namesake)
     )
     expander.expand_company("222222222")
+
     # WHEN
     changes = expander.expand_person(JEAN_DUPONT)
+
     # THEN
     assert "company:888888888" not in changes.new_entities
     assert graph_store.entity("company:888888888") is None
@@ -631,8 +683,10 @@ def test_a_person_with_several_first_names_finds_only_their_companies(
 ) -> None:
     # GIVEN
     expander.expand_company("111111111")
+
     # WHEN
     changes = expander.expand_person(JEAN_PIERRE_DUPONT)
+
     # THEN
     assert ACME not in changes.new_entities
     assert mandates(graph_store) == {
@@ -655,8 +709,10 @@ def test_a_person_expansion_reads_the_search_results_page_by_page(
         Bodacc(http_client),
     )
     expander.expand_company("222222222")
+
     # WHEN
     expander.expand_person(JEAN_DUPONT)
+
     # THEN
     director_searches = [
         request for request in fake_api.requests if "nom_personne" in request.url.params
@@ -690,8 +746,10 @@ def test_a_person_expansion_stops_after_four_pages_and_says_how_many_were_read(
     with_a_fifth_mandate_of_jean_dupont(fake_api)
     expander = one_result_per_page(investigation_connection, http_client)
     expander.expand_company("222222222")
+
     # WHEN
     report = expander.expand(JEAN_DUPONT)
+
     # THEN
     director_searches = [
         request for request in fake_api.requests if "nom_personne" in request.url.params
@@ -711,8 +769,10 @@ def test_an_expansion_that_reads_every_result_records_no_truncation(
     # GIVEN
     expander = one_result_per_page(investigation_connection, http_client)
     expander.expand_company("222222222")
+
     # WHEN
     report = expander.expand(JEAN_DUPONT)
+
     # THEN
     assert report.truncated_searches == ()
     assert truncated_search_of(graph_store.require_entity(JEAN_DUPONT)) is None
@@ -729,8 +789,10 @@ def test_reading_every_result_later_forgets_the_truncation(
     with_a_fifth_mandate_of_jean_dupont(fake_api)
     one_result_per_page(investigation_connection, http_client).expand_company("222222222")
     one_result_per_page(investigation_connection, http_client).expand(JEAN_DUPONT)
+
     # WHEN
     expander.expand(JEAN_DUPONT)
+
     # THEN
     assert truncated_search_of(graph_store.require_entity(JEAN_DUPONT)) is None
 
@@ -759,8 +821,10 @@ def test_an_address_expansion_that_stops_after_four_pages_is_recorded(
     )
     expander = one_result_per_page(investigation_connection, http_client)
     expander.expand_company("222222222")
+
     # WHEN
     report = expander.expand(SHARED_ADDRESS)
+
     # THEN
     truncated = TruncatedSearch("12 RUE DES LILAS 31000 TOULOUSE", 4, 6)
     assert report.truncated_searches == (truncated,)
@@ -773,9 +837,11 @@ def test_only_a_person_of_the_investigation_can_be_expanded_as_a_person(
 ) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     with pytest.raises(ExpansionError) as failure:
         expander.expand_person(identifier)
+
     # THEN
     assert str(failure.value) == (
         "Cette entité n'est pas dans l'enquête ou ne peut pas être étendue."
@@ -798,6 +864,7 @@ def test_a_director_bears_the_searched_name_when_names_and_birth_month_agree(
 ) -> None:
     # WHEN
     found = SearchedName("DUPONT", "Jean", "1980-05").bears(director)
+
     # THEN
     assert found is bears
 
@@ -818,6 +885,7 @@ def test_without_birth_month_a_director_bears_the_searched_name_when_names_agree
 ) -> None:
     # WHEN
     found = SearchedName("DUPONT", "Jean", None).bears(director)
+
     # THEN
     assert found is bears
 
@@ -835,8 +903,10 @@ def test_expanding_the_address_of_the_scenario_finds_the_companies_registered_th
 ) -> None:
     # GIVEN
     expander.expand_company("111111111")
+
     # WHEN
     changes = expander.expand_address(SHARED_ADDRESS)
+
     # THEN
     assert set(changes.new_entities) == {DUPONT_SERVICES, DUPONT_SERVICES_HEAD_OFFICE}
     assert registered_offices(graph_store) == {
@@ -855,8 +925,10 @@ def test_an_address_expansion_leaves_out_other_cities_and_hidden_companies(
 ) -> None:
     # GIVEN
     expander.expand_company("111111111")
+
     # WHEN
     expander.expand_address(SHARED_ADDRESS)
+
     # THEN
     identifiers = {entity.identifier for entity in graph_store.entities()}
     assert "company:555555555" not in identifiers
@@ -872,8 +944,10 @@ def test_an_establishment_at_the_address_is_found_without_a_registered_office(
         FAKE_PLUMBERS_SCENARIO, companies=(*FAKE_PLUMBERS_SCENARIO.companies, BRANCH)
     )
     expander.expand_company("111111111")
+
     # WHEN
     changes = expander.expand_address(SHARED_ADDRESS)
+
     # THEN
     branch_establishment = establishment_identifier("88888888800023")
     assert branch_establishment in changes.new_entities
@@ -886,8 +960,10 @@ def test_an_expanded_address_records_when_it_was_expanded(
 ) -> None:
     # GIVEN
     expander.expand_company("111111111")
+
     # WHEN
     expander.expand_address(SHARED_ADDRESS)
+
     # THEN
     address = graph_store.require_entity(SHARED_ADDRESS)
     assert address.attributes["expanded_at"] == EXPANDED_AT.isoformat()
@@ -898,8 +974,10 @@ def test_expanding_an_address_twice_adds_nothing_new(expander: GraphExpander) ->
     # GIVEN
     expander.expand_company("111111111")
     expander.expand_address(SHARED_ADDRESS)
+
     # WHEN
     changes = expander.expand_address(SHARED_ADDRESS)
+
     # THEN
     assert changes == GraphChanges()
 
@@ -909,9 +987,11 @@ def test_only_an_address_of_the_investigation_can_be_expanded_as_an_address(
 ) -> None:
     # GIVEN
     expander.expand_company("111111111")
+
     # WHEN
     with pytest.raises(ExpansionError) as refusal:
         expander.expand_address(ACME)
+
     # THEN
     assert str(refusal.value) == UNKNOWN_ENTITY_MESSAGE
 
@@ -935,8 +1015,10 @@ def test_a_company_found_by_the_search_at_another_address_is_left_out(
         FAKE_PLUMBERS_SCENARIO, companies=(*FAKE_PLUMBERS_SCENARIO.companies, neighbour)
     )
     expander.expand_company("111111111")
+
     # WHEN
     expander.expand_address(SHARED_ADDRESS)
+
     # THEN
     assert graph_store.entity("company:888888888") is None
 
@@ -956,6 +1038,7 @@ def test_expanding_an_establishment_expands_its_company(
 ) -> None:
     # WHEN
     changes = branch_found_at_the_address.expand_establishment(BRANCH_AT_SHARED_ADDRESS)
+
     # THEN
     head_office = establishment_identifier("88888888800015")
     marseille = address_identifier("5 AVENUE DU PORT 13002 MARSEILLE")
@@ -979,8 +1062,10 @@ def test_expanding_an_establishment_twice_adds_nothing_new(
 ) -> None:
     # GIVEN
     branch_found_at_the_address.expand_establishment(BRANCH_AT_SHARED_ADDRESS)
+
     # WHEN
     changes = branch_found_at_the_address.expand_establishment(BRANCH_AT_SHARED_ADDRESS)
+
     # THEN
     assert changes == GraphChanges()
 
@@ -992,9 +1077,11 @@ def test_an_establishment_whose_company_left_the_register_cannot_be_expanded(
     expander.expand_company("222222222")
     fake_api.scenario = replace(FAKE_PLUMBERS_SCENARIO, companies=())
     wall_clock.advance(timedelta(days=2))
+
     # WHEN
     with pytest.raises(ExpansionError) as failure:
         expander.expand_establishment(DUPONT_SERVICES_HEAD_OFFICE)
+
     # THEN
     assert str(failure.value) == (
         "Aucune entreprise ne porte le SIREN 222 222 222 dans le registre national."
@@ -1006,9 +1093,11 @@ def test_only_an_establishment_of_the_investigation_can_be_expanded_as_one(
 ) -> None:
     # GIVEN
     expander.expand_company("222222222")
+
     # WHEN
     with pytest.raises(ExpansionError) as refusal:
         expander.expand_establishment(SHARED_ADDRESS)
+
     # THEN
     assert str(refusal.value) == UNKNOWN_ENTITY_MESSAGE
 
@@ -1018,6 +1107,7 @@ def test_dupont_invest_ltd_of_the_scenario_is_a_foreign_company(
 ) -> None:
     # WHEN
     expander.expand_company("111111111")
+
     # THEN
     invest = graph_store.require_entity(foreign_company_identifier("DUPONT INVEST LTD", ""))
     assert invest.kind is EntityKind.FOREIGN_COMPANY
@@ -1030,6 +1120,7 @@ def test_a_company_under_foreign_law_registered_in_france_is_marked_with_its_cou
 ) -> None:
     # WHEN
     expander.expand_company("121212121")
+
     # THEN
     thames = graph_store.require_entity("company:121212121")
     assert thames.attributes["is_under_foreign_law"] is True
@@ -1047,6 +1138,7 @@ def test_a_french_company_of_the_scenario_is_not_under_foreign_law(
 ) -> None:
     # WHEN
     expander.expand_company("111111111")
+
     # THEN
     acme = graph_store.require_entity("company:111111111")
     assert acme.attributes["is_under_foreign_law"] is False

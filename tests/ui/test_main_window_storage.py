@@ -26,6 +26,7 @@ def test_an_action_runs_on_the_open_investigation_and_gives_its_result(
 ) -> None:
     # WHEN
     given = window.on_current_investigation(action)
+
     # THEN
     assert given == result
     assert window.notification_area.notifications == []
@@ -34,6 +35,7 @@ def test_an_action_runs_on_the_open_investigation_and_gives_its_result(
 def test_without_an_open_investigation_an_action_fails_quietly(window: MainWindow) -> None:
     # WHEN
     window.show_home()
+
     # THEN
     assert window.on_current_investigation(question_of) is FAILED
     assert window.notification_area.notifications == []
@@ -44,6 +46,7 @@ def test_an_action_on_a_vanished_investigation_fails_and_says_why(
 ) -> None:
     # WHEN
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
+
     # THEN
     assert window.on_current_investigation(question_of) is FAILED
     [notification] = window.notification_area.notifications

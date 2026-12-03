@@ -65,6 +65,7 @@ def test_the_queue_shows_its_three_sections(
 ) -> None:
     # WHEN
     titles = group_titles(review_list)
+
     # THEN
     assert titles == [
         "Schéma phénix · forte",
@@ -84,6 +85,7 @@ def test_a_signal_row_shows_the_entity_its_score_and_explanation(
 ) -> None:
     # WHEN
     row = next(row for row in review_list.rows if row.entity.identifier == scenario.acme)
+
     # THEN
     assert row.title_label.text() == "ACME PLOMBERIE"
     assert row.score_label.text() == "0,85"
@@ -97,8 +99,10 @@ def test_a_homonym_row_offers_both_decisions(
 ) -> None:
     # GIVEN
     [entry] = queue.homonyms
+
     # WHEN
     same, different = review_list.decision_buttons
+
     # THEN
     assert (same.text(), different.text()) == ("Même personne", "Personne différente")
     assert same.accessibleName() == f"Même personne\u00a0: {entry.title}"
@@ -118,9 +122,11 @@ def test_each_decision_of_a_homonym_row_is_asked_for(
 ) -> None:
     # GIVEN
     [entry] = queue.homonyms
+
     # WHEN
     with qtbot.waitSignal(review_list.decision_requested) as decided:
         review_list.decision_buttons[position].click()
+
     # THEN
     people = (entry.first.identifier, entry.second.identifier)
     labels = (entry.first.label, entry.second.label)
@@ -132,8 +138,10 @@ def test_a_homonym_row_gives_its_confidence_instead_of_a_score(
 ) -> None:
     # GIVEN
     [entry] = queue.homonyms
+
     # WHEN
     row = next(row for row in review_list.rows if row.title_label.text() == entry.title)
+
     # THEN
     assert row.accessibleName() == f"{entry.title}, confiance probable"
     assert not row.score_label.isVisible()
@@ -144,6 +152,7 @@ def test_a_lead_row_offers_to_expand_it(
 ) -> None:
     # WHEN
     button = review_list.expand_buttons[scenario.holding]
+
     # THEN
     assert button.text() == "Étendre"
     assert button.accessibleName() == "Étendre HOLDING DUPONT"
@@ -155,6 +164,7 @@ def test_a_lead_row_asks_to_expand_it(
     # WHEN
     with qtbot.waitSignal(review_list.expansion_requested) as requested:
         review_list.expand_buttons[scenario.holding].click()
+
     # THEN
     assert requested.args == [scenario.holding, "HOLDING DUPONT"]
 
@@ -164,6 +174,7 @@ def test_a_running_expansion_disables_its_button_until_it_ends(
 ) -> None:
     # WHEN
     review_list.show_expanding({scenario.holding})
+
     # THEN
     button = review_list.expand_buttons[scenario.holding]
     assert (button.isEnabled(), button.text()) == (False, "Extension…")
@@ -174,8 +185,10 @@ def test_a_running_expansion_stays_shown_when_the_queue_is_shown_again(
 ) -> None:
     # GIVEN
     review_list.show_expanding({scenario.holding})
+
     # WHEN
     review_list.show_queue(queue)
+
     # THEN
     assert not review_list.expand_buttons[scenario.holding].isEnabled()
 
@@ -185,8 +198,10 @@ def test_an_ended_expansion_enables_its_button_again(
 ) -> None:
     # GIVEN
     review_list.show_expanding({scenario.holding})
+
     # WHEN
     review_list.show_expanding(set())
+
     # THEN
     assert review_list.expand_buttons[scenario.holding].isEnabled()
 
@@ -212,9 +227,11 @@ def test_choosing_a_row_with_the_mouse_or_the_keyboard_tells_who_listens(
 ) -> None:
     # GIVEN
     row = row_of(review_list, scenario.acme)
+
     # WHEN
     with qtbot.waitSignal(review_list.entity_chosen) as chosen:
         choose(row)
+
     # THEN
     assert chosen.args == [scenario.acme]
 
@@ -234,8 +251,10 @@ def test_other_keys_and_buttons_choose_nothing(
     row = row_of(review_list, scenario.acme)
     chosen: list[str] = []
     review_list.entity_chosen.connect(chosen.append)
+
     # WHEN
     touch(row)
+
     # THEN
     assert chosen == []
 
@@ -245,6 +264,7 @@ def test_a_row_takes_the_focus_with_tab(
 ) -> None:
     # WHEN
     row = row_of(review_list, scenario.acme)
+
     # THEN
     assert row.focusPolicy() & Qt.FocusPolicy.TabFocus
 
@@ -258,6 +278,7 @@ def test_the_selected_entity_is_highlighted_in_the_queue(
 ) -> None:
     # WHEN
     review_list.mark_selected(scenario.jean)
+
     # THEN
     assert selected_rows(review_list) == [scenario.jean, scenario.jean]
 
@@ -267,8 +288,10 @@ def test_selecting_the_same_entity_again_keeps_it_highlighted(
 ) -> None:
     # GIVEN
     review_list.mark_selected(scenario.jean)
+
     # WHEN
     review_list.mark_selected(scenario.jean)
+
     # THEN
     assert selected_rows(review_list) == [scenario.jean, scenario.jean]
 
@@ -278,8 +301,10 @@ def test_the_selection_stays_highlighted_when_the_queue_is_shown_again(
 ) -> None:
     # GIVEN
     review_list.mark_selected(scenario.jean)
+
     # WHEN
     review_list.show_queue(queue)
+
     # THEN
     assert selected_rows(review_list) == [scenario.jean, scenario.jean]
 
@@ -289,8 +314,10 @@ def test_clearing_the_selection_removes_the_highlight(
 ) -> None:
     # GIVEN
     review_list.mark_selected(scenario.jean)
+
     # WHEN
     review_list.mark_selected(None)
+
     # THEN
     assert selected_rows(review_list) == []
 
@@ -311,6 +338,7 @@ def lone_row(
 def test_an_empty_queue_says_there_is_nothing_to_examine(review_list: ReviewQueueList) -> None:
     # WHEN
     review_list.show_queue(ReviewQueue((), (), ()))
+
     # THEN
     assert group_titles(review_list) == [
         "Aucun signal",
@@ -327,6 +355,7 @@ def test_an_empty_queue_says_there_is_nothing_to_examine(review_list: ReviewQueu
 def test_unavailable_signals_are_explained(review_list: ReviewQueueList) -> None:
     # WHEN
     review_list.show_queue(ReviewQueue((), (), (), "Le fichier signals.toml est invalide."))
+
     # THEN
     assert group_titles(review_list)[0] == "Signaux indisponibles"
     assert review_list.empty_labels[0].text() == "Le fichier signals.toml est invalide."
@@ -337,6 +366,7 @@ def test_the_score_of_a_row_is_exposed_as_its_value(
 ) -> None:
     # WHEN
     row = next(row for row in review_list.rows if row.entity.identifier == scenario.acme)
+
     # THEN
     score = interface_of(row.score_label)
     assert score.role() is QAccessible.Role.StaticText
@@ -352,8 +382,10 @@ def test_a_wide_row_keeps_its_score_beside_its_title(
 ) -> None:
     # GIVEN
     row = lone_row(qtbot, icon_factory, review_list, scenario)
+
     # WHEN
     row.show()
+
     # THEN
     assert row.corner is row.score_label
     assert row.corner_beside_title
@@ -369,8 +401,10 @@ def test_a_narrow_row_moves_its_score_under_its_title(
     # GIVEN
     row = lone_row(qtbot, icon_factory, review_list, scenario)
     row.show()
+
     # WHEN
     row.resize(100, 120)
+
     # THEN
     qtbot.waitUntil(lambda: not row.corner_beside_title)
     assert row.corner_line.indexOf(row.score_label) == 0
@@ -388,8 +422,10 @@ def test_a_row_widened_again_moves_its_score_back_beside_its_title(
     row.show()
     row.resize(100, 120)
     qtbot.waitUntil(lambda: not row.corner_beside_title)
+
     # WHEN
     row.resize(320, 80)
+
     # THEN
     qtbot.waitUntil(lambda: row.corner_beside_title)
     assert row.first_line.indexOf(row.score_label) >= 0
@@ -400,6 +436,7 @@ def test_the_corner_of_a_lead_is_its_expand_button(
 ) -> None:
     # WHEN
     lead = row_of(review_list, scenario.holding)
+
     # THEN
     assert lead.corner is review_list.expand_buttons[scenario.holding]
 
@@ -416,8 +453,10 @@ def test_the_focus_stays_on_the_row_of_a_lead_being_expanded(
     review_list.activateWindow()
     first = queue.leads[0].identifier
     review_list.expand_buttons[first].setFocus()
+
     # WHEN
     review_list.show_expanding({first})
+
     # THEN
     assert review_list.lead_rows[first].hasFocus()
 
@@ -430,8 +469,10 @@ def test_the_focus_goes_to_the_next_lead_once_a_lead_is_expanded(
     first, second = queue.leads[0].identifier, queue.leads[1].identifier
     review_list.expand_buttons[first].setFocus()
     review_list.show_expanding({first})
+
     # WHEN
     review_list.show_queue(without_lead(queue, first))
+
     # THEN
     assert review_list.lead_rows[second].hasFocus()
 
@@ -443,8 +484,10 @@ def test_the_focus_goes_to_the_previous_lead_once_the_last_one_is_expanded(
     review_list.activateWindow()
     last, previous = queue.leads[-1].identifier, queue.leads[-2].identifier
     review_list.expand_buttons[last].setFocus()
+
     # WHEN
     review_list.show_queue(without_lead(queue, last))
+
     # THEN
     assert review_list.expand_buttons[previous].hasFocus()
 
@@ -457,8 +500,10 @@ def test_the_focus_goes_to_the_next_row_once_a_homonym_is_decided(
     sections = [row.section for row in review_list.rows]
     decided = sections.index("Homonymes à vérifier")
     review_list.decision_buttons[0].setFocus()
+
     # WHEN
     review_list.show_queue(replace(queue, homonyms=queue.homonyms[1:]))
+
     # THEN
     assert review_list.expand_buttons[review_list.rows[decided].entity.identifier].hasFocus()
 
@@ -470,8 +515,10 @@ def test_the_focus_stays_on_a_row_that_remains(
     review_list.activateWindow()
     kept = queue.leads[-1].identifier
     review_list.lead_rows[kept].setFocus()
+
     # WHEN
     review_list.show_queue(without_lead(queue, queue.leads[0].identifier))
+
     # THEN
     assert review_list.lead_rows[kept].hasFocus()
 
@@ -484,8 +531,10 @@ def test_the_focus_goes_to_the_row_when_its_button_is_disabled(
     lead = queue.leads[0].identifier
     review_list.expand_buttons[lead].setFocus()
     review_list.show_expanding({lead})
+
     # WHEN
     review_list.show_queue(queue)
+
     # THEN
     assert review_list.lead_rows[lead].hasFocus()
 
@@ -496,8 +545,10 @@ def test_the_focus_goes_to_the_column_once_it_is_empty(
     # GIVEN
     review_list.activateWindow()
     review_list.rows[0].setFocus()
+
     # WHEN
     review_list.show_queue(ReviewQueue((), (), ()))
+
     # THEN
     assert review_list.hasFocus()
 
@@ -508,8 +559,10 @@ def test_a_queue_shown_without_the_focus_leaves_the_focus_alone(
     # GIVEN
     review_list.activateWindow()
     review_list.rows[0].clearFocus()
+
     # WHEN
     review_list.show_queue(queue)
+
     # THEN
     assert QApplication.focusWidget() is None
 
@@ -522,8 +575,10 @@ def test_the_focus_goes_to_the_row_of_a_neighbour_that_is_expanding(
     first, second = queue.leads[0].identifier, queue.leads[1].identifier
     review_list.show_expanding({second})
     review_list.expand_buttons[first].setFocus()
+
     # WHEN
     review_list.show_queue(without_lead(queue, first))
+
     # THEN
     assert review_list.lead_rows[second].hasFocus()
 
@@ -534,7 +589,9 @@ def test_the_focus_goes_to_the_row_of_a_neighbour_without_the_same_button(
     # GIVEN
     review_list.activateWindow()
     review_list.decision_buttons[1].setFocus()
+
     # WHEN
     review_list.show_queue(replace(queue, homonyms=()))
+
     # THEN
     assert review_list.lead_rows[queue.leads[0].identifier].hasFocus()

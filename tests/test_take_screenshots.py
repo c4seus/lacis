@@ -82,6 +82,7 @@ def test_every_screenshot_of_the_website_comes_from_a_scene() -> None:
         path.relative_to(REPOSITORY).as_posix()
         for path in (REPOSITORY / SITE_SCREENSHOTS).iterdir()
     )
+
     # THEN
     assert committed == made_screenshots()
 
@@ -98,6 +99,7 @@ def test_every_screenshot_of_the_website_is_shown_on_a_page() -> None:
         page.read_text(encoding="utf-8")
         for page in (REPOSITORY / "site/src/content/docs").rglob("*.md*")
     )
+
     # THEN
     assert [shot for shot in made_screenshots() if Path(shot).name not in pages] == []
 
@@ -106,8 +108,10 @@ def test_the_readme_and_the_appstream_metadata_show_the_screenshots_of_the_demo(
     # GIVEN
     readme = (REPOSITORY / "README.md").read_text(encoding="utf-8")
     metainfo = METAINFO.read_text(encoding="utf-8")
+
     # WHEN
     shown = [scene.readme_name for scene in SCENES if scene.readme_name is not None]
+
     # THEN
     for name in shown:
         assert readme_screenshot(name, ThemePreference.LIGHT).as_posix() in readme
@@ -118,6 +122,7 @@ def test_the_readme_and_the_appstream_metadata_show_the_screenshots_of_the_demo(
 def test_the_screenshots_show_the_last_released_version() -> None:
     # WHEN
     version = released_version(CHANGELOG_TEXT)
+
     # THEN
     assert version == "0.2.0"
 
@@ -126,6 +131,7 @@ def test_a_changelog_without_release_has_no_version_to_show() -> None:
     # WHEN
     with pytest.raises(ValueError, match="no released version") as refusal:
         released_version(UNRELEASED_CHANGELOG)
+
     # THEN
     assert str(refusal.value) == "The changelog has no released version yet"
 
@@ -133,6 +139,7 @@ def test_a_changelog_without_release_has_no_version_to_show() -> None:
 def test_the_screenshots_of_a_scene_are_named_after_it_and_its_theme() -> None:
     # WHEN
     screenshots = expected_screenshots()
+
     # THEN
     assert screenshots == [
         "site/src/assets/screenshots/new-investigation-light.webp",
@@ -167,6 +174,7 @@ def test_the_screenshots_of_a_scene_are_named_after_it_and_its_theme() -> None:
 def test_the_screenshots_only_show_the_fictitious_data_of_the_demo() -> None:
     # WHEN
     environment = instant_demo_environment()
+
     # THEN
     assert environment.demo
     assert isinstance(environment.transport, httpx.MockTransport)
@@ -182,6 +190,7 @@ def test_the_clock_of_the_demo_is_frozen() -> None:
             homonym_decisions.current_time(),
             investigations.current_time(),
         }
+
     # THEN
     assert moments == {FROZEN_MOMENT}
 
@@ -190,8 +199,10 @@ def test_the_clock_of_the_demo_is_given_back_afterwards() -> None:
     # GIVEN
     with frozen_clock():
         pass
+
     # WHEN
     moment = expansion.current_time()
+
     # THEN
     assert datetime.now(UTC) - moment < timedelta(minutes=1)
 
@@ -200,9 +211,11 @@ def test_the_clock_of_the_demo_is_given_back_afterwards() -> None:
 def test_the_demo_runs_in_the_time_zone_of_paris_then_gives_the_zone_back() -> None:
     # GIVEN
     zone_before = os.environ.get("TZ")
+
     # WHEN
     with time_zone(TIME_ZONE):
         assert FROZEN_MOMENT.astimezone().utcoffset() == timedelta(hours=1)
+
     # THEN
     assert os.environ.get("TZ") == zone_before
 
@@ -211,8 +224,10 @@ def test_the_readme_gets_the_screenshot_at_the_default_size_of_the_window() -> N
     # GIVEN
     image = QImage(DEFAULT_SIZE * 2, QImage.Format.Format_RGB32)
     image.setDevicePixelRatio(2)
+
     # WHEN
     readme = readme_image(image)
+
     # THEN
     assert readme.size() == DEFAULT_SIZE
     assert readme.devicePixelRatio() == 1
@@ -229,8 +244,10 @@ def test_a_scene_keeps_only_its_area_at_the_scale_of_the_screen(
     # GIVEN
     image = QImage(DEFAULT_SIZE * 2, QImage.Format.Format_RGB32)
     image.setDevicePixelRatio(2)
+
     # WHEN
     kept = cropped(image, area)
+
     # THEN
     assert kept.size() == size
 
@@ -238,9 +255,11 @@ def test_a_scene_keeps_only_its_area_at_the_scale_of_the_screen(
 def test_an_image_that_cannot_be_written_stops_the_screenshots(tmp_path: Path) -> None:
     # GIVEN
     image = QImage(QSize(4, 4), QImage.Format.Format_RGB32)
+
     # WHEN
     with pytest.raises(OSError, match="Cannot write") as refusal:
         save_image(image, tmp_path / "screenshot.unknown")
+
     # THEN
     assert str(refusal.value).startswith(f"Cannot write {tmp_path / 'screenshot.unknown'}: ")
 
@@ -254,8 +273,10 @@ def test_the_screenshots_need_qt_to_write_webp(
     # GIVEN
     (tmp_path / "CHANGELOG.md").write_text(CHANGELOG_TEXT, encoding="utf-8")
     monkeypatch.setattr(take_screenshots, "can_write_webp", lambda: False)
+
     # WHEN
     status = main(tmp_path)
+
     # THEN
     assert status == 1
     assert "cannot write WebP" in capsys.readouterr().out
@@ -269,8 +290,10 @@ def test_the_demo_writes_every_screenshot_of_the_site_and_the_readme(
     if not take_screenshots.can_write_webp():
         pytest.skip("this Qt has no WebP writer")
     (tmp_path / "CHANGELOG.md").write_text(CHANGELOG_TEXT, encoding="utf-8")
+
     # WHEN
     status = main(tmp_path)
+
     # THEN
     assert status == 0
     assert capsys.readouterr().out.split() == expected_screenshots()

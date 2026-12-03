@@ -61,6 +61,7 @@ def timeline(qtbot: QtBot, icon_factory: IconFactory) -> NoticeTimeline:
 def test_each_notice_shows_its_date_family_summary_and_court(timeline: NoticeTimeline) -> None:
     # WHEN
     removal, closing, sale = timeline.items
+
     # THEN
     assert removal.date_label.text() == "20/01/2023"
     assert removal.family_badge.text() == "Radiation"
@@ -80,6 +81,7 @@ def test_each_notice_shows_its_date_family_summary_and_court(timeline: NoticeTim
 def test_a_withdrawn_notice_is_shown_as_such(timeline: NoticeTimeline) -> None:
     # WHEN
     sale = timeline.items[2]
+
     # THEN
     assert sale.withdrawn_badge.isVisible()
     assert sale.withdrawn_badge.text() == "Retirée"
@@ -95,6 +97,7 @@ def test_a_withdrawn_notice_is_shown_as_such(timeline: NoticeTimeline) -> None:
 def test_each_notice_has_a_link_to_bodacc(timeline: NoticeTimeline) -> None:
     # WHEN
     removal = timeline.items[0]
+
     # THEN
     assert removal.bodacc_button.text() == "bodacc.fr ↗"
     assert removal.bodacc_button.accessibleName() == (
@@ -108,6 +111,7 @@ def test_the_link_of_a_notice_asks_to_open_it_on_bodacc(
     # WHEN
     with qtbot.waitSignal(timeline.link_requested) as linked:
         timeline.items[0].bodacc_button.click()
+
     # THEN
     assert linked.args == [REMOVAL.url]
 
@@ -116,6 +120,7 @@ def test_each_notice_asks_for_its_raw_response(qtbot: QtBot, timeline: NoticeTim
     # WHEN
     with qtbot.waitSignal(timeline.raw_requested) as raw:
         timeline.items[0].raw_button.click()
+
     # THEN
     assert raw.args == [4]
 
@@ -123,6 +128,7 @@ def test_each_notice_asks_for_its_raw_response(qtbot: QtBot, timeline: NoticeTim
 def test_the_dots_follow_the_notices(timeline: NoticeTimeline) -> None:
     # WHEN
     centres = timeline.dot_centres()
+
     # THEN
     assert [centre.y() for centre in centres] == sorted(centre.y() for centre in centres)
     assert len(centres) == 3
@@ -131,6 +137,7 @@ def test_the_dots_follow_the_notices(timeline: NoticeTimeline) -> None:
 def test_the_timeline_is_painted(timeline: NoticeTimeline) -> None:
     # WHEN
     picture = timeline.grab()
+
     # THEN
     assert not picture.isNull()
 
@@ -139,6 +146,7 @@ def test_a_company_without_notices_says_so(qtbot: QtBot, icon_factory: IconFacto
     # WHEN
     timeline = NoticeTimeline((), icon_factory.colours_provider)
     qtbot.addWidget(timeline)
+
     # THEN
     assert timeline.items == []
     assert timeline.empty_label is not None
@@ -149,8 +157,10 @@ def test_an_empty_timeline_is_painted(qtbot: QtBot, icon_factory: IconFactory) -
     # GIVEN
     timeline = NoticeTimeline((), icon_factory.colours_provider)
     qtbot.addWidget(timeline)
+
     # WHEN
     picture = timeline.grab()
+
     # THEN
     assert not picture.isNull()
 
@@ -175,6 +185,7 @@ def test_a_notice_without_summary_shows_its_family(
     # WHEN
     timeline = NoticeTimeline((replace(REMOVAL, summary=""),), icon_factory.colours_provider)
     qtbot.addWidget(timeline)
+
     # THEN
     assert timeline.items[0].summary_label.text() == "Radiation"
 
@@ -199,8 +210,10 @@ def test_the_sheet_of_a_company_shows_its_notices(
     builder.notice(scenario.dupont_services, NoticeFamily.REMOVAL, date(2023, 1, 20), "Radiation")
     sheet = EntitySheet(icon_factory)
     qtbot.addWidget(sheet)
+
     # WHEN
     sheet.show_details(entity_details(builder.connection, scenario.dupont_services, None))
+
     # THEN
     assert sheet.timeline is not None
     assert sheet.refresh_button is not None
@@ -217,9 +230,11 @@ def test_the_sheet_of_a_company_asks_to_refresh_its_notices(
     # GIVEN
     sheet = company_sheet(qtbot, icon_factory, builder, scenario, [])
     assert sheet.refresh_button is not None
+
     # WHEN
     with qtbot.waitSignal(sheet.notices_refresh_requested) as requested:
         sheet.refresh_button.click()
+
     # THEN
     assert requested.args == [scenario.dupont_services, "DUPONT SERVICES"]
 
@@ -235,8 +250,10 @@ def test_a_notice_of_the_sheet_opens_on_bodacc(
     sheet = company_sheet(qtbot, icon_factory, builder, scenario, opened)
     assert sheet.timeline is not None
     item = sheet.timeline.items[0]
+
     # WHEN
     item.bodacc_button.click()
+
     # THEN
     assert opened == [QUrl(item.notice.url)]
 
@@ -250,9 +267,11 @@ def test_a_notice_of_the_sheet_asks_for_its_raw_response(
     # GIVEN
     sheet = company_sheet(qtbot, icon_factory, builder, scenario, [])
     assert sheet.timeline is not None
+
     # WHEN
     with qtbot.waitSignal(sheet.raw_requested) as raw:
         sheet.timeline.items[0].raw_button.click()
+
     # THEN
     assert raw.signal_triggered
 
@@ -265,8 +284,10 @@ def test_a_running_refresh_disables_the_buttons_of_the_sheet(
 ) -> None:
     # GIVEN
     sheet = company_sheet(qtbot, icon_factory, builder, scenario, [])
+
     # WHEN
     sheet.show_running({scenario.dupont_services})
+
     # THEN
     assert sheet.refresh_button is not None
     assert not sheet.refresh_button.isEnabled()
@@ -283,8 +304,10 @@ def test_a_running_refresh_stays_shown_when_the_company_is_shown_again(
     sheet = company_sheet(qtbot, icon_factory, builder, scenario, [])
     sheet.show_running({scenario.dupont_services})
     details = entity_details(builder.connection, scenario.dupont_services, None)
+
     # WHEN
     sheet.show_details(details)
+
     # THEN
     assert sheet.refresh_button is not None
     assert not sheet.refresh_button.isEnabled()
@@ -299,8 +322,10 @@ def test_a_finished_refresh_enables_the_button_again(
     # GIVEN
     sheet = company_sheet(qtbot, icon_factory, builder, scenario, [])
     sheet.show_running({scenario.dupont_services})
+
     # WHEN
     sheet.show_running(set())
+
     # THEN
     assert sheet.refresh_button is not None
     assert sheet.refresh_button.isEnabled()
@@ -320,8 +345,10 @@ def test_an_empty_sheet_refreshes_nothing(
     sheet.notices_refresh_requested.connect(
         lambda identifier, name: requested.append((identifier, name))
     )
+
     # WHEN
     sheet.refresh_notices()
+
     # THEN
     assert requested == []
     assert not sheet.can_expand()
@@ -336,8 +363,10 @@ def test_only_companies_have_notices_in_their_sheet(
     # GIVEN
     sheet = EntitySheet(icon_factory)
     qtbot.addWidget(sheet)
+
     # WHEN
     sheet.show_details(entity_details(builder.connection, scenario.jean, None))
+
     # THEN
     assert sheet.timeline is None
     assert sheet.refresh_button is None
@@ -346,6 +375,7 @@ def test_only_companies_have_notices_in_their_sheet(
 def test_the_timeline_is_a_list_of_its_notices(timeline: NoticeTimeline) -> None:
     # WHEN
     interface = interface_of(timeline)
+
     # THEN
     assert interface.role() is QAccessible.Role.List
     assert interface.text(QAccessible.Text.Name) == "Annonces BODACC"

@@ -62,6 +62,7 @@ def stored_version(database_path: Path) -> int:
 def test_a_new_investigation_has_the_current_schema_version(tmp_path: Path) -> None:
     # WHEN
     investigation = InvestigationLibrary(tmp_path).create("faux-plombiers-31", "")
+
     # THEN
     assert stored_version(investigation.database_path) == len(MIGRATIONS)
 
@@ -69,12 +70,14 @@ def test_a_new_investigation_has_the_current_schema_version(tmp_path: Path) -> N
 def test_an_empty_database_gets_every_migration(tmp_path: Path) -> None:
     # GIVEN
     connection = sqlite3.connect(tmp_path / "empty.sqlite3", autocommit=False)
+
     # WHEN
     try:
         migrate(connection, [create_investigation_table, add_note_table])
         version = schema_version(connection)
     finally:
         connection.close()
+
     # THEN
     assert version == 2
     assert {"investigation", "note"} <= table_names(tmp_path / "empty.sqlite3")
@@ -88,10 +91,12 @@ def test_an_older_investigation_opens_after_migration(tmp_path: Path) -> None:
     newer_library = InvestigationLibrary(
         tmp_path, migrations=[create_investigation_table, add_note_table]
     )
+
     # WHEN
     with newer_library.open("ancienne") as opened:
         question = opened.investigation.question
         version = schema_version(opened.connection)
+
     # THEN
     assert question == "Une question"
     assert version == 2
@@ -106,9 +111,11 @@ def test_an_investigation_of_a_newer_version_is_refused_with_a_clear_message(
         "future", ""
     )
     older_library = InvestigationLibrary(tmp_path, migrations=[create_investigation_table])
+
     # WHEN
     with pytest.raises(NewerInvestigationError) as refusal:
         older_library.open("future")
+
     # THEN
     assert str(refusal.value) == (
         "L'enquête «\u00a0future\u00a0» a été enregistrée par une version plus récente de Lacis "
@@ -122,12 +129,14 @@ def test_migrating_a_newer_database_is_refused(tmp_path: Path) -> None:
     # GIVEN
     connection = sqlite3.connect(tmp_path / "future.sqlite3", autocommit=True)
     connection.execute("PRAGMA user_version = 5")
+
     # WHEN
     try:
         with pytest.raises(NewerSchemaError) as refusal:
             migrate(connection, [create_investigation_table])
     finally:
         connection.close()
+
     # THEN
     assert (refusal.value.version, refusal.value.supported_version) == (5, 1)
 
@@ -138,9 +147,11 @@ def test_a_failing_migration_leaves_the_investigation_as_it_was(tmp_path: Path) 
     failing_library = InvestigationLibrary(
         tmp_path, migrations=[create_investigation_table, fail_after_creating_a_table]
     )
+
     # WHEN
     with pytest.raises(RuntimeError) as failure:
         failing_library.open("fragile")
+
     # THEN
     database_path = tmp_path / "fragile" / "investigation.sqlite3"
     assert str(failure.value) == "migration failed"
@@ -155,9 +166,11 @@ def test_a_failing_migration_undoes_the_migrations_run_before_it(tmp_path: Path)
         tmp_path,
         migrations=[create_investigation_table, add_note_table, fail_after_creating_a_table],
     )
+
     # WHEN
     with pytest.raises(RuntimeError) as failure:
         failing_library.open("fragile")
+
     # THEN
     database_path = tmp_path / "fragile" / "investigation.sqlite3"
     assert str(failure.value) == "migration failed"
@@ -174,11 +187,13 @@ def test_the_pending_migrations_are_written_together(tmp_path: Path) -> None:
         versions_seen_meanwhile.append(stored_version(database_path))
 
     connection = sqlite3.connect(database_path, autocommit=False)
+
     # WHEN
     try:
         migrate(connection, [create_investigation_table, add_note_table, look_from_outside])
     finally:
         connection.close()
+
     # THEN
     assert versions_seen_meanwhile == [0]
     assert stored_version(database_path) == 3
@@ -190,12 +205,14 @@ def test_an_investigation_already_up_to_date_is_left_untouched(tmp_path: Path) -
     connection = sqlite3.connect(tmp_path / "current.sqlite3", autocommit=False)
     migrate(connection, [create_investigation_table])
     connection.set_trace_callback(statements.append)
+
     # WHEN
     try:
         migrate(connection, [create_investigation_table])
         version = schema_version(connection)
     finally:
         connection.close()
+
     # THEN
     assert version == 1
     assert "COMMIT" not in statements
@@ -212,6 +229,7 @@ def test_every_change_of_the_graph_or_of_decisions_moves_the_revision(
 ) -> None:
     # WHEN
     revisions = revisions_after_each_change(investigation_connection)
+
     # THEN
     assert revisions == sorted(set(revisions))
 
@@ -239,11 +257,13 @@ def test_storing_signals_does_not_move_the_revision(
 ) -> None:
     # GIVEN
     before = revision_of(investigation_connection)
+
     # WHEN
     with investigation_connection:
         investigation_connection.execute(
             "INSERT INTO signal_computation VALUES (0, '2026-11-10', 'x', '2026-11-10T08:00')"
         )
+
     # THEN
     assert revision_of(investigation_connection) == before
 
@@ -299,6 +319,7 @@ def test_opening_an_older_investigation_reads_its_transfers_abroad_again(
     with older_library.open("ancienne") as opened:
         save_transfers(opened.connection)
         revision_before = revision_of(opened.connection)
+
     # WHEN
     with InvestigationLibrary(tmp_path).open("ancienne") as opened:
         notices = NoticeStore(opened.connection)
@@ -307,6 +328,7 @@ def test_opening_an_older_investigation_reads_its_transfers_abroad_again(
             for identifier in STORED_TRANSFERS
         }
         revision_after = revision_of(opened.connection)
+
     # THEN
     assert transfers == {
         "A202500000001": None,

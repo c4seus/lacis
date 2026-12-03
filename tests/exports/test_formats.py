@@ -32,6 +32,7 @@ def test_every_format_has_a_key_a_menu_entry_and_an_extension() -> None:
         (candidate.key, candidate.menu_text, candidate.extension, candidate.folder)
         for candidate in EXPORT_FORMATS
     ]
+
     # THEN
     assert described == [
         ("markdown_report", "&Rapport Markdown…", ".md", False),
@@ -56,6 +57,7 @@ def test_every_format_has_a_key_a_menu_entry_and_an_extension() -> None:
 def test_a_format_is_found_by_its_key(key: str, expected: ExportFormat) -> None:
     # WHEN
     found = export_format(key)
+
     # THEN
     assert found is expected
 
@@ -65,10 +67,12 @@ def test_the_json_format_writes_the_investigation_opened(
 ) -> None:
     # GIVEN
     destination = tmp_path / "faux-plombiers-31.json"
+
     # WHEN
     with library.open(INVESTIGATION_NAME) as opened:
         scenario = plumbers_scenario(InvestigationBuilder(opened.connection))
         JSON_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
+
     # THEN
     document = json.loads(destination.read_text(encoding="utf-8"))
     assert document["format"] == FORMAT_NAME
@@ -84,10 +88,12 @@ def test_the_markdown_report_format_writes_the_report_of_the_investigation(
 ) -> None:
     # GIVEN
     destination = tmp_path / "rapport.md"
+
     # WHEN
     with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         MARKDOWN_REPORT_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
+
     # THEN
     text = destination.read_text(encoding="utf-8")
     assert text.startswith("# Rapport d'enquête\u00a0: faux-plombiers-31\n")
@@ -101,11 +107,13 @@ def test_the_report_sections_shape_the_report_but_not_the_json(
     # GIVEN
     scope = ExportScope(None, frozenset({ReportSection.METHOD}))
     report, document = tmp_path / "rapport.md", tmp_path / "enquete.json"
+
     # WHEN
     with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         MARKDOWN_REPORT_FORMAT.write(opened, None, scope, report, EXPORTED_AT)
         JSON_FORMAT.write(opened, None, scope, document, EXPORTED_AT)
+
     # THEN
     text = report.read_text(encoding="utf-8")
     assert "## Méthode\n" in text
@@ -118,10 +126,12 @@ def test_the_obsidian_format_writes_a_vault_folder(
 ) -> None:
     # GIVEN
     destination = tmp_path / "coffre"
+
     # WHEN
     with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         OBSIDIAN_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
+
     # THEN
     index = destination / "Enquête faux-plombiers-31.md"
     assert f"**Question\u00a0:** {QUESTION}" in index.read_text("utf-8")
@@ -145,10 +155,12 @@ def test_the_graph_formats_write_the_graph_of_the_investigation(
 ) -> None:
     # GIVEN
     destination = tmp_path / file_name
+
     # WHEN
     with library.open(INVESTIGATION_NAME) as opened:
         plumbers_scenario(InvestigationBuilder(opened.connection))
         export.write(opened, None, ExportScope(), destination, EXPORTED_AT)
+
     # THEN
     text = destination.read_text(encoding="utf-8")
     assert expected in text

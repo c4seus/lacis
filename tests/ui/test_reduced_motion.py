@@ -55,6 +55,7 @@ def test_the_view_menu_reduces_motion_and_remembers_it(
 ) -> None:
     # WHEN
     action = main_window.main_menu_bar.reduced_motion_action
+
     # THEN
     assert action.isCheckable()
     assert action.isChecked() is reduced
@@ -66,8 +67,10 @@ def test_zooming_takes_effect_at_once(main_window: MainWindow) -> None:
     # GIVEN
     view = main_window.investigation_page.graph_view
     fitted = view.zoom
+
     # WHEN
     main_window.main_menu_bar.zoom_in_action.trigger()
+
     # THEN
     zoomed = view.zoom
     assert zoomed > fitted
@@ -80,8 +83,10 @@ def test_fitting_takes_effect_at_once(main_window: MainWindow) -> None:
     view = main_window.investigation_page.graph_view
     fitted = view.zoom
     main_window.main_menu_bar.zoom_in_action.trigger()
+
     # WHEN
     main_window.main_menu_bar.fit_action.trigger()
+
     # THEN
     assert view.zoom == pytest.approx(fitted)
     QApplication.processEvents()
@@ -99,8 +104,10 @@ def test_a_new_layout_puts_the_entities_in_place_at_once(main_window: MainWindow
             for node in drawing.nodes
         ),
     )
+
     # WHEN
     view.show_drawing(moved)
+
     # THEN
     for node in moved.nodes:
         assert view.graph_scene.node_items[node.identifier].pos() == QPointF(node.x, node.y)
@@ -111,8 +118,10 @@ def test_the_progress_of_a_collection_stops_moving_with_reduced_motion(
 ) -> None:
     # GIVEN
     panel = main_window.investigation_page.graph_area.progress_panel
+
     # WHEN
     panel.show_collections((EXPANSION,))
+
     # THEN
     row = panel.rows[EXPANSION.identifier]
     assert row.bar.isVisible() is not reduced
@@ -125,8 +134,10 @@ def test_the_progress_of_a_collection_follows_a_change_of_motion(
     # GIVEN
     panel = main_window.investigation_page.graph_area.progress_panel
     panel.show_collections((EXPANSION,))
+
     # WHEN
     main_window.main_menu_bar.reduced_motion_action.setChecked(not reduced)
+
     # THEN
     assert panel.rows[EXPANSION.identifier].bar.isVisible() is reduced
 
@@ -136,9 +147,11 @@ def test_new_rows_follow_the_motion_of_the_panel(qtbot: QtBot) -> None:
     panel = CollectionProgressPanel()
     qtbot.addWidget(panel)
     panel.reduce_motion(True)
+
     # WHEN
     panel.show_collections((EXPANSION,))
     panel.show()
+
     # THEN
     assert not panel.rows[EXPANSION.identifier].bar.isVisible()
 
@@ -150,7 +163,9 @@ def test_rows_move_again_once_motion_is_allowed(qtbot: QtBot) -> None:
     panel.reduce_motion(True)
     panel.show_collections((EXPANSION,))
     panel.show()
+
     # WHEN
     panel.reduce_motion(False)
+
     # THEN
     assert panel.rows[EXPANSION.identifier].bar.isVisible()

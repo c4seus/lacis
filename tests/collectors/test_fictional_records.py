@@ -58,6 +58,7 @@ LONDON = FictionalAddress(
 def test_accents_are_removed_from_text() -> None:
     # WHEN
     text = without_accents("Société Élan")
+
     # THEN
     assert text == "Societe Elan"
 
@@ -65,6 +66,7 @@ def test_accents_are_removed_from_text() -> None:
 def test_text_is_compared_without_case_or_accents() -> None:
     # WHEN
     text = searchable("Société Élan")
+
     # THEN
     assert text == "SOCIETE ELAN"
 
@@ -72,6 +74,7 @@ def test_text_is_compared_without_case_or_accents() -> None:
 def test_a_siren_is_spaced_in_groups_of_three_digits() -> None:
     # WHEN
     spaced = spaced_siren("111111111")
+
     # THEN
     assert spaced == "111 111 111"
 
@@ -79,6 +82,7 @@ def test_a_siren_is_spaced_in_groups_of_three_digits() -> None:
 def test_an_address_gives_its_full_text_and_department() -> None:
     # WHEN
     full_text, department = ADDRESS.full_text, ADDRESS.department
+
     # THEN
     assert full_text == "4 RUE DES ÉCOLES 81600 GAILLAC"
     assert department == "81"
@@ -87,6 +91,7 @@ def test_an_address_gives_its_full_text_and_department() -> None:
 def test_the_first_establishment_is_the_head_office() -> None:
     # WHEN
     record = COMPANY.record(list(COMPANY.establishments))
+
     # THEN
     assert record["siege"]["siret"] == "11111111100015"
     assert [item["est_siege"] for item in record["matching_etablissements"]] == [True, False]
@@ -107,8 +112,10 @@ def test_a_closed_company_has_its_closing_date_and_state() -> None:
         creation_date="2020-01-06",
         closing_date="2022-01-03",
     )
+
     # WHEN
     record = closed_company.record([])
+
     # THEN
     assert record["etat_administratif"] == "C"
     assert record["date_fermeture"] == "2022-01-03"
@@ -117,6 +124,7 @@ def test_a_closed_company_has_its_closing_date_and_state() -> None:
 def test_the_searchable_text_holds_names_directors_and_the_address() -> None:
     # WHEN
     text = COMPANY.searchable_text(COMPANY.head_office)
+
     # THEN
     assert text == (
         "ECOLE IMAGINAIRE  MARTIN LEA FINANCIERE IMAGINAIRE  4 RUE DES ECOLES 81600 GAILLAC"
@@ -131,6 +139,7 @@ def test_a_notice_publication_follows_its_family() -> None:
         ).record()["publicationavis"]
         for family in ("immatriculation", "modification", "dpc")
     }
+
     # THEN
     assert publications == {"immatriculation": "A", "modification": "B", "dpc": "C"}
 
@@ -146,8 +155,10 @@ def test_notice_details_are_kept_as_json_text() -> None:
         "GREFFE DU TRIBUNAL DE COMMERCE D'ALBI",
         {"modificationsgenerales": {"descriptif": "Nouvelle gérante : MARTIN Léa"}},
     )
+
     # WHEN
     record = notice.record()
+
     # THEN
     assert record["modificationsgenerales"] == ('{"descriptif": "Nouvelle gérante : MARTIN Léa"}')
     assert json.loads(record["listepersonnes"])["personne"]["denomination"] == "ÉCOLE IMAGINAIRE"
@@ -158,6 +169,7 @@ def test_notice_details_are_kept_as_json_text() -> None:
 def test_a_company_has_the_vat_number_derived_from_its_siren() -> None:
     # WHEN
     vat_number = COMPANY.vat_number
+
     # THEN
     assert vat_number == "FR23111111111"
 
@@ -165,6 +177,7 @@ def test_a_company_has_the_vat_number_derived_from_its_siren() -> None:
 def test_the_record_of_a_company_lists_its_vat_number() -> None:
     # WHEN
     record = COMPANY.record([])
+
     # THEN
     assert record["tva"] == ["FR23111111111"]
 
@@ -172,6 +185,7 @@ def test_the_record_of_a_company_lists_its_vat_number() -> None:
 def test_a_matching_establishment_gives_its_address_as_text_only() -> None:
     # WHEN
     record = COMPANY.establishment_record(COMPANY.establishments[1])
+
     # THEN
     assert record["adresse"] == "4 RUE DES ÉCOLES 81600 GAILLAC"
     assert "libelle_voie" not in record
@@ -182,6 +196,7 @@ def test_a_matching_establishment_gives_its_address_as_text_only() -> None:
 def test_a_foreign_address_ends_with_its_city_and_country() -> None:
     # WHEN
     full_text = LONDON.full_text
+
     # THEN
     assert full_text == "10 KING STREET LONDRES ROYAUME-UNI"
 
@@ -189,8 +204,10 @@ def test_a_foreign_address_ends_with_its_city_and_country() -> None:
 def test_a_foreign_address_gives_its_city_and_country_like_the_real_api() -> None:
     # GIVEN
     establishment = FictionalEstablishment("00015", LONDON, "2021-06-01")
+
     # WHEN
     record = establishment.record("121212121", True, True)
+
     # THEN
     assert record["adresse"] == "10 KING STREET LONDRES ROYAUME-UNI"
     assert record["libelle_commune"] is None

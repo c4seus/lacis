@@ -80,6 +80,7 @@ def cell(tab: JournalTab, row: int, column: LogColumn, role: int = 0) -> object:
 def test_the_log_shows_the_most_recent_requests_first(tab: JournalTab) -> None:
     # WHEN
     statuses = [cell(tab, row, LogColumn.STATUS) for row in range(4)]
+
     # THEN
     assert statuses == ["Échec", "503", NO_SCORE_TEXT, "200"]
     assert cell(tab, 3, LogColumn.REQUEST) == "Recherche · 111111111"
@@ -91,6 +92,7 @@ def test_the_log_shows_the_most_recent_requests_first(tab: JournalTab) -> None:
 def test_the_log_can_be_sorted_by_request(tab: JournalTab) -> None:
     # WHEN
     tab.table.sortByColumn(LogColumn.REQUEST, Qt.SortOrder.AscendingOrder)
+
     # THEN
     assert cell(tab, 0, LogColumn.REQUEST) == "BODACC · /api/records"
 
@@ -98,6 +100,7 @@ def test_the_log_can_be_sorted_by_request(tab: JournalTab) -> None:
 def test_the_log_is_named_for_a_screen_reader(tab: JournalTab) -> None:
     # WHEN
     table = tab.table
+
     # THEN
     assert table.accessibleName() == "Journal de collecte"
     assert not table.tabKeyNavigation()
@@ -119,6 +122,7 @@ def test_each_cell_is_described_for_a_screen_reader(
 ) -> None:
     # WHEN
     described = cell(tab, row, column, role)
+
     # THEN
     assert described == expected
 
@@ -140,6 +144,7 @@ def test_each_cell_carries_its_tone(
 ) -> None:
     # WHEN
     carried = cell(tab, row, column, TONE_ROLE)
+
     # THEN
     assert carried == tone
 
@@ -152,6 +157,7 @@ def test_a_request_cell_holds_its_response_and_no_icon(
 ) -> None:
     # WHEN
     held = cell(tab, 3, LogColumn.REQUEST, role)
+
     # THEN
     assert held == expected
 
@@ -159,8 +165,10 @@ def test_a_request_cell_holds_its_response_and_no_icon(
 def test_the_cells_have_no_children(tab: JournalTab) -> None:
     # GIVEN
     model = tab.model
+
     # WHEN
     parent = model.index(0, 0)
+
     # THEN
     assert model.rowCount(parent) == 0
     assert model.columnCount(parent) == 0
@@ -169,6 +177,7 @@ def test_the_cells_have_no_children(tab: JournalTab) -> None:
 def test_an_invalid_index_has_no_data(tab: JournalTab) -> None:
     # WHEN
     data = tab.model.data(QModelIndex())
+
     # THEN
     assert data is None
 
@@ -176,8 +185,10 @@ def test_an_invalid_index_has_no_data(tab: JournalTab) -> None:
 def test_the_columns_have_headers_and_the_rows_none(tab: JournalTab) -> None:
     # GIVEN
     model = tab.model
+
     # WHEN
     headers = [model.headerData(column, Qt.Orientation.Horizontal) for column in LogColumn]
+
     # THEN
     assert headers == ["Heure", "Requête", "Statut", "Origine"]
     assert model.headerData(0, Qt.Orientation.Vertical) is None
@@ -186,6 +197,7 @@ def test_the_columns_have_headers_and_the_rows_none(tab: JournalTab) -> None:
 def test_the_log_is_painted(tab: JournalTab) -> None:
     # WHEN
     picture = tab.table.grab()
+
     # THEN
     assert not picture.isNull()
 
@@ -193,6 +205,7 @@ def test_the_log_is_painted(tab: JournalTab) -> None:
 def test_the_raw_response_button_waits_for_a_request_with_a_response(tab: JournalTab) -> None:
     # WHEN
     button = tab.raw_button
+
     # THEN
     assert not button.isEnabled()
     assert button.toolTip() == "Cette requête n'a pas enregistré de réponse."
@@ -214,8 +227,10 @@ def test_a_request_without_response_opens_nothing(
     requested: list[int] = []
     tab.raw_requested.connect(requested.append)
     tab.table.selectRow(0)
+
     # WHEN
     open_raw_response(tab)
+
     # THEN
     assert requested == []
     assert not tab.raw_button.isEnabled()
@@ -224,6 +239,7 @@ def test_a_request_without_response_opens_nothing(
 def test_a_request_with_a_response_enables_the_button(tab: JournalTab) -> None:
     # WHEN
     tab.table.selectRow(3)
+
     # THEN
     assert tab.raw_button.isEnabled()
     assert tab.raw_button.toolTip() == ""
@@ -244,8 +260,10 @@ def test_the_raw_response_of_a_request_is_asked_for(
     requested: list[int] = []
     tab.raw_requested.connect(requested.append)
     tab.table.selectRow(3)
+
     # WHEN
     open_raw_response(tab)
+
     # THEN
     assert requested == [7]
 
@@ -254,8 +272,10 @@ def test_the_keyboard_moves_to_the_previous_request(tab: JournalTab) -> None:
     # GIVEN
     tab.table.selectRow(3)
     tab.table.setFocus()
+
     # WHEN
     QTest.keyClick(tab.table, Qt.Key.Key_Up)
+
     # THEN
     assert tab.table.currentIndex().row() == 2
     assert tab.current_response() == 7
@@ -264,8 +284,10 @@ def test_the_keyboard_moves_to_the_previous_request(tab: JournalTab) -> None:
 def test_an_empty_log_says_so_and_opens_nothing(tab: JournalTab) -> None:
     # GIVEN
     tab.table.selectRow(3)
+
     # WHEN
     tab.show_rows(())
+
     # THEN
     assert tab.summary_label.text() == "Aucune requête pour l'instant"
     assert not tab.raw_button.isEnabled()

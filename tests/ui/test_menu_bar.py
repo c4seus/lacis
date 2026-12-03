@@ -46,6 +46,7 @@ def test_the_menu_bar_has_the_five_usual_menus(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     assert [menu.title() for menu in menu_bar.menus()] == [
         "&Fichier",
@@ -59,6 +60,7 @@ def test_the_menu_bar_has_the_five_usual_menus(
 def test_every_menu_has_its_own_mnemonic(qtbot: QtBot, theme_controller: ThemeController) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     mnemonics = [mnemonic(menu.title()) for menu in menu_bar.menus()]
     assert len(set(mnemonics)) == len(mnemonics)
@@ -69,6 +71,7 @@ def test_quit_is_in_the_file_menu_with_ctrl_q(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     assert menu_bar.file_menu.actions()[-1] is menu_bar.quit_action
     assert menu_bar.quit_action.text() == "&Quitter"
@@ -80,6 +83,7 @@ def test_a_new_investigation_starts_from_the_file_menu_with_ctrl_n(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     actions = menu_bar.file_menu.actions()
     first_action, close_action, _preview, _export, separator, quit_action = actions
@@ -97,6 +101,7 @@ def test_a_new_investigation_starts_from_the_file_menu_with_ctrl_n(
 def test_menus_with_entries_are_enabled(qtbot: QtBot, theme_controller: ThemeController) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     assert menu_bar.file_menu.menuAction().isEnabled()
     assert menu_bar.investigation_menu.menuAction().isEnabled()
@@ -108,8 +113,10 @@ def test_menus_without_entries_are_disabled(
     # GIVEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
     menu_bar.investigation_menu.clear()
+
     # WHEN
     menu_bar.update_menu_availability()
+
     # THEN
     assert not menu_bar.investigation_menu.menuAction().isEnabled()
 
@@ -119,6 +126,7 @@ def test_the_main_window_shows_the_menu_bar(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     assert main_window.menuBar() is main_window.main_menu_bar
     assert main_window.main_menu_bar.isVisible()
@@ -129,8 +137,10 @@ def test_alt_opens_the_menu_bar_on_the_file_menu(
 ) -> None:
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # WHEN
     QTest.keyClick(main_window, Qt.Key.Key_Alt)
+
     # THEN
     assert QApplication.focusWidget() is main_window.main_menu_bar
     assert (
@@ -144,8 +154,10 @@ def test_quit_closes_the_window_and_saves_its_geometry(
 ) -> None:
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # WHEN
     main_window.main_menu_bar.quit_action.trigger()
+
     # THEN
     assert not main_window.isVisible()
     assert settings.contains(GEOMETRY_SETTING_KEY)
@@ -165,8 +177,10 @@ def test_the_menu_bar_follows_the_theme(
 ) -> None:
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # WHEN
     theme_controller.set_preference(preference)
+
     # THEN
     menu_bar = main_window.main_menu_bar
     menu_bar_image = menu_bar.grab().toImage()
@@ -178,9 +192,11 @@ def test_the_view_menu_offers_the_theme_choice(
 ) -> None:
     # GIVEN
     theme_menu = ThemeMenu(theme_controller)
+
     # WHEN
     menu_bar = MainMenuBar(theme_menu, HelpMenu())
     qtbot.addWidget(menu_bar)
+
     # THEN
     actions = [action for action in menu_bar.view_menu.actions() if not action.isSeparator()]
     assert actions == [
@@ -213,6 +229,7 @@ def test_the_view_menu_and_the_theme_button_share_the_same_menu(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     shared_menu = main_window.header_bar.theme_menu
     assert main_window.header_bar.theme_button.menu() is shared_menu
@@ -224,8 +241,10 @@ def test_the_view_menu_and_the_theme_button_share_the_same_choice(
 ) -> None:
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # WHEN
     main_window.header_bar.theme_menu.preference_actions[ThemePreference.DARK].trigger()
+
     # THEN
     assert theme_controller.current_theme is DARK_THEME
 
@@ -235,6 +254,7 @@ def test_every_entry_of_a_menu_has_its_own_mnemonic(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     checked_menus = 0
     for menu in all_menus(menu_bar.menus()):
@@ -250,6 +270,7 @@ def test_the_help_menu_and_the_help_button_share_the_same_entries(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     shared_menu = main_window.header_bar.help_menu
     assert main_window.header_bar.help_button.menu() is shared_menu
@@ -278,6 +299,7 @@ def test_the_edit_menu_offers_undo_and_redo_with_their_shortcuts(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     assert menu_bar.edit_menu.actions() == [menu_bar.undo_action, menu_bar.redo_action]
     assert menu_bar.edit_menu.menuAction().isEnabled()
@@ -291,6 +313,7 @@ def test_undo_and_redo_are_disabled_when_there_is_nothing_to_undo(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     assert visible_text(menu_bar.undo_action) == "Annuler"
     assert not menu_bar.undo_action.isEnabled()
@@ -302,8 +325,10 @@ def test_an_empty_history_leaves_undo_disabled(
 ) -> None:
     # GIVEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # WHEN
     menu_bar.show_history(InvestigationHistory(menu_bar))
+
     # THEN
     assert not menu_bar.undo_action.isEnabled()
 
@@ -325,8 +350,10 @@ def test_the_undo_entries_name_the_action_they_apply_to(
     menu_bar = create_menu_bar(qtbot, theme_controller)
     history = InvestigationHistory(menu_bar)
     menu_bar.show_history(history)
+
     # WHEN
     history.record(NoteCommand([]))
+
     # THEN
     assert visible_text(menu_bar.undo_action) == "Annuler la décision d'homonyme"
     assert menu_bar.undo_action.isEnabled()
@@ -336,8 +363,10 @@ def test_undo_takes_back_the_last_action(qtbot: QtBot, theme_controller: ThemeCo
     # GIVEN
     notes: list[str] = []
     menu_bar = menu_bar_with_a_decision(qtbot, theme_controller, notes)
+
     # WHEN
     menu_bar.undo_action.trigger()
+
     # THEN
     assert notes == []
     assert visible_text(menu_bar.redo_action) == "Rétablir la décision d'homonyme"
@@ -351,8 +380,10 @@ def test_redo_applies_the_undone_action_again(
     notes: list[str] = []
     menu_bar = menu_bar_with_a_decision(qtbot, theme_controller, notes)
     menu_bar.undo_action.trigger()
+
     # WHEN
     menu_bar.redo_action.trigger()
+
     # THEN
     assert notes == ["même personne"]
 
@@ -362,8 +393,10 @@ def test_the_entries_follow_the_history_of_the_investigation_shown(
 ) -> None:
     # GIVEN
     menu_bar = menu_bar_with_a_decision(qtbot, theme_controller, [])
+
     # WHEN
     menu_bar.show_history(InvestigationHistory(menu_bar))
+
     # THEN
     assert not menu_bar.undo_action.isEnabled()
 
@@ -377,8 +410,10 @@ def test_the_entries_come_back_with_the_history_shown_again(
     first_history.record(NoteCommand([]))
     menu_bar.show_history(first_history)
     menu_bar.show_history(InvestigationHistory(menu_bar))
+
     # WHEN
     menu_bar.show_history(first_history)
+
     # THEN
     assert menu_bar.undo_action.isEnabled()
     assert len(menu_bar.histories.stacks()) == 3
@@ -389,8 +424,10 @@ def test_the_entries_are_disabled_without_a_history(
 ) -> None:
     # GIVEN
     menu_bar = menu_bar_with_a_decision(qtbot, theme_controller, [])
+
     # WHEN
     menu_bar.show_history(None)
+
     # THEN
     assert not menu_bar.undo_action.isEnabled()
 
@@ -400,6 +437,7 @@ def test_the_details_tabs_are_reached_from_the_view_menu(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     actions = [action for action in menu_bar.details_menu.actions() if not action.isSeparator()]
     assert actions == [
@@ -429,6 +467,7 @@ def test_the_investigation_menu_searches_and_expands_the_selection(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     assert menu_bar.investigation_menu.actions() == [
         menu_bar.search_action,
@@ -456,8 +495,10 @@ def test_the_investigation_entries_are_enabled_once_an_investigation_is_open(
 ) -> None:
     # GIVEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # WHEN
     menu_bar.show_investigation_actions(True)
+
     # THEN
     assert action_of(menu_bar).isEnabled()
 
@@ -467,8 +508,10 @@ def test_expanding_waits_for_a_selection_once_an_investigation_is_open(
 ) -> None:
     # GIVEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # WHEN
     menu_bar.show_investigation_actions(True)
+
     # THEN
     assert not menu_bar.expand_action.isEnabled()
 
@@ -485,8 +528,10 @@ def test_closing_the_investigation_disables_its_entries(
     menu_bar = create_menu_bar(qtbot, theme_controller)
     menu_bar.show_investigation_actions(True)
     menu_bar.expand_action.setEnabled(True)
+
     # WHEN
     menu_bar.show_investigation_actions(False)
+
     # THEN
     assert not action_of(menu_bar).isEnabled()
 
@@ -496,6 +541,7 @@ def test_the_file_menu_exports_to_every_format(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     export_action = menu_bar.file_menu.actions()[3]
     assert export_action.menu() is menu_bar.export_menu
@@ -527,6 +573,7 @@ def test_the_file_menu_offers_a_preview_of_the_report(
 ) -> None:
     # WHEN
     menu_bar = create_menu_bar(qtbot, theme_controller)
+
     # THEN
     preview_action = menu_bar.file_menu.actions()[2]
     assert preview_action is menu_bar.preview_report_action

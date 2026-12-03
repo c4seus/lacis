@@ -30,6 +30,7 @@ def test_a_foreign_legal_form_gives_the_probable_country(
 ) -> None:
     # WHEN
     found = country_of_legal_form(name)
+
     # THEN
     assert found == ForeignCountry(country, source)
 
@@ -40,6 +41,7 @@ def test_a_foreign_legal_form_gives_the_probable_country(
 def test_a_name_without_foreign_legal_form_gives_no_country(name: str) -> None:
     # WHEN
     found = country_of_legal_form(name)
+
     # THEN
     assert found is None
 
@@ -54,6 +56,7 @@ def test_a_name_without_foreign_legal_form_gives_no_country(name: str) -> None:
 def test_initials_are_read_as_one_word(words: list[str], joined: tuple[str, ...]) -> None:
     # WHEN
     found = joined_initials(words)
+
     # THEN
     assert found == joined
 
@@ -79,8 +82,10 @@ FRENCH_COMPANIES = [
 def test_a_company_with_its_head_office_abroad_takes_the_country_of_the_address() -> None:
     # GIVEN
     company = company_with(nom_complet="THAMES TRADING", siege=LONDON_HEAD_OFFICE)
+
     # WHEN
     country = country_of_company(company)
+
     # THEN
     assert country == ForeignCountry("Royaume-Uni", "Adresse du siège")
 
@@ -90,8 +95,10 @@ def test_a_company_under_foreign_law_in_france_takes_the_country_of_its_legal_fo
     company = company_with(
         nom_complet="THAMES TRADING LIMITED", nature_juridique="3120", siege=FRENCH_HEAD_OFFICE
     )
+
     # WHEN
     country = country_of_company(company)
+
     # THEN
     assert country == ForeignCountry("Royaume-Uni", "Forme juridique LIMITED")
 
@@ -99,8 +106,10 @@ def test_a_company_under_foreign_law_in_france_takes_the_country_of_its_legal_fo
 def test_a_company_under_foreign_law_without_known_legal_form_has_no_country() -> None:
     # GIVEN
     company = company_with(nom_complet="ATLAS", nature_juridique="3120")
+
     # WHEN
     country = country_of_company(company)
+
     # THEN
     assert country is None
 
@@ -123,8 +132,10 @@ def test_a_company_abroad_or_of_a_foreign_legal_form_is_under_foreign_law(
 ) -> None:
     # GIVEN
     company = company_with(**fields)
+
     # WHEN
     under_foreign_law = is_under_foreign_law(company)
+
     # THEN
     assert under_foreign_law
 
@@ -133,8 +144,10 @@ def test_a_company_abroad_or_of_a_foreign_legal_form_is_under_foreign_law(
 def test_a_french_company_is_not_under_foreign_law(fields: dict[str, object]) -> None:
     # GIVEN
     company = company_with(**fields)
+
     # WHEN
     under_foreign_law = is_under_foreign_law(company)
+
     # THEN
     assert not under_foreign_law
 
@@ -143,8 +156,10 @@ def test_a_french_company_is_not_under_foreign_law(fields: dict[str, object]) ->
 def test_a_french_company_has_no_foreign_country(fields: dict[str, object]) -> None:
     # GIVEN
     company = company_with(**fields)
+
     # WHEN
     country = country_of_company(company)
+
     # THEN
     assert country is None
 
@@ -156,5 +171,6 @@ def test_a_french_company_has_no_foreign_country(fields: dict[str, object]) -> N
 def test_a_country_label_of_the_api_is_written_in_french(api_label: str, name: str) -> None:
     # WHEN
     written = country_name(api_label)
+
     # THEN
     assert written == name

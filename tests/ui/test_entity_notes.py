@@ -52,6 +52,7 @@ def test_a_note_is_saved_without_an_explicit_action(
 ) -> None:
     # WHEN
     write(window, "Gérant de paille ?")
+
     # THEN
     assert stored_note(library) == "Gérant de paille ?"
     editor = window.investigation_page.details_panel.entity_sheet.note_editor
@@ -73,8 +74,10 @@ def test_a_note_survives_a_restart(
         qtbot, settings, theme_controller, library, demo_collection_environment()
     )
     reopened.open_investigation(INVESTIGATION_NAME)
+
     # WHEN
     reopened.investigation_page.show_entity(ACME, "")
+
     # THEN
     editor = reopened.investigation_page.details_panel.entity_sheet.note_editor
     assert editor is not None
@@ -89,8 +92,10 @@ def test_leaving_the_investigation_saves_the_note_being_written(
     editor = window.investigation_page.details_panel.entity_sheet.note_editor
     assert editor is not None
     editor.editor.setPlainText("Pas encore enregistré.")
+
     # WHEN
     getattr(window, leave)()
+
     # THEN
     assert stored_note(library) == "Pas encore enregistré."
 
@@ -100,8 +105,10 @@ def test_writing_a_note_reads_the_investigation_again(
 ) -> None:
     # GIVEN
     calls = counted_readings(window, monkeypatch)
+
     # WHEN
     write(window, "Gérant de paille ?")
+
     # THEN
     qtbot.waitUntil(lambda: len(calls) == 1)
 
@@ -119,9 +126,11 @@ def test_changing_a_written_note_does_not_read_the_investigation_again(
     calls = counted_readings(window, monkeypatch)
     write(window, "Gérant de paille ?")
     qtbot.waitUntil(lambda: len(calls) == 1)
+
     # WHEN
     write(window, "Gérant de paille.")
     qtbot.wait(20)
+
     # THEN
     assert len(calls) == 1
 
@@ -133,8 +142,10 @@ def test_erasing_a_note_reads_the_investigation_again(
     calls = counted_readings(window, monkeypatch)
     write(window, "Gérant de paille ?")
     qtbot.waitUntil(lambda: len(calls) == 1)
+
     # WHEN
     write(window, "")
+
     # THEN
     qtbot.waitUntil(lambda: len(calls) == 2)
 
@@ -144,8 +155,10 @@ def test_a_note_that_cannot_be_saved_is_reported(
 ) -> None:
     # GIVEN
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
+
     # WHEN
     write(window, "Perdu ?")
+
     # THEN
     assert window.notification_area.notifications[-1].message
 
@@ -155,7 +168,9 @@ def test_no_note_is_saved_outside_an_investigation(
 ) -> None:
     # GIVEN
     window.show_home()
+
     # WHEN
     window.save_note(ACME, "Hors enquête.")
+
     # THEN
     assert stored_note(library) is None

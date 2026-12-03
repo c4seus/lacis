@@ -39,6 +39,7 @@ def builder(investigation_connection: sqlite3.Connection) -> InvestigationBuilde
 def test_the_graph_knows_the_verdict_of_each_entity(builder: InvestigationBuilder) -> None:
     # WHEN
     drawing = graph_drawing(builder.connection)
+
     # THEN
     acme = drawing.require_node(ACME)
     assert acme.verdict is Verdict.SUSPECT
@@ -52,8 +53,10 @@ def test_the_verdict_badge_sits_on_its_entity(
     # GIVEN
     drawing = graph_drawing(builder.connection)
     scene = GraphScene(icon_factory.colours_provider)
+
     # WHEN
     scene.show_drawing(drawing)
+
     # THEN
     assert (
         scene.node_items[ACME]
@@ -76,9 +79,11 @@ def test_the_graph_paints_the_verdict_of_each_entity(
     scene.show_drawing(graph_drawing(builder.connection))
     image = blank_image()
     painter = QPainter(image)
+
     # WHEN
     scene.render(painter)
     painter.end()
+
     # THEN
     assert image != blank_image()
 
@@ -90,8 +95,10 @@ def test_the_legend_draws_each_verdict(
     # GIVEN
     swatch = VerdictSwatch(verdict, icon_factory.colours_provider)
     qtbot.addWidget(swatch)
+
     # WHEN
     picture = swatch.grab()
+
     # THEN
     assert not picture.isNull()
 
@@ -104,8 +111,10 @@ def test_the_graph_filter_keeps_the_entities_of_a_verdict(
     VerdictStore(builder.connection).save(DUPONT, verdict, "")
     drawing = graph_drawing(builder.connection)
     graph_filter = GraphFilter().showing_verdict(verdict)
+
     # WHEN
     shown = graph_filter.shown_identifiers(drawing)
+
     # THEN
     assert shown == {DUPONT} | ({ACME} if verdict is Verdict.SUSPECT else set())
     assert graph_filter.is_active
@@ -117,8 +126,10 @@ def test_the_entities_table_shows_and_sorts_the_verdict(
     # GIVEN
     rows = tuple(entity_rows(builder.connection, None))
     model = EntityTableModel(icon_factory.colours_provider)
+
     # WHEN
     model.show_rows(rows)
+
     # THEN
     spoken = Qt.ItemDataRole.AccessibleTextRole
     cells = {
@@ -156,6 +167,7 @@ def shown_everywhere(window: MainWindow) -> tuple[list[str], list[str], list[str
 def test_the_graph_menu_offers_every_verdict(window: MainWindow) -> None:
     # WHEN
     chip = window.investigation_page.graph_area.filter_chip
+
     # THEN
     assert [action.text() for action in chip.verdict_menu.actions()] == [
         "Tous les verdicts",
@@ -169,8 +181,10 @@ def test_the_graph_menu_offers_every_verdict(window: MainWindow) -> None:
 def test_the_graph_menu_filters_every_view_by_verdict(window: MainWindow) -> None:
     # GIVEN
     page = window.investigation_page
+
     # WHEN
     page.graph_area.filter_chip.verdict_actions[Verdict.SUSPECT].trigger()
+
     # THEN
     assert page.verdict is Verdict.SUSPECT
     assert shown_everywhere(window) == ([ACME], [ACME], [ACME])
@@ -181,8 +195,10 @@ def test_the_entities_tab_filters_every_view_by_verdict(window: MainWindow) -> N
     # GIVEN
     page = window.investigation_page
     box = page.details_panel.entities_tab.verdict_box
+
     # WHEN
     box.setCurrentIndex(box.findData(Verdict.DISMISSED.value))
+
     # THEN
     assert page.verdict is Verdict.DISMISSED
     assert shown_everywhere(window) == ([DUPONT], [DUPONT], [DUPONT])
@@ -193,8 +209,10 @@ def test_a_tag_and_a_verdict_filter_together(window: MainWindow) -> None:
     # GIVEN
     page = window.investigation_page
     page.filter_entities("client", page.verdict)
+
     # WHEN
     page.filter_entities("client", Verdict.SUSPECT)
+
     # THEN
     review_list = page.queue_column.review_list
     assert review_list.entity_filter is not None
@@ -208,8 +226,10 @@ def test_a_tag_and_a_verdict_clear_together(window: MainWindow) -> None:
     page.filter_entities("client", Verdict.SUSPECT)
     button = clear_filter_button(window)
     assert button is not None
+
     # WHEN
     button.click()
+
     # THEN
     assert (page.tag, page.verdict) == (None, None)
     assert shown_everywhere(window) == ([ACME, DUPONT], [ACME, DUPONT], [ACME, DUPONT])
@@ -221,8 +241,10 @@ def test_showing_everything_in_the_graph_clears_the_verdict(window: MainWindow) 
     # GIVEN
     page = window.investigation_page
     page.filter_entities(None, Verdict.SUSPECT)
+
     # WHEN
     page.graph_area.filter_chip.show_everything()
+
     # THEN
     assert page.verdict is None
     assert page.queue_column.review_list.entity_filter is None
@@ -231,6 +253,7 @@ def test_showing_everything_in_the_graph_clears_the_verdict(window: MainWindow) 
 def test_a_verdict_never_hides_a_fact_or_a_signal(window: MainWindow) -> None:
     # WHEN
     page = window.investigation_page
+
     # THEN
     assert len(page.drawing.nodes) == 2
     assert page.graph_area.filter_chip.text() == "Filtres · tous les types"

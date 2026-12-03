@@ -36,6 +36,7 @@ def test_the_entities_are_grouped_by_kind_in_the_order_of_the_filters(
 ) -> None:
     # WHEN
     listing = graph_listing(drawing, GraphFilter())
+
     # THEN
     assert [listed_kind.title for listed_kind in listing] == [
         "Entreprises (3)",
@@ -53,6 +54,7 @@ def test_every_entity_is_listed_once_by_name_with_its_spoken_summary(
 ) -> None:
     # WHEN
     listing = graph_listing(drawing, GraphFilter())
+
     # THEN
     listed = [entity.identifier for listed_kind in listing for entity in listed_kind.entities]
     assert sorted(listed) == sorted(node.identifier for node in drawing.nodes)
@@ -70,6 +72,7 @@ def test_each_entity_lists_its_links_with_the_entity_they_lead_to(
 ) -> None:
     # WHEN
     acme = entity_in(graph_listing(drawing, GraphFilter()), scenario.acme)
+
     # THEN
     assert [(link.description, link.target) for link in acme.links] == [
         ("Associé\u00a0: DUPONT INVEST LTD", scenario.invest),
@@ -97,8 +100,10 @@ def test_the_filters_hide_the_entities_and_the_links_that_lead_to_them(
 ) -> None:
     # GIVEN
     graph_filter = GraphFilter().showing_kind(EntityKind.ESTABLISHMENT, False)
+
     # WHEN
     listing = graph_listing(drawing, graph_filter)
+
     # THEN
     assert "Établissements (2)" not in [listed_kind.title for listed_kind in listing]
     acme = entity_in(listing, scenario.acme)
@@ -111,6 +116,7 @@ def test_only_flagged_entities_can_be_listed(
 ) -> None:
     # WHEN
     listing = graph_listing(drawing, GraphFilter(flagged_only=True))
+
     # THEN
     assert [listed_kind.title for listed_kind in listing] == ["Entreprises (2)", "Personnes (2)"]
     jean = entity_in(listing, scenario.jean)
@@ -120,6 +126,7 @@ def test_only_flagged_entities_can_be_listed(
 def test_an_empty_graph_lists_nothing() -> None:
     # WHEN
     listing = graph_listing(GraphDrawing(), GraphFilter())
+
     # THEN
     assert listing == ()
 
@@ -127,5 +134,6 @@ def test_an_empty_graph_lists_nothing() -> None:
 def test_names_are_sorted_without_case_or_accents() -> None:
     # WHEN
     names = sorted(["Zoé", "émile", "Eric"], key=sortable)
+
     # THEN
     assert names == ["émile", "Eric", "Zoé"]

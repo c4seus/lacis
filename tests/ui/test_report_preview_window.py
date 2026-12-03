@@ -44,6 +44,7 @@ def test_the_file_menu_previews_the_report_of_the_open_investigation(
 ) -> None:
     # WHEN
     preview = open_preview(window)
+
     # THEN
     assert preview.isVisible()
     assert preview.parent() is window
@@ -56,8 +57,10 @@ def test_the_preview_is_opened_once_and_shown_again(window: MainWindow) -> None:
     # GIVEN
     preview = open_preview(window)
     preview.section_boxes[ReportSection.METHOD].setChecked(False)
+
     # WHEN
     preview.close()
+
     # THEN
     assert open_preview(window) is preview
     assert preview.isVisible()
@@ -69,8 +72,10 @@ def test_a_verdict_is_shown_in_the_preview_at_once(
 ) -> None:
     # GIVEN
     preview = open_preview(window)
+
     # WHEN
     window.save_verdict(scenario.acme, Verdict.SUSPECT, "Même gérant que la liquidée.")
+
     # THEN
     assert "Même gérant que la liquidée." in shown_text(preview)
 
@@ -82,8 +87,10 @@ def test_an_edited_note_is_shown_in_the_preview(
     preview = open_preview(window)
     window.save_note(scenario.acme, "Appeler le greffe.")
     qtbot.waitUntil(lambda: "Appeler le greffe." in shown_text(preview))
+
     # WHEN
     window.save_note(scenario.acme, "Appeler le greffe lundi.")
+
     # THEN
     assert "Appeler le greffe lundi." in shown_text(preview)
 
@@ -92,8 +99,10 @@ def test_a_tag_is_shown_in_the_preview(window: MainWindow, scenario: PlumbersSce
     # GIVEN
     preview = open_preview(window)
     window.save_verdict(scenario.acme, Verdict.SUSPECT, "")
+
     # WHEN
     window.add_tag(scenario.acme, "réseau Dupont")
+
     # THEN
     assert "Tags : réseau Dupont" in shown_text(preview)
 
@@ -101,6 +110,7 @@ def test_a_tag_is_shown_in_the_preview(window: MainWindow, scenario: PlumbersSce
 def test_the_preview_shows_every_section_at_first(window: MainWindow) -> None:
     # WHEN
     preview = open_preview(window)
+
     # THEN
     assert "Méthode" in shown_text(preview)
 
@@ -108,8 +118,10 @@ def test_the_preview_shows_every_section_at_first(window: MainWindow) -> None:
 def test_the_preview_follows_the_sections_chosen(window: MainWindow) -> None:
     # GIVEN
     preview = open_preview(window)
+
     # WHEN
     preview.section_boxes[ReportSection.METHOD].setChecked(False)
+
     # THEN
     assert "Méthode" not in shown_text(preview)
     assert "Réserves" in shown_text(preview)
@@ -120,6 +132,7 @@ def test_the_filtered_view_of_the_preview_waits_for_a_graph_filter(
 ) -> None:
     # WHEN
     preview = open_preview(window)
+
     # THEN
     assert not preview.filtered_button.isEnabled()
 
@@ -129,8 +142,10 @@ def test_the_preview_follows_the_graph_filter(
 ) -> None:
     # GIVEN
     preview = open_preview(window)
+
     # WHEN
     window.investigation_page.graph_area.filter_chip.change(GraphFilter(hidden_kinds=HIDDEN_KINDS))
+
     # THEN
     assert preview.filtered_button.isEnabled()
     assert "Il couvre toute l'enquête" in shown_text(preview)
@@ -142,8 +157,10 @@ def test_the_preview_shows_the_filtered_view_once_chosen(
     # GIVEN
     preview = open_preview(window)
     window.investigation_page.graph_area.filter_chip.change(GraphFilter(hidden_kinds=HIDDEN_KINDS))
+
     # WHEN
     preview.filtered_button.setChecked(True)
+
     # THEN
     assert "Il couvre la vue filtrée du graphe" in shown_text(preview)
 
@@ -156,8 +173,10 @@ def test_removing_the_graph_filter_previews_the_whole_investigation_again(
     filter_chip = window.investigation_page.graph_area.filter_chip
     filter_chip.change(GraphFilter(hidden_kinds=HIDDEN_KINDS))
     preview.filtered_button.setChecked(True)
+
     # WHEN
     filter_chip.change(GraphFilter())
+
     # THEN
     assert preview.whole_button.isChecked()
     assert "Il couvre toute l'enquête" in shown_text(preview)
@@ -167,8 +186,10 @@ def test_a_hidden_preview_is_not_rebuilt(window: MainWindow, scenario: PlumbersS
     # GIVEN
     preview = open_preview(window)
     preview.close()
+
     # WHEN
     window.save_verdict(scenario.acme, Verdict.SUSPECT, "Écrit preview fermé.")
+
     # THEN
     assert "Écrit preview fermé." not in shown_text(preview)
 
@@ -184,8 +205,10 @@ def test_the_preview_exports_the_report_it_shows(
     destination = tmp_path / "rapport.md"
     answers = ExportAnswers(ExportRequest(MARKDOWN_REPORT_FORMAT, True, destination))
     monkeypatch.setattr(window.exports, "ask_export", answers)
+
     # WHEN
     preview.markdown_button.click()
+
     # THEN
     offer = answers.offers[0]
     assert offer.chosen_format is MARKDOWN_REPORT_FORMAT
@@ -205,8 +228,10 @@ def test_the_menu_export_keeps_every_section(
     destination = tmp_path / "rapport.md"
     answers = ExportAnswers(ExportRequest(MARKDOWN_REPORT_FORMAT, False, destination))
     monkeypatch.setattr(window.exports, "ask_export", answers)
+
     # WHEN
     window.main_menu_bar.export_actions["markdown_report"].trigger()
+
     # THEN
     assert not answers.offers[0].filtered
     assert "\n## Signaux\n" in destination.read_text(encoding="utf-8")
@@ -215,8 +240,10 @@ def test_the_menu_export_keeps_every_section(
 def test_closing_the_investigation_closes_its_preview(window: MainWindow) -> None:
     # GIVEN
     preview = open_preview(window)
+
     # WHEN
     window.show_home()
+
     # THEN
     assert window.exports.report_preview is None
     assert not preview.isVisible()
@@ -225,8 +252,10 @@ def test_closing_the_investigation_closes_its_preview(window: MainWindow) -> Non
 def test_no_preview_is_opened_without_an_investigation(window: MainWindow) -> None:
     # GIVEN
     window.show_home()
+
     # WHEN
     window.exports.show_report_preview()
+
     # THEN
     assert window.exports.report_preview is None
 
@@ -235,8 +264,10 @@ def test_reopening_an_investigation_starts_a_new_preview(window: MainWindow) -> 
     # GIVEN
     preview = open_preview(window)
     preview.section_boxes[ReportSection.NOTES].setChecked(False)
+
     # WHEN
     window.open_investigation(INVESTIGATION_NAME)
+
     # THEN
     assert window.exports.report_preview is None
     assert open_preview(window).chosen_sections() == ALL_REPORT_SECTIONS
@@ -249,8 +280,10 @@ def test_a_preview_of_a_vanished_investigation_is_reported(
     preview = open_preview(window)
     before = shown_text(preview)
     shutil.rmtree(library.directory_of(INVESTIGATION_NAME))
+
     # WHEN
     preview.section_boxes[ReportSection.NOTES].setChecked(False)
+
     # THEN
     notification = window.notification_area.notifications[-1]
     assert notification.message

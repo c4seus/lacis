@@ -11,6 +11,7 @@ from lacis.storage.names import MAXIMUM_NAME_LENGTH, validate_investigation_name
 def test_lowercase_letters_digits_and_hyphens_are_accepted(name: str) -> None:
     # WHEN
     validated = validate_investigation_name(name)
+
     # THEN
     assert validated == name
 
@@ -36,5 +37,6 @@ def test_other_names_are_refused_with_a_french_explanation(
     # WHEN
     with pytest.raises(InvalidInvestigationNameError) as refusal:
         validate_investigation_name(name)
+
     # THEN
     assert expected_message in str(refusal.value)

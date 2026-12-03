@@ -13,6 +13,7 @@ PUBLIC_OR_DEVELOPMENT_VERSION = re.compile(
 def test_version_is_a_valid_python_package_version() -> None:
     # WHEN
     matched = PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(lacis.__version__)
+
     # THEN
     assert matched
 
@@ -20,6 +21,7 @@ def test_version_is_a_valid_python_package_version() -> None:
 def test_version_is_the_one_of_the_installed_package() -> None:
     # WHEN
     installed = lacis.__version__
+
     # THEN
     assert installed == version("lacis")
 
@@ -33,6 +35,7 @@ def test_version_pattern_accepts_releases_pre_releases_and_development_versions(
 ) -> None:
     # WHEN
     matched = PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(valid_version)
+
     # THEN
     assert matched
 
@@ -41,5 +44,6 @@ def test_version_pattern_accepts_releases_pre_releases_and_development_versions(
 def test_version_pattern_rejects_malformed_versions(invalid_version: str) -> None:
     # WHEN
     matched = PUBLIC_OR_DEVELOPMENT_VERSION.fullmatch(invalid_version)
+
     # THEN
     assert not matched

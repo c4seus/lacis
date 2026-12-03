@@ -43,6 +43,7 @@ def test_news_found_close_together_are_announced_once_and_politely(
     announcer.add(PHOENIX)
     announcer.add(BURST)
     announcer.add(HOMONYM)
+
     # THEN
     assert heard == []
     qtbot.waitUntil(lambda: heard != [])
@@ -57,6 +58,7 @@ def test_news_found_close_together_are_announced_once_and_politely(
 def test_nothing_new_is_not_announced(announcer: NewsAnnouncer, heard: Heard) -> None:
     # WHEN
     announcer.add(ReviewNews())
+
     # THEN
     assert not announcer.timer.isActive()
     assert heard == []
@@ -65,8 +67,10 @@ def test_nothing_new_is_not_announced(announcer: NewsAnnouncer, heard: Heard) ->
 def test_flushing_without_news_announces_nothing(announcer: NewsAnnouncer, heard: Heard) -> None:
     # GIVEN
     announcer.add(ReviewNews())
+
     # WHEN
     announcer.flush()
+
     # THEN
     assert heard == []
 
@@ -76,8 +80,10 @@ def test_forgotten_news_are_never_announced(
 ) -> None:
     # GIVEN
     announcer.add(PHOENIX)
+
     # WHEN
     announcer.forget()
+
     # THEN
     qtbot.wait(60)
     assert heard == []

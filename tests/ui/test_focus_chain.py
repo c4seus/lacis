@@ -45,8 +45,10 @@ def follows(order: list[QWidget], anchor: QWidget, widgets: list[QWidget]) -> bo
 def test_widgets_added_to_a_container_come_last_in_the_focus_chain(qtbot: QtBot) -> None:
     # GIVEN
     _root, first, _container, last, added = container_between_buttons(qtbot)
+
     # WHEN
     order = tab_order(first)
+
     # THEN
     assert order == [first, last, *added]
 
@@ -74,8 +76,10 @@ def container_between_buttons(
 def test_widgets_added_to_a_container_follow_its_anchor(qtbot: QtBot) -> None:
     # GIVEN
     _root, first, container, last, added = container_between_buttons(qtbot)
+
     # WHEN
     place_after(container, container)
+
     # THEN
     assert tab_order(first) == [first, *added, last]
     assert container.focusPolicy() == Qt.FocusPolicy.NoFocus
@@ -120,8 +124,10 @@ def test_the_rows_of_the_review_column_come_in_their_region(window: MainWindow) 
     # GIVEN
     page = window.investigation_page
     review_list = page.queue_column.review_list
+
     # WHEN
     order = tab_order(window.header_bar.search_field)
+
     # THEN
     rows = queue_widgets(window)
     assert review_list.rows[0] in rows
@@ -132,8 +138,10 @@ def test_the_rows_of_the_review_column_come_in_their_region(window: MainWindow) 
 def test_the_widgets_of_the_sheet_come_in_the_details_panel(window: MainWindow) -> None:
     # GIVEN
     sheet = window.investigation_page.details_panel.entity_sheet
+
     # WHEN
     order = tab_order(window.header_bar.search_field)
+
     # THEN
     widgets = sheet_widgets(window)
     assert sheet.expand_button in widgets
@@ -144,8 +152,10 @@ def test_the_widgets_of_the_sheet_come_in_the_details_panel(window: MainWindow) 
 def test_the_breadcrumb_comes_before_the_search_field(window: MainWindow) -> None:
     # GIVEN
     links = window.header_bar.breadcrumb.links
+
     # WHEN
     order = tab_order(window.header_bar.search_field)
+
     # THEN
     assert order[-len(links) :] == links
 
@@ -155,10 +165,12 @@ def test_the_order_holds_after_the_investigation_is_read_again(
 ) -> None:
     # GIVEN
     page = window.investigation_page
+
     # WHEN
     window.refresh_overview()
     window.header_bar.breadcrumb.set_trail(("Enquêtes", INVESTIGATION_NAME))
     qtbot.waitUntil(window.header_bar.breadcrumb.links[-1].isVisible)
+
     # THEN
     assert page.queue_column.review_list.rows[0].isVisible()
     assert page.details_panel.entity_sheet.expand_button.isVisible()

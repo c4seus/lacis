@@ -55,6 +55,7 @@ def directed(
 def test_the_rule_ships_with_its_default_thresholds() -> None:
     # WHEN
     defaults = load_configuration(RULES)[RULE.name]
+
     # THEN
     assert RULE in RULES
     assert defaults.severity is Severity.MEDIUM
@@ -79,8 +80,10 @@ def test_a_director_of_many_short_lived_companies_is_flagged(
     # GIVEN
     director = builder.person("Paul", "MARTIN")
     companies = directed(builder, director, (*SHORT_LIFETIMES, None, None))
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.subject == director
     assert finding.justifying_entities == tuple(companies[:3])
@@ -99,8 +102,10 @@ def test_an_expanded_director_needs_no_hint(
     # GIVEN
     director = builder.person("Paul", "MARTIN", expanded=True)
     directed(builder, director, (*SHORT_LIFETIMES, None, None))
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.explanation.endswith("SOCIETE C (12 mois).")
 
@@ -111,8 +116,10 @@ def test_too_few_companies_are_not_flagged(
     # GIVEN
     director = builder.person("Paul", "MARTIN")
     directed(builder, director, (*SHORT_LIFETIMES, None))
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -123,8 +130,10 @@ def test_too_few_short_lived_companies_are_not_flagged(
     # GIVEN
     director = builder.person("Paul", "MARTIN")
     directed(builder, director, (FOUR_MONTHS, SEVEN_MONTHS, EIGHTEEN_MONTHS, None, None))
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -139,8 +148,10 @@ def test_unknown_dates_do_not_make_a_company_short_lived(
     builder.mandate(director, undated)
     reopened = builder.company("FERMEE AVANT", TWELVE_MONTHS, closing_date=FOUR_MONTHS)
     builder.mandate(director, reopened)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -151,8 +162,10 @@ def test_twice_the_minimum_is_severe(
     # GIVEN
     director = builder.person("Paul", "MARTIN")
     directed(builder, director, SHORT_LIFETIMES * 2)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.severity is Severity.HIGH
     assert finding.strength == pytest.approx(1.0)
@@ -170,8 +183,10 @@ def test_a_liquidation_makes_it_severe_and_is_explained(
         date(2024, 6, 3),
         "Jugement d'ouverture de liquidation judiciaire",
     )
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.severity is Severity.HIGH
     assert finding.strength == pytest.approx(0.5 * (0.6 + 0.4 * 0.6) + 0.2)
@@ -190,8 +205,10 @@ def test_auditors_and_court_appointed_officers_are_excluded(
     # GIVEN
     auditor = builder.person("Claire", "AUDIT")
     directed(builder, auditor, (*SHORT_LIFETIMES, None, None), role)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -203,8 +220,10 @@ def test_excluded_roles_can_be_tuned(
     auditor = builder.person("Claire", "AUDIT")
     directed(builder, auditor, (*SHORT_LIFETIMES, None, None), "Commissaire aux comptes")
     tuned = replace(settings, thresholds={**settings.thresholds, "excluded_roles": []})
+
     # WHEN
     found = findings(builder, tuned)
+
     # THEN
     assert [finding.subject for finding in found] == [auditor]
 
@@ -214,8 +233,10 @@ def test_records_not_confirmed_as_the_same_person_are_counted_apart(
 ) -> None:
     # GIVEN
     two_records_of_jean_dupont(builder)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -226,8 +247,10 @@ def test_records_confirmed_as_the_same_person_are_counted_together(
     # GIVEN
     first, second = two_records_of_jean_dupont(builder)
     builder.same_person(first, second)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.subject == min(first, second)
     assert max(first, second) in finding.justifying_entities
@@ -253,8 +276,10 @@ def test_probable_homonyms_can_be_counted_together(
     directed(builder, first, (FOUR_MONTHS, SEVEN_MONTHS, None))
     builder.mandate(second, builder.company("SOCIETE D", CREATED, closing_date=TWELVE_MONTHS))
     builder.mandate(second, builder.company("SOCIETE E", CREATED))
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
     tuned = replace(settings, thresholds={**settings.thresholds, "include_probable": True})
@@ -268,8 +293,10 @@ def test_a_company_directing_companies_is_flagged_without_hint(
     # GIVEN
     holding = builder.company("HOLDING MARTIN", date(2015, 1, 1))
     directed(builder, holding, (*SHORT_LIFETIMES, None, None), "Président")
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.subject == holding
     assert finding.explanation.endswith("SOCIETE C (12 mois).")
@@ -283,8 +310,10 @@ def test_thresholds_can_be_tuned(builder: InvestigationBuilder, settings: RuleSe
         settings,
         thresholds={**settings.thresholds, "minimum_companies": 2, "minimum_short_lived": 1},
     )
+
     # WHEN
     [finding] = findings(builder, tuned)
+
     # THEN
     assert finding.explanation == (
         "Paul MARTIN dirige ou a dirigé 2 entreprises de l'enquête, dont 1 fermée moins de "
@@ -298,8 +327,10 @@ def test_the_engine_gives_the_signal_with_the_rule_severity(
     # GIVEN
     director = builder.person("Paul", "MARTIN")
     directed(builder, director, (*SHORT_LIFETIMES, None, None))
+
     # WHEN
     signals = SignalEngine.configured().signals(builder.context())
+
     # THEN
     [signal] = [signal for signal in signals if signal.rule == RULE.name]
     assert signal.title == "Sociétés éphémères en série"

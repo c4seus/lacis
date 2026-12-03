@@ -102,8 +102,10 @@ def wheel(view: GraphView, steps: int) -> None:
 def test_the_zoom_in_button_zooms_in(area: GraphArea, view: GraphView) -> None:
     # GIVEN
     fitted = view.zoom
+
     # WHEN
     area.zoom_toolbar.zoom_in_button.click()
+
     # THEN
     assert view.zoom == pytest.approx(fitted * ZOOM_STEP)
     assert not view.follows_fit
@@ -112,8 +114,10 @@ def test_the_zoom_in_button_zooms_in(area: GraphArea, view: GraphView) -> None:
 def test_the_zoom_out_button_zooms_out(area: GraphArea, view: GraphView) -> None:
     # GIVEN
     fitted = view.zoom
+
     # WHEN
     area.zoom_toolbar.zoom_out_button.click()
+
     # THEN
     assert view.zoom == pytest.approx(fitted / ZOOM_STEP)
 
@@ -122,8 +126,10 @@ def test_the_fit_button_fits_the_graph_again(area: GraphArea, view: GraphView) -
     # GIVEN
     fitted = view.zoom
     area.zoom_toolbar.zoom_in_button.click()
+
     # WHEN
     area.zoom_toolbar.fit_button.click()
+
     # THEN
     assert view.zoom == pytest.approx(fitted)
     assert view.follows_fit
@@ -133,6 +139,7 @@ def test_the_zoom_stops_at_its_maximum(view: GraphView) -> None:
     # WHEN
     for _ in range(40):
         view.zoom_in()
+
     # THEN
     assert view.zoom == pytest.approx(MAXIMUM_SCALE)
 
@@ -141,6 +148,7 @@ def test_the_zoom_stops_at_its_minimum(view: GraphView) -> None:
     # WHEN
     for _ in range(60):
         view.zoom_out()
+
     # THEN
     assert view.zoom == pytest.approx(MINIMUM_SCALE)
 
@@ -149,8 +157,10 @@ def test_the_zoom_stops_at_its_minimum(view: GraphView) -> None:
 def test_the_mouse_wheel_zooms(view: GraphView, steps: int, factor: float) -> None:
     # GIVEN
     fitted = view.zoom
+
     # WHEN
     wheel(view, steps)
+
     # THEN
     assert view.zoom == pytest.approx(fitted * factor)
 
@@ -166,8 +176,10 @@ def test_the_mouse_wheel_zooms(view: GraphView, steps: int, factor: float) -> No
 def test_the_keys_zoom_like_the_buttons(view: GraphView, key: Qt.Key, factor: float) -> None:
     # GIVEN
     fitted = view.zoom
+
     # WHEN
     press(view, key)
+
     # THEN
     assert view.zoom == pytest.approx(fitted * factor)
 
@@ -176,8 +188,10 @@ def test_the_zero_key_fits_the_graph_again(view: GraphView) -> None:
     # GIVEN
     fitted = view.zoom
     press(view, Qt.Key.Key_Plus)
+
     # WHEN
     press(view, Qt.Key.Key_0)
+
     # THEN
     assert view.zoom == pytest.approx(fitted)
 
@@ -186,11 +200,13 @@ def test_dragging_the_background_pans_the_graph(view: GraphView) -> None:
     # GIVEN
     before = scroll_position(view)
     start = QPoint(5, 5)
+
     # WHEN
     send_mouse(view, QEvent.Type.MouseButtonPress, start, held=True)
     send_mouse(view, QEvent.Type.MouseMove, QPoint(45, 35), held=True)
     send_mouse(view, QEvent.Type.MouseMove, QPoint(85, 65), held=True)
     send_mouse(view, QEvent.Type.MouseButtonRelease, QPoint(85, 65), held=False)
+
     # THEN
     after = scroll_position(view)
     assert after[0] < before[0]
@@ -201,9 +217,11 @@ def test_dragging_the_background_pans_the_graph(view: GraphView) -> None:
 def test_shift_and_the_arrows_pan_the_graph(view: GraphView) -> None:
     # GIVEN
     before = scroll_position(view)
+
     # WHEN
     press(view, Qt.Key.Key_Right, Qt.KeyboardModifier.ShiftModifier)
     press(view, Qt.Key.Key_Down, Qt.KeyboardModifier.ShiftModifier)
+
     # THEN
     after = scroll_position(view)
     assert after[0] > before[0]
@@ -214,6 +232,7 @@ def test_shift_and_the_arrows_pan_the_graph(view: GraphView) -> None:
 def test_the_arrows_select_a_first_entity(view: GraphView, scenario: PlumbersScenario) -> None:
     # WHEN
     press(view, Qt.Key.Key_Down)
+
     # THEN
     assert view.selected_identifier in {scenario.jean, scenario.jean_pierre}
 
@@ -226,8 +245,10 @@ def test_the_arrows_move_from_entity_to_linked_entity(
 ) -> None:
     # GIVEN
     view.select(getattr(scenario, start))
+
     # WHEN
     press(view, Qt.Key.Key_Down)
+
     # THEN
     assert view.selected_identifier == getattr(scenario, arrival)
 
@@ -238,8 +259,10 @@ def test_the_arrows_say_when_no_entity_is_linked_in_their_direction(
     # GIVEN
     view.select(scenario.acme_office)
     press(view, Qt.Key.Key_Down)
+
     # WHEN
     press(view, Qt.Key.Key_Down)
+
     # THEN
     assert view.selected_identifier == scenario.address
     assert heard[-1] == ("Aucune entité liée dans cette direction", announcements.POLITE)
@@ -249,8 +272,10 @@ def test_the_arrows_say_when_no_entity_is_linked_in_their_direction(
 def test_escape_clears_the_selection(view: GraphView, scenario: PlumbersScenario) -> None:
     # GIVEN
     view.select(scenario.acme)
+
     # WHEN
     press(view, Qt.Key.Key_Escape)
+
     # THEN
     assert view.selected_identifier is None
 
@@ -258,6 +283,7 @@ def test_escape_clears_the_selection(view: GraphView, scenario: PlumbersScenario
 def test_escape_without_selection_selects_nothing(view: GraphView) -> None:
     # WHEN
     press(view, Qt.Key.Key_Escape)
+
     # THEN
     assert view.selected_identifier is None
 
@@ -268,9 +294,11 @@ def test_alt_and_the_arrows_move_nothing_without_a_selection(
     # GIVEN
     moved: list[dict[str, tuple[float, float]]] = []
     view.entities_moved.connect(moved.append)
+
     # WHEN
     press(view, Qt.Key.Key_Right, Qt.KeyboardModifier.AltModifier)
     qtbot.wait(10)
+
     # THEN
     assert moved == []
 
@@ -282,9 +310,11 @@ def test_alt_and_the_arrows_move_the_selected_entity(
     view.select(scenario.holding)
     item = view.graph_scene.node_items[scenario.holding]
     start = item.point
+
     # WHEN
     with qtbot.waitSignal(view.entities_moved) as moved:
         press(view, Qt.Key.Key_Right, Qt.KeyboardModifier.AltModifier)
+
     # THEN
     assert item.point == (start[0] + MOVE_STEP, start[1])
     assert moved.args == [{scenario.holding: item.point}]
@@ -297,8 +327,10 @@ def test_alt_and_up_moves_the_selected_entity_up(
     view.select(scenario.holding)
     item = view.graph_scene.node_items[scenario.holding]
     start = item.point
+
     # WHEN
     press(view, Qt.Key.Key_Up, Qt.KeyboardModifier.AltModifier)
+
     # THEN
     assert item.point == (start[0], start[1] - MOVE_STEP)
 
@@ -306,8 +338,10 @@ def test_alt_and_up_moves_the_selected_entity_up(
 def test_other_keys_keep_their_usual_meaning(view: GraphView, scenario: PlumbersScenario) -> None:
     # GIVEN
     view.select(scenario.acme)
+
     # WHEN
     press(view, Qt.Key.Key_A)
+
     # THEN
     assert view.selected_identifier == scenario.acme
 
@@ -318,8 +352,10 @@ def test_a_redrawn_graph_keeps_the_zoom_chosen_by_the_investigator(
     # GIVEN
     view.zoom_in()
     zoomed = view.zoom
+
     # WHEN
     view.show_drawing(drawing)
+
     # THEN
     assert view.zoom == pytest.approx(zoomed)
 
@@ -328,8 +364,10 @@ def test_a_redrawn_graph_keeps_fitting_after_a_fit(view: GraphView, drawing: Gra
     # GIVEN
     view.zoom_in()
     view.fit()
+
     # WHEN
     view.show_drawing(drawing)
+
     # THEN
     assert view.follows_fit
 
@@ -337,6 +375,7 @@ def test_a_redrawn_graph_keeps_fitting_after_a_fit(view: GraphView, drawing: Gra
 def test_the_filter_chip_shows_every_kind_by_default(area: GraphArea) -> None:
     # WHEN
     text = area.filter_chip.text()
+
     # THEN
     assert text == "Filtres · tous les types"
 
@@ -346,8 +385,10 @@ def test_filters_hide_entities_and_their_links(
 ) -> None:
     # GIVEN
     chip = area.filter_chip
+
     # WHEN
     chip.kind_actions[EntityKind.ESTABLISHMENT].setChecked(False)
+
     # THEN
     assert chip.text() == "Filtres · 2 entités masquées"
     assert chip.accessibleDescription() == "2 entités masquées"
@@ -364,8 +405,10 @@ def test_flagged_entities_only_keeps_the_ringed_ones(
 ) -> None:
     # GIVEN
     view.select(scenario.holding)
+
     # WHEN
     area.filter_chip.flagged_action.setChecked(True)
+
     # THEN
     shown = {
         identifier for identifier, item in view.graph_scene.node_items.items() if item.isVisible()
@@ -381,8 +424,10 @@ def test_the_arrows_skip_the_hidden_entities(
     # GIVEN
     area.filter_chip.flagged_action.setChecked(True)
     view.select(scenario.acme)
+
     # WHEN
     press(view, Qt.Key.Key_Down)
+
     # THEN
     assert view.selected_identifier == scenario.acme
 
@@ -390,6 +435,7 @@ def test_the_arrows_skip_the_hidden_entities(
 def test_show_everything_waits_for_a_filter(area: GraphArea) -> None:
     # WHEN
     enabled = area.filter_chip.show_everything_action.isEnabled()
+
     # THEN
     assert not enabled
 
@@ -397,8 +443,10 @@ def test_show_everything_waits_for_a_filter(area: GraphArea) -> None:
 def test_a_filter_enables_show_everything(area: GraphArea) -> None:
     # GIVEN
     chip = area.filter_chip
+
     # WHEN
     chip.kind_actions[EntityKind.PERSON].setChecked(False)
+
     # THEN
     assert chip.show_everything_action.isEnabled()
 
@@ -408,8 +456,10 @@ def test_show_everything_resets_the_filters(area: GraphArea, view: GraphView) ->
     chip = area.filter_chip
     chip.kind_actions[EntityKind.PERSON].setChecked(False)
     chip.flagged_action.setChecked(True)
+
     # WHEN
     chip.show_everything_action.trigger()
+
     # THEN
     assert chip.graph_filter == GraphFilter()
     assert all(action.isChecked() for action in chip.kind_actions.values())
@@ -421,8 +471,10 @@ def test_show_everything_resets_the_filters(area: GraphArea, view: GraphView) ->
 def test_the_filter_choices_count_the_entities(area: GraphArea) -> None:
     # GIVEN
     chip = area.filter_chip
+
     # WHEN
     texts = [action.text() for action in (*chip.kind_actions.values(), chip.flagged_action)]
+
     # THEN
     assert texts == [
         "Entreprises (3)",
@@ -439,8 +491,10 @@ def test_a_filter_keeps_applying_to_a_redrawn_graph(
 ) -> None:
     # GIVEN
     area.filter_chip.kind_actions[EntityKind.ADDRESS].setChecked(False)
+
     # WHEN
     area.show_drawing(drawing)
+
     # THEN
     assert not view.graph_scene.node_items[scenario.address].isVisible()
     assert area.filter_chip.text() == "Filtres · 1 entité masquée"
@@ -450,8 +504,10 @@ def test_the_layout_button_asks_for_a_new_layout(area: GraphArea) -> None:
     # GIVEN
     requests: list[None] = []
     area.layout_requested.connect(lambda: requests.append(None))
+
     # WHEN
     area.zoom_toolbar.layout_button.click()
+
     # THEN
     assert requests == [None]
 
@@ -459,6 +515,7 @@ def test_the_layout_button_asks_for_a_new_layout(area: GraphArea) -> None:
 def test_the_controls_show_with_a_graph(area: GraphArea) -> None:
     # WHEN
     shown = [control.isVisible() for control in (area.filter_chip, area.zoom_toolbar, area.legend)]
+
     # THEN
     assert shown == [True, True, True]
 
@@ -466,6 +523,7 @@ def test_the_controls_show_with_a_graph(area: GraphArea) -> None:
 def test_the_controls_hide_without_a_graph(area: GraphArea) -> None:
     # WHEN
     area.show_drawing(GraphDrawing())
+
     # THEN
     assert not area.filter_chip.isVisible()
     assert not area.zoom_toolbar.isVisible()
@@ -475,6 +533,7 @@ def test_the_controls_hide_without_a_graph(area: GraphArea) -> None:
 def test_the_list_chip_is_a_checkable_control_next_to_the_filters(area: GraphArea) -> None:
     # WHEN
     chip = area.list_chip
+
     # THEN
     assert chip.isVisible()
     assert chip.isCheckable()
@@ -494,9 +553,11 @@ def toggled_views(area: GraphArea) -> list[bool]:
 def test_the_list_chip_shows_the_list_view(qtbot: QtBot, area: GraphArea) -> None:
     # GIVEN
     area.graph_view.setFocus()
+
     # WHEN
     with qtbot.waitSignal(area.list_toggled) as toggled:
         area.list_chip.click()
+
     # THEN
     assert toggled.args == [True]
     assert area.is_list_shown()
@@ -514,8 +575,10 @@ def test_showing_the_list_again_switches_nothing(area: GraphArea) -> None:
     # GIVEN
     area.list_chip.click()
     toggles = toggled_views(area)
+
     # WHEN
     area.show_list(True)
+
     # THEN
     assert toggles == []
 
@@ -524,8 +587,10 @@ def test_the_list_chip_shows_the_graph_again(area: GraphArea) -> None:
     # GIVEN
     area.graph_view.setFocus()
     area.list_chip.click()
+
     # WHEN
     area.list_chip.click()
+
     # THEN
     assert area.shown_view() is area.graph_view
     assert area.graph_view.hasFocus()
@@ -536,8 +601,10 @@ def test_the_list_chip_shows_the_graph_again(area: GraphArea) -> None:
 def test_switching_views_without_the_focus_leaves_the_focus_alone(area: GraphArea) -> None:
     # GIVEN
     area.list_chip.setFocus()
+
     # WHEN
     area.show_list(True)
+
     # THEN
     assert area.list_chip.hasFocus()
     assert not area.graph_list.hasFocus()
@@ -547,8 +614,10 @@ def test_tab_goes_from_the_filter_chip_to_the_list_chip(area: GraphArea) -> None
     # GIVEN
     area.activateWindow()
     area.filter_chip.setFocus()
+
     # WHEN
     QTest.keyClick(area.filter_chip, Qt.Key.Key_Tab)
+
     # THEN
     assert area.list_chip.hasFocus()
 
@@ -563,8 +632,10 @@ def test_tab_goes_from_the_chips_to_the_shown_view(
     area.activateWindow()
     area.show_list(list_shown)
     area.list_chip.setFocus()
+
     # WHEN
     QTest.keyClick(area.list_chip, Qt.Key.Key_Tab)
+
     # THEN
     assert getattr(area, view_name).hasFocus()
 
@@ -574,8 +645,10 @@ def test_the_hidden_graph_lets_the_list_speak_for_the_selection(
 ) -> None:
     # GIVEN
     area.show_list(True)
+
     # WHEN
     area.reveal(scenario.acme)
+
     # THEN
     assert area.graph_list.selected_identifier() is None
     assert heard == []
@@ -587,8 +660,10 @@ def test_the_graph_shown_again_speaks_for_the_selection(
     # GIVEN
     area.show_list(True)
     area.show_list(False)
+
     # WHEN
     area.reveal(scenario.holding)
+
     # THEN
     assert heard[-1][0].startswith("HOLDING DUPONT, entreprise")
 
@@ -596,8 +671,10 @@ def test_the_graph_shown_again_speaks_for_the_selection(
 def test_an_empty_graph_hides_the_list_chip(area: GraphArea) -> None:
     # GIVEN
     area.show_list(True)
+
     # WHEN
     area.show_drawing(GraphDrawing())
+
     # THEN
     assert not area.list_chip.isVisible()
     assert not area.zoom_toolbar.isVisible()
@@ -612,6 +689,7 @@ def test_every_control_is_reachable_with_the_keyboard(
     chip = FilterChip(icon_factory)
     qtbot.addWidget(toolbar)
     qtbot.addWidget(chip)
+
     # THEN
     controls: list[QWidget] = [*toolbar.buttons, chip]
     assert all(control.focusPolicy() & Qt.FocusPolicy.TabFocus for control in controls)
@@ -633,5 +711,6 @@ def test_every_control_is_reachable_with_the_keyboard(
 def test_the_graph_takes_the_keyboard_focus(view: GraphView) -> None:
     # WHEN
     policy = view.focusPolicy()
+
     # THEN
     assert policy & Qt.FocusPolicy.TabFocus

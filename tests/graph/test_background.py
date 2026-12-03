@@ -98,6 +98,7 @@ def test_a_task_runs_outside_the_interface_thread(
 
     # WHEN
     task_thread = run(qtbot, BackgroundJob(settings, thread_of_the_task), started_jobs)
+
     # THEN
     assert task_thread != threading.get_ident()
 
@@ -109,12 +110,14 @@ def test_a_job_runs_until_its_task_ends(
     release = threading.Event()
     job = BackgroundJob(settings, lambda session: release.wait(SIGNAL_TIMEOUT_MILLISECONDS))
     started_jobs.append(job)
+
     # WHEN
     with qtbot.waitSignal(job.succeeded, timeout=SIGNAL_TIMEOUT_MILLISECONDS):
         job.start()
         running = job.is_running()
         release.set()
     job.wait()
+
     # THEN
     assert running
     assert not job.is_running()
@@ -123,6 +126,7 @@ def test_a_job_runs_until_its_task_ends(
 def test_a_job_is_not_running_before_it_starts(settings: CollectionSettings) -> None:
     # WHEN
     job = BackgroundJob(settings, lambda session: None)
+
     # THEN
     assert not job.is_running()
 
@@ -132,6 +136,7 @@ def test_a_search_runs_in_the_background(
 ) -> None:
     # WHEN
     search_page = run(qtbot, search_job(settings, "dupont services"), started_jobs)
+
     # THEN
     assert isinstance(search_page, CompanySearchPage)
     assert [company.siren for company in search_page.companies] == ["222222222"]
@@ -145,8 +150,10 @@ def test_a_register_search_marks_the_companies_already_in_the_investigation(
     assert isinstance(before, RegisterSearchResults)
     acme = before.results[0]
     run(qtbot, add_company_job(settings, acme.company, before.page.response), started_jobs)
+
     # WHEN
     after = run(qtbot, register_search_job(settings, "lilas"), started_jobs)
+
     # THEN
     assert isinstance(after, RegisterSearchResults)
     assert [result.in_investigation for result in after.results] == [True, False, False]
@@ -161,12 +168,14 @@ def test_a_company_found_by_a_search_is_added_in_the_background(
     # GIVEN
     search_page = run(qtbot, search_job(settings, "acme plomberie"), started_jobs)
     assert isinstance(search_page, CompanySearchPage)
+
     # WHEN
     run(
         qtbot,
         add_company_job(settings, search_page.companies[0], search_page.response),
         started_jobs,
     )
+
     # THEN
     assert entity_identifiers(library) == {"company:111111111"}
 
@@ -179,8 +188,10 @@ def test_an_expansion_runs_in_the_background(
 ) -> None:
     # GIVEN
     add_dupont_services(qtbot, settings, started_jobs)
+
     # WHEN
     report = run(qtbot, expansion_job(settings, "company:222222222", 2), started_jobs)
+
     # THEN
     assert isinstance(report, ExpansionReport)
     assert "company:111111111" in report.changes.new_entities
@@ -222,6 +233,7 @@ def test_an_expected_failure_reaches_the_interface_as_a_french_message(
 ) -> None:
     # WHEN
     failure = failure_of(qtbot, create_job(settings), started_jobs)
+
     # THEN
     assert failure == message
 
@@ -231,8 +243,10 @@ def test_a_missing_investigation_is_reported(
 ) -> None:
     # GIVEN
     missing = CollectionSettings(settings.library, "enquete-absente", settings.environment)
+
     # WHEN
     failure = failure_of(qtbot, search_job(missing, "acme"), started_jobs)
+
     # THEN
     assert failure == "L'enquête «\u00a0enquete-absente\u00a0» est introuvable."
 
@@ -249,6 +263,7 @@ def test_an_unexpected_failure_is_logged_and_reported_without_details(
 
     # WHEN
     message = failure_of(qtbot, BackgroundJob(settings, broken_task), started_jobs)
+
     # THEN
     assert message == (
         "La collecte s'est arrêtée sur une erreur inattendue. "
@@ -268,10 +283,12 @@ def test_waiting_for_a_job_returns_once_its_task_is_done(settings: CollectionSet
 
     job = BackgroundJob(settings, slow_task)
     job.start()
+
     # WHEN
     alive_before = job.worker_thread.is_alive()
     release.set()
     job.wait()
+
     # THEN
     assert alive_before
     assert done == [True]
@@ -289,8 +306,10 @@ def test_an_expansion_reports_its_progress(
     job = expansion_job(settings, "company:222222222", 2)
     reports: list[ExpansionProgress] = []
     job.progressed.connect(reports.append)
+
     # WHEN
     report = run(qtbot, job, started_jobs)
+
     # THEN
     assert isinstance(report, ExpansionReport)
     assert reports[-1].new_entities == len(report.changes.new_entities)
@@ -321,6 +340,7 @@ def test_a_cancelled_search_reports_its_cancellation(
 ) -> None:
     # WHEN
     result = cancellation_of(qtbot, search_job(settings, "acme"), started_jobs)
+
     # THEN
     assert result is None
 
@@ -333,10 +353,12 @@ def test_a_cancelled_expansion_reports_what_it_kept(
 ) -> None:
     # GIVEN
     add_dupont_services(qtbot, settings, started_jobs)
+
     # WHEN
     report = cancellation_of(
         qtbot, expansion_job(settings, "company:222222222", 3, refresh=True), started_jobs
     )
+
     # THEN
     assert isinstance(report, ExpansionReport)
     assert report.cancelled
@@ -349,8 +371,10 @@ def test_a_waiting_job_wakes_up_when_cancelled() -> None:
     sleep = interruptible_sleep(cancellation)
     cancellation.set()
     started = time.monotonic()
+
     # WHEN
     sleep(30)
+
     # THEN
     assert time.monotonic() - started < 5
 
@@ -377,8 +401,10 @@ def test_an_expansion_leaves_signals_computed_for_its_result(
 ) -> None:
     # GIVEN
     add_acme(qtbot, settings, started_jobs)
+
     # WHEN
     run(qtbot, expansion_job(settings, "company:111111111"), started_jobs)
+
     # THEN
     revision, report = stored_report(library)
     assert report is not None
@@ -394,8 +420,10 @@ def test_adding_a_company_leaves_signals_computed_too(
     # GIVEN
     page = run(qtbot, search_job(settings, "lilas"), started_jobs)
     assert isinstance(page, CompanySearchPage)
+
     # WHEN
     run(qtbot, add_company_job(settings, page.companies[0], page.response), started_jobs)
+
     # THEN
     revision, report = stored_report(library)
     assert report is not None
@@ -415,8 +443,10 @@ def test_an_invalid_signal_configuration_does_not_fail_the_expansion(
         investigation.connection.execute("DELETE FROM signal_computation")
     isolated_configuration_directory.mkdir(parents=True)
     (isolated_configuration_directory / "signals.toml").write_text("[rules.inconnue]\n")
+
     # WHEN
     run(qtbot, expansion_job(settings, "company:111111111"), started_jobs)
+
     # THEN
     assert stored_report(settings.library)[1] is None
     assert "Signals left to recompute later" in caplog.text
@@ -431,8 +461,10 @@ def test_a_layout_places_new_entities_in_the_background(
     # GIVEN
     with library.open(INVESTIGATION_NAME) as investigation:
         plumbers_scenario(InvestigationBuilder(investigation.connection))
+
     # WHEN
     placed = run(qtbot, layout_job(settings), started_jobs)
+
     # THEN
     assert placed == 9
     assert len(positions_of(library)) == 9
@@ -448,8 +480,10 @@ def test_a_layout_places_nothing_once_every_entity_has_its_place(
     with library.open(INVESTIGATION_NAME) as investigation:
         plumbers_scenario(InvestigationBuilder(investigation.connection))
     run(qtbot, layout_job(settings), started_jobs)
+
     # WHEN
     placed = run(qtbot, layout_job(settings), started_jobs)
+
     # THEN
     assert placed == 0
 
@@ -468,8 +502,10 @@ def test_a_cancelled_layout_saves_nothing(
     # GIVEN
     with library.open(INVESTIGATION_NAME) as investigation:
         plumbers_scenario(InvestigationBuilder(investigation.connection))
+
     # WHEN
     result = cancellation_of(qtbot, layout_job(settings), started_jobs)
+
     # THEN
     assert result is None
     assert positions_of(library) == {}
@@ -491,11 +527,13 @@ def test_the_interface_stays_responsive_while_500_entities_are_laid_out(
     timer.start()
     job = layout_job(settings)
     started_jobs.append(job)
+
     # WHEN
     with qtbot.waitSignal(job.succeeded, timeout=60_000) as blocker:
         job.start()
     timer.stop()
     job.wait()
+
     # THEN
     assert blocker.args == [500]
     assert len(ticks) >= 5
@@ -519,12 +557,14 @@ def test_jobs_on_the_same_investigation_take_turns(
     started_jobs.extend([first, second])
     first.start()
     qtbot.waitUntil(lambda: order == ["first starts"])
+
     # WHEN
     with qtbot.waitSignal(second.succeeded, timeout=SIGNAL_TIMEOUT_MILLISECONDS):
         second.start()
         time.sleep(0.2)
         assert order == ["first starts"]
         release.set()
+
     # THEN
     assert order == ["first starts", "first ends", "second runs"]
 
@@ -546,9 +586,11 @@ def test_a_job_waiting_for_its_turn_can_be_cancelled(
     first.start()
     assert started.wait(SIGNAL_TIMEOUT_MILLISECONDS / 1000)
     waiting.start()
+
     # WHEN
     with qtbot.waitSignal(waiting.cancelled, timeout=SIGNAL_TIMEOUT_MILLISECONDS) as cancelled:
         waiting.cancel()
+
     # THEN
     assert cancelled.signal_triggered
     release.set()
@@ -574,8 +616,10 @@ def test_jobs_on_other_investigations_do_not_wait(
     started_jobs.extend([first, other])
     first.start()
     assert started.wait(SIGNAL_TIMEOUT_MILLISECONDS / 1000)
+
     # WHEN
     result = run(qtbot, other, started_jobs)
+
     # THEN
     assert result == 1
     assert first.is_running()
@@ -591,8 +635,10 @@ def test_moved_positions_are_saved_in_the_background(
     # GIVEN
     with library.open(INVESTIGATION_NAME) as investigation:
         scenario = plumbers_scenario(InvestigationBuilder(investigation.connection))
+
     # WHEN
     run(qtbot, move_job(settings, {scenario.acme: (5.0, 6.0)}), started_jobs)
+
     # THEN
     assert positions_of(library) == {scenario.acme: Position(5.0, 6.0, moved_by_investigator=True)}
 
@@ -608,8 +654,10 @@ def test_a_layout_can_start_again_from_the_moved_positions(
         scenario = plumbers_scenario(InvestigationBuilder(investigation.connection))
     run(qtbot, layout_job(settings), started_jobs)
     run(qtbot, move_job(settings, {scenario.acme: (1.0, 1.0)}), started_jobs)
+
     # WHEN
     placed = run(qtbot, layout_job(settings, again=True), started_jobs)
+
     # THEN
     assert placed == 8
 
@@ -619,8 +667,10 @@ def test_the_notices_of_a_company_are_refreshed_in_the_background(
 ) -> None:
     # GIVEN
     add_acme(qtbot, settings, started_jobs)
+
     # WHEN
     report = run(qtbot, notices_refresh_job(settings, "company:111111111"), started_jobs)
+
     # THEN
     assert isinstance(report, ExpansionReport)
     assert report.changes.new_entities == ()

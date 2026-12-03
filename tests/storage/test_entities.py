@@ -26,6 +26,7 @@ from lacis.storage.entities import (
 def test_a_company_is_identified_by_its_siren() -> None:
     # WHEN
     identifier = company_identifier("222 222 222")
+
     # THEN
     assert identifier == "company:222222222"
 
@@ -33,6 +34,7 @@ def test_a_company_is_identified_by_its_siren() -> None:
 def test_an_establishment_is_identified_by_its_siret() -> None:
     # WHEN
     identifier = establishment_identifier("222 222 222 00015")
+
     # THEN
     assert identifier == "establishment:22222222200015"
 
@@ -42,6 +44,7 @@ def test_a_malformed_siren_is_refused(siren: str) -> None:
     # WHEN
     with pytest.raises(InvalidIdentifierError) as refusal:
         company_identifier(siren)
+
     # THEN
     assert "9 digits" in str(refusal.value)
 
@@ -51,6 +54,7 @@ def test_a_malformed_siret_is_refused(siret: str) -> None:
     # WHEN
     with pytest.raises(InvalidIdentifierError) as refusal:
         establishment_identifier(siret)
+
     # THEN
     assert "14 digits" in str(refusal.value)
 
@@ -58,6 +62,7 @@ def test_a_malformed_siret_is_refused(siret: str) -> None:
 def test_a_person_is_identified_by_name_month_of_birth_and_company() -> None:
     # WHEN
     jean = person_identifier("DUPONT", "Jean", "1980-05", "222222222")
+
     # THEN
     assert jean.startswith("person:")
     assert jean == person_identifier("Dupont", "jean", "1980-05", "222 222 222")
@@ -71,6 +76,7 @@ def test_namesakes_without_month_of_birth_in_two_companies_are_two_people() -> N
     # WHEN
     first = person_identifier("DUPONT", "Jean", None, "222222222")
     second = person_identifier("DUPONT", "Jean", None, "333333333")
+
     # THEN
     assert first != second
 
@@ -79,6 +85,7 @@ def test_a_person_needs_the_siren_of_their_company() -> None:
     # WHEN
     with pytest.raises(InvalidIdentifierError) as refusal:
         person_identifier("DUPONT", "Jean", "1980-05", "22222222")
+
     # THEN
     assert "9 digits" in str(refusal.value)
 
@@ -88,6 +95,7 @@ def test_a_malformed_month_of_birth_is_refused(month_of_birth: str) -> None:
     # WHEN
     with pytest.raises(InvalidIdentifierError) as refusal:
         person_identifier("DUPONT", "Jean", month_of_birth, "222222222")
+
     # THEN
     assert "YYYY-MM" in str(refusal.value)
 
@@ -96,6 +104,7 @@ def test_a_person_needs_a_last_name() -> None:
     # WHEN
     with pytest.raises(InvalidIdentifierError) as refusal:
         person_identifier(" ", "Jean", None, "222222222")
+
     # THEN
     assert "last name" in str(refusal.value)
 
@@ -103,6 +112,7 @@ def test_a_person_needs_a_last_name() -> None:
 def test_an_address_is_identified_by_its_comparison_key() -> None:
     # WHEN
     address = address_identifier("12 rue des Lilas 31000 Toulouse")
+
     # THEN
     assert address.startswith("address:")
     assert address == address_identifier("12, RUE DES LILAS, 31000 TOULOUSE")
@@ -114,6 +124,7 @@ def test_an_address_without_words_is_refused() -> None:
     # WHEN
     with pytest.raises(InvalidIdentifierError) as refusal:
         address_identifier(" , ")
+
     # THEN
     assert str(refusal.value) == "An address cannot be empty"
 
@@ -121,6 +132,7 @@ def test_an_address_without_words_is_refused() -> None:
 def test_a_foreign_company_is_identified_by_its_name_and_country() -> None:
     # WHEN
     invest = foreign_company_identifier("DUPONT INVEST LTD", "Royaume-Uni")
+
     # THEN
     assert invest.startswith("foreign_company:")
     assert invest == foreign_company_identifier("Dupont Invest Ltd.", "ROYAUME UNI")
@@ -132,6 +144,7 @@ def test_a_foreign_company_without_a_name_is_refused() -> None:
     # WHEN
     with pytest.raises(InvalidIdentifierError) as refusal:
         foreign_company_identifier("", "Irlande")
+
     # THEN
     assert str(refusal.value) == "A foreign company needs a name"
 
@@ -152,6 +165,7 @@ def test_a_foreign_company_without_a_name_is_refused() -> None:
 def test_the_kind_is_read_from_the_identifier(entity_identifier: str, kind: EntityKind) -> None:
     # WHEN
     found = kind_of(entity_identifier)
+
     # THEN
     assert found is kind
     assert CollectedEntity(entity_identifier, "label").kind is kind
@@ -192,6 +206,7 @@ def test_every_link_kind_connects_its_entity_kinds(
 ) -> None:
     # WHEN
     link = create_link()
+
     # THEN
     assert link.kind is kind
     assert link.identifier.startswith("link:")
@@ -222,6 +237,7 @@ def test_a_link_between_the_wrong_entity_kinds_is_refused(
     # WHEN
     with pytest.raises(InvalidLinkError) as refusal:
         create_link()
+
     # THEN
     assert "cannot go from" in str(refusal.value)
 
@@ -230,6 +246,7 @@ def test_a_mandate_needs_a_role() -> None:
     # WHEN
     with pytest.raises(InvalidLinkError) as refusal:
         mandate_link(JEAN, DUPONT_SERVICES, "  ")
+
     # THEN
     assert str(refusal.value) == "A mandate has a role, and only a mandate has one"
 
@@ -238,6 +255,7 @@ def test_a_link_other_than_a_mandate_has_no_role() -> None:
     # WHEN
     with pytest.raises(InvalidLinkError) as refusal:
         CollectedLink(SIEGE, LILAS, LinkKind.LOCATED_AT, "Siège")
+
     # THEN
     assert str(refusal.value) == "A mandate has a role, and only a mandate has one"
 
@@ -246,6 +264,7 @@ def test_an_entity_cannot_be_linked_to_itself() -> None:
     # WHEN
     with pytest.raises(InvalidLinkError) as refusal:
         same_person_link(JEAN, JEAN)
+
     # THEN
     assert "two different entities" in str(refusal.value)
 
@@ -253,6 +272,7 @@ def test_an_entity_cannot_be_linked_to_itself() -> None:
 def test_the_role_is_part_of_the_mandate_identity() -> None:
     # WHEN
     president = mandate_link(JEAN, DUPONT_SERVICES, "Président")
+
     # THEN
     assert president.identifier == mandate_link(JEAN, DUPONT_SERVICES, " Président ").identifier
     assert president.identifier == mandate_link(JEAN, DUPONT_SERVICES, "PRESIDENT").identifier
@@ -263,5 +283,6 @@ def test_same_person_links_do_not_depend_on_the_order_of_the_people() -> None:
     # WHEN
     forward = same_person_link(JEAN, JEAN_PIERRE)
     backward = same_person_link(JEAN_PIERRE, JEAN)
+
     # THEN
     assert forward == backward

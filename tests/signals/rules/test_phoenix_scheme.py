@@ -85,6 +85,7 @@ def successor(
 def test_the_rule_ships_with_its_default_thresholds() -> None:
     # WHEN
     defaults = load_configuration(RULES)[RULE.name]
+
     # THEN
     assert RULE in RULES
     assert defaults.severity is Severity.LOW
@@ -101,8 +102,10 @@ def test_a_successor_created_shortly_before_a_liquidated_company_closed_is_flagg
     director = builder.person("Paul", "MARTIN")
     closed = closed_company(builder, director)
     new = successor(builder, director)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.subject == new
     assert finding.justifying_entities == (closed, director)
@@ -122,8 +125,10 @@ def test_a_successor_created_after_the_closing_is_flagged_too(
     director = builder.person("Paul", "MARTIN")
     closed_company(builder, director)
     successor(builder, director, date(2023, 6, 20))
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert "a été créée 5 mois plus tard." in finding.explanation
 
@@ -138,8 +143,10 @@ def test_clues_make_the_signal_stronger_and_severe(
     address = builder.address("12 rue des Lilas 31000 Toulouse")
     builder.registered_office(closed, address)
     builder.registered_office(new, address)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.severity is Severity.HIGH
     assert finding.strength == pytest.approx(1.0)
@@ -153,8 +160,10 @@ def test_another_insolvency_proceeding_is_named_as_such(
     director = builder.person("Paul", "MARTIN")
     closed_company(builder, director, judgment="Jugement de redressement judiciaire")
     successor(builder, director)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert "a fermé le 15/01/2023 après une procédure collective\u00a0;" in finding.explanation
     assert finding.severity is None
@@ -172,8 +181,10 @@ def test_a_company_closed_without_insolvency_is_not_flagged(
     builder.mandate(director, company)
     builder.notice(company, NoticeFamily.REMOVAL, date(2023, 1, 20), "Radiation.")
     successor(builder, director)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -187,8 +198,10 @@ def test_a_company_still_open_is_not_flagged(
     builder.mandate(director, company)
     builder.notice(company, NoticeFamily.INSOLVENCY, date(2022, 6, 14), LIQUIDATION)
     successor(builder, director)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -201,8 +214,10 @@ def test_a_successor_outside_the_window_is_not_flagged(
     closed_company(builder, director)
     successor(builder, director, date(2021, 12, 1))
     successor(builder, director, date(2024, 2, 1), "PLOMBIER TARDIF")
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -213,8 +228,10 @@ def test_the_window_can_be_tuned(builder: InvestigationBuilder, settings: RuleSe
     closed_company(builder, director)
     successor(builder, director, date(2021, 12, 1))
     tuned = replace(settings, thresholds={**settings.thresholds, "window_months": 14})
+
     # WHEN
     [finding] = findings(builder, tuned)
+
     # THEN
     assert "a été créée 13 mois plus tôt." in finding.explanation
 
@@ -228,8 +245,10 @@ def test_another_activity_or_another_director_is_not_flagged(
     other_activity = builder.company("BOULANGERIE MARTIN", date(2022, 11, 10), "10.71C")
     builder.mandate(director, other_activity)
     successor(builder, builder.person("Lucie", "BERNARD"))
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -245,8 +264,10 @@ def test_an_older_company_is_not_a_successor(
     builder.mandate(director, closed)
     builder.notice(closed, NoticeFamily.INSOLVENCY, date(2022, 12, 20), LIQUIDATION)
     successor(builder, director)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -262,8 +283,10 @@ def test_companies_without_known_activity_or_creation_are_left_out(
     closed_company(builder, director)
     undated = builder.company("SANS DATE", None, PLUMBING)
     builder.mandate(director, undated)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -280,8 +303,10 @@ def test_auditors_and_court_appointed_officers_are_excluded(
     builder.mandate(officer, closed, role)
     builder.notice(closed, NoticeFamily.INSOLVENCY, date(2022, 6, 14), LIQUIDATION)
     successor(builder, officer, role=role)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -296,8 +321,10 @@ def test_several_shared_directors_are_named(
     builder.mandate(second, closed)
     new = successor(builder, first)
     builder.mandate(second, new)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert "mêmes dirigeants (Lucie BERNARD, Paul MARTIN)" in finding.explanation
 
@@ -307,8 +334,10 @@ def test_homonyms_not_confirmed_are_two_directors(
 ) -> None:
     # GIVEN
     homonym_directors(builder)
+
     # WHEN
     found = findings(builder, settings)
+
     # THEN
     assert found == []
 
@@ -319,8 +348,10 @@ def test_homonyms_confirmed_as_one_person_are_the_same_director(
     # GIVEN
     jean, jean_pierre = homonym_directors(builder)
     builder.same_person(jean, jean_pierre)
+
     # WHEN
     [finding] = findings(builder, settings)
+
     # THEN
     assert finding.justifying_entities[1:] == (jean, jean_pierre)
     assert "même dirigeant (Jean DUPONT)" in finding.explanation
@@ -332,8 +363,10 @@ def test_probable_homonyms_can_be_the_same_director(
     # GIVEN
     homonym_directors(builder)
     tuned = replace(settings, thresholds={**settings.thresholds, "include_probable": True})
+
     # WHEN
     found = findings(builder, tuned)
+
     # THEN
     assert len(found) == 1
 
@@ -359,6 +392,7 @@ def test_names_are_close_when_most_of_their_words_are_shared(
 ) -> None:
     # WHEN
     found = names_are_close(first, second, 0.5)
+
     # THEN
     assert found is close
 
@@ -366,6 +400,7 @@ def test_names_are_close_when_most_of_their_words_are_shared(
 def test_the_words_of_a_name_leave_out_legal_forms_and_small_words() -> None:
     # WHEN
     words = name_words("SARL Les Plombiers du Sud")
+
     # THEN
     assert words == {"PLOMBIERS", "SUD"}
 
@@ -381,6 +416,7 @@ def test_the_words_of_a_name_leave_out_legal_forms_and_small_words() -> None:
 def test_delays_are_written_in_months(created_on: date, text: str) -> None:
     # WHEN
     written = delay_text(created_on, CLOSED_ON)
+
     # THEN
     assert written == text
 
@@ -417,10 +453,12 @@ def test_the_phoenix_signal_of_the_design_target_appears_on_the_fake_plumbers(
     HomonymDecisionStore(investigation_connection).record(
         jean, jean_pierre, HomonymDecision.SAME_PERSON
     )
+
     # WHEN
     signals = SignalEngine.configured().signals(
         InvestigationContext(investigation_connection, TODAY)
     )
+
     # THEN
     [signal] = [signal for signal in signals if signal.rule == RULE.name]
     assert signal.title == "Schéma phénix"

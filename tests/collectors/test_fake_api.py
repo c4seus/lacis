@@ -155,6 +155,7 @@ def sirets(result: dict[str, Any]) -> list[str]:
 def test_a_search_answers_with_the_structure_of_the_real_api(client: httpx.Client) -> None:
     # WHEN
     payload = search(client, q="chauffage imaginaire")
+
     # THEN
     assert set(payload) == {"results", "total_results", "page", "per_page", "total_pages"}
     [result] = payload["results"]
@@ -174,6 +175,7 @@ def test_a_search_answers_with_the_structure_of_the_real_api(client: httpx.Clien
 def test_a_company_carries_its_head_office_directors_and_counts(client: httpx.Client) -> None:
     # WHEN
     [result] = search(client, q="111111111")["results"]
+
     # THEN
     assert result["nom_complet"] == "CHAUFFAGE IMAGINAIRE"
     assert result["sigle"] == "CI"
@@ -207,6 +209,7 @@ def test_a_search_by_siren_typed_with_spaces_gives_every_establishment(
 ) -> None:
     # WHEN
     [result] = search(client, q="111 111 111")["results"]
+
     # THEN
     assert sirets(result) == ["11111111100015", "11111111100023"]
     assert [item["est_siege"] for item in result["matching_etablissements"]] == [True, False]
@@ -216,6 +219,7 @@ def test_a_search_by_siren_typed_with_spaces_gives_every_establishment(
 def test_a_search_by_siret_gives_the_matching_establishment(client: httpx.Client) -> None:
     # WHEN
     [result] = search(client, q="111 111 111 00023")["results"]
+
     # THEN
     assert sirets(result) == ["11111111100023"]
 
@@ -223,6 +227,7 @@ def test_a_search_by_siret_gives_the_matching_establishment(client: httpx.Client
 def test_an_address_search_ignores_case_and_accents(client: httpx.Client) -> None:
     # WHEN
     [result] = search(client, q="quai de l'ecluse albi")["results"]
+
     # THEN
     assert sirets(result) == ["11111111100023"]
 
@@ -233,6 +238,7 @@ def test_a_search_by_director_or_acronym_finds_the_company(
 ) -> None:
     # WHEN
     found = sirens(search(client, q=query))
+
     # THEN
     assert found == ["111111111"]
 
@@ -251,6 +257,7 @@ def test_a_search_by_person_name_finds_the_companies_they_direct(
 ) -> None:
     # WHEN
     found = sirens(search(client, **parameters))
+
     # THEN
     assert found == expected
 
@@ -258,6 +265,7 @@ def test_a_search_by_person_name_finds_the_companies_they_direct(
 def test_an_unknown_siren_gives_an_empty_first_page(client: httpx.Client) -> None:
     # WHEN
     payload = search(client, q="123456780")
+
     # THEN
     assert payload == {
         "results": [],
@@ -272,6 +280,7 @@ def test_an_unknown_siren_gives_an_empty_first_page(client: httpx.Client) -> Non
 def test_an_unknown_company_gives_no_result(client: httpx.Client, query: str) -> None:
     # WHEN
     payload = search(client, q=query)
+
     # THEN
     assert payload["results"] == []
 
@@ -285,6 +294,7 @@ def test_a_non_diffusible_company_is_found_only_by_what_it_discloses(
 ) -> None:
     # WHEN
     found = sirens(search(client, q=query))
+
     # THEN
     assert found == expected
 
@@ -292,6 +302,7 @@ def test_a_non_diffusible_company_is_found_only_by_what_it_discloses(
 def test_a_non_diffusible_company_found_by_siren_hides_its_fields(client: httpx.Client) -> None:
     # WHEN
     [result] = search(client, q="999999999")["results"]
+
     # THEN
     assert result["nom_complet"] == NON_DIFFUSIBLE
     assert result["statut_diffusion"] == "P"
@@ -307,6 +318,7 @@ def test_a_non_diffusible_company_found_by_siren_hides_its_fields(client: httpx.
 def test_search_results_are_paginated(client: httpx.Client) -> None:
     # WHEN
     second_page = search(client, q="gaillac", page="2", per_page="1")
+
     # THEN
     assert sirens(second_page) == ["999999999"]
     assert second_page["total_results"] == 2
@@ -318,6 +330,7 @@ def test_search_results_are_paginated(client: httpx.Client) -> None:
 def test_a_page_after_the_last_one_is_empty(client: httpx.Client) -> None:
     # WHEN
     third_page = search(client, q="gaillac", page="3", per_page="1")
+
     # THEN
     assert sirens(third_page) == []
 
@@ -337,6 +350,7 @@ def test_an_invalid_search_is_refused_like_the_real_api(
 ) -> None:
     # WHEN
     response = client.get(COMPANY_SEARCH_URL, params=parameters)
+
     # THEN
     assert response.status_code == 400
     assert response.json() == {"erreur": message}
@@ -345,6 +359,7 @@ def test_an_invalid_search_is_refused_like_the_real_api(
 def test_notices_answer_with_the_structure_of_the_real_api(client: httpx.Client) -> None:
     # WHEN
     payload = notices(client, where='registre="111111111"')
+
     # THEN
     assert set(payload) == {"total_count", "results"}
     assert payload["total_count"] == 3
@@ -354,6 +369,7 @@ def test_notices_answer_with_the_structure_of_the_real_api(client: httpx.Client)
 def test_a_notice_describes_the_company_and_its_publication(client: httpx.Client) -> None:
     # WHEN
     [record] = notices(client, where='registre="111111111"', limit="1")["results"]
+
     # THEN
     assert record["id"] == "A202000010001"
     assert record["publicationavis"] == "A"
@@ -373,6 +389,7 @@ def test_a_notice_describes_the_company_and_its_publication(client: httpx.Client
 def test_notice_details_are_json_text_like_in_the_real_api(client: httpx.Client) -> None:
     # WHEN
     [record] = notices(client, where='registre="111111111"', limit="1")["results"]
+
     # THEN
     persons = json.loads(record["listepersonnes"])
     assert persons["personne"]["denomination"] == "CHAUFFAGE IMAGINAIRE"
@@ -386,6 +403,7 @@ def test_notices_are_sorted_oldest_first_from_an_offset(client: httpx.Client) ->
     oldest_last = notices(
         client, where='registre="111111111"', order_by="dateparution", offset="2"
     )
+
     # THEN
     assert [record["dateparution"] for record in oldest_last["results"]] == ["2024-07-01"]
 
@@ -395,6 +413,7 @@ def test_notices_are_sorted_newest_first_and_limited(client: httpx.Client) -> No
     newest_first = notices(
         client, where='registre="111 111 111"', order_by="dateparution desc", limit="2"
     )
+
     # THEN
     assert [record["dateparution"] for record in newest_first["results"]] == [
         "2024-07-01",
@@ -406,6 +425,7 @@ def test_notices_are_sorted_newest_first_and_limited(client: httpx.Client) -> No
 def test_notices_without_filter_are_all_listed(client: httpx.Client) -> None:
     # WHEN
     payload = notices(client)
+
     # THEN
     assert payload["total_count"] == len(NOTICES)
 
@@ -413,6 +433,7 @@ def test_notices_without_filter_are_all_listed(client: httpx.Client) -> None:
 def test_notices_of_an_unknown_company_are_an_empty_list(client: httpx.Client) -> None:
     # WHEN
     payload = notices(client, where='registre="123456780"')
+
     # THEN
     assert payload == {"total_count": 0, "results": []}
 
@@ -432,6 +453,7 @@ def test_an_invalid_notice_query_is_refused_like_the_real_api(
 ) -> None:
     # WHEN
     response = client.get(BODACC_RECORDS_URL, params=parameters)
+
     # THEN
     assert response.status_code == 400
     assert response.json() == {"error_code": "InvalidRESTParameterError", "message": message}
@@ -440,6 +462,7 @@ def test_an_invalid_notice_query_is_refused_like_the_real_api(
 def test_an_unknown_endpoint_is_not_found(client: httpx.Client) -> None:
     # WHEN
     response = client.get("https://recherche-entreprises.api.gouv.fr/near_point")
+
     # THEN
     assert response.status_code == 404
     assert response.json() == {"erreur": "Ressource inconnue : /near_point"}
@@ -451,8 +474,10 @@ def test_the_fake_api_remembers_the_requests_it_received(
 ) -> None:
     # GIVEN
     search(client, q="gaillac")
+
     # WHEN
     notices(client)
+
     # THEN
     assert [str(request.url.copy_with(query=None)) for request in fake_api.requests] == [
         COMPANY_SEARCH_URL,
@@ -465,11 +490,13 @@ def test_the_collector_client_reaches_the_fake_api_without_network(
 ) -> None:
     # GIVEN
     client = CollectorHttpClient(response_store, collection_log, httpx.MockTransport(fake_api))
+
     # WHEN
     try:
         stored = client.get(ResponseSource.COMPANY_REGISTER, COMPANY_SEARCH_URL, {"q": "ci"})
     finally:
         client.close()
+
     # THEN
     assert sirens(json.loads(stored.body)) == ["111111111"]
     assert len(fake_api.requests) == 1

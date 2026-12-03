@@ -81,6 +81,7 @@ def test_the_page_loads_nothing_from_outside_the_file(
 ) -> None:
     # WHEN
     page = page_of(builder, scenario, tmp_path / "graphe.html")
+
     # THEN
     assert "default-src 'none'" in page
     assert '<meta name="referrer" content="no-referrer">' in page
@@ -99,6 +100,7 @@ def test_the_page_inlines_its_style_script_and_themes(
 ) -> None:
     # WHEN
     page = page_of(builder, scenario, tmp_path / "graphe.html")
+
     # THEN
     assert (TEMPLATE_DIRECTORY / "graph.css").read_text(encoding="utf-8") in page
     assert (TEMPLATE_DIRECTORY / "graph.js").read_text(encoding="utf-8") in page
@@ -116,6 +118,7 @@ def test_the_page_carries_the_investigation_and_its_graph(
 ) -> None:
     # WHEN
     data = data_of(page_of(builder, scenario, tmp_path / "graphe.html"))
+
     # THEN
     assert data["investigation"] == {
         "name": "faux-plombiers-31",
@@ -140,6 +143,7 @@ def test_each_node_carries_its_drawing_and_its_details(
 ) -> None:
     # WHEN
     data = data_of(page_of(builder, scenario, tmp_path / "graphe.html"))
+
     # THEN
     acme = node_of(data, scenario.acme)
     assert acme["label"] == "ACME PLOMBERIE"
@@ -174,6 +178,7 @@ def test_text_from_the_investigation_cannot_break_out_of_the_data(
 ) -> None:
     # WHEN
     page = page_of(builder, scenario, tmp_path / "graphe.html")
+
     # THEN
     assert page.count("</script>") == 2
     assert "\\u003c/script>\\u003cb>gras\\u003c/b>" in page
@@ -182,6 +187,7 @@ def test_text_from_the_investigation_cannot_break_out_of_the_data(
 def test_placeholders_in_the_investigation_are_kept_as_written() -> None:
     # WHEN
     page = html_page({"label": "{{style}}"}, "{{script}} <b>")
+
     # THEN
     assert "<title>{{script}} &lt;b&gt;</title>" in page
     assert '{"label":"{{style}}"}' in page
@@ -192,8 +198,10 @@ def test_the_filtered_view_keeps_only_the_entities_shown(
 ) -> None:
     # GIVEN
     shown = frozenset({scenario.acme, scenario.jean_pierre})
+
     # WHEN
     data = data_of(page_of(builder, scenario, tmp_path / "graphe.html", shown))
+
     # THEN
     assert {node["id"] for node in data["nodes"]} == shown
     assert [(edge["source"], edge["target"]) for edge in data["edges"]] == [
@@ -209,8 +217,10 @@ def test_stored_positions_are_kept_and_others_are_laid_out_without_being_saved(
     # GIVEN
     store = PositionStore(builder.connection)
     store.save({scenario.acme: Position(120.0, -40.0, moved_by_investigator=True)})
+
     # WHEN
     drawing = placed_drawing(builder.connection, None)
+
     # THEN
     acme = drawing.require_node(scenario.acme)
     assert (acme.x, acme.y) == (120.0, -40.0)
@@ -228,8 +238,10 @@ def test_a_laid_out_investigation_keeps_its_drawing(
             for number, entity in enumerate(builder.graph_store.entities())
         }
     )
+
     # WHEN
     drawing = placed_drawing(builder.connection, None)
+
     # THEN
     assert sorted(node.x for node in drawing.nodes) == [
         float(number * 100) for number in range(len(drawing.nodes))

@@ -23,6 +23,7 @@ def test_source_changes_need_test_changes(
 ) -> None:
     # WHEN
     missing = missing_tests(paths, labels)
+
     # THEN
     assert missing is expected
 
@@ -56,8 +57,10 @@ def test_main_fails_when_only_the_source_changes(repository: Path) -> None:
     # GIVEN
     base = commit_file(repository, "README.md")
     head = commit_file(repository, "src/lacis/graph.py")
+
     # WHEN
     status = main([base, head])
+
     # THEN
     assert status == 1
 
@@ -69,8 +72,10 @@ def test_main_passes_with_the_exemption_label(
     base = commit_file(repository, "README.md")
     head = commit_file(repository, "src/lacis/graph.py")
     monkeypatch.setenv("PULL_REQUEST_LABELS", json.dumps(["no-tests-needed"]))
+
     # WHEN
     status = main([base, head])
+
     # THEN
     assert status == 0
 
@@ -80,8 +85,10 @@ def test_main_passes_when_tests_change_too(repository: Path) -> None:
     base = commit_file(repository, "README.md")
     commit_file(repository, "src/lacis/graph.py")
     head = commit_file(repository, "tests/test_graph.py")
+
     # WHEN
     status = main([base, head])
+
     # THEN
     assert status == 0
 
@@ -89,5 +96,6 @@ def test_main_passes_when_tests_change_too(repository: Path) -> None:
 def test_main_requires_a_base_and_a_head() -> None:
     # WHEN
     status = main(["only-one"])
+
     # THEN
     assert status == USAGE_ERROR

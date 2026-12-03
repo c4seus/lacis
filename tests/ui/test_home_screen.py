@@ -57,6 +57,7 @@ def test_investigations_are_shown_as_cards_the_most_recent_first(
 ) -> None:
     # WHEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # THEN
     assert [card.name_label.text() for card in home_screen.cards] == [
         "faux-plombiers-31",
@@ -70,6 +71,7 @@ def test_a_card_shows_the_question_counts_and_last_change(
 ) -> None:
     # WHEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # THEN
     card = home_screen.cards[0]
     assert card.question_label.text() == (
@@ -90,6 +92,7 @@ def test_cards_are_laid_out_in_two_columns(
 ) -> None:
     # WHEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # THEN
     first, second, third = home_screen.cards
     assert first.y() == second.y()
@@ -104,8 +107,10 @@ def test_refreshing_the_home_screen_shows_new_investigations(
     # GIVEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
     library.create("rafale-marseille", "Qui a créé quatre sociétés en trois semaines ?")
+
     # WHEN
     home_screen.refresh()
+
     # THEN
     assert home_screen.cards[0].name_label.text() == "rafale-marseille"
     assert len(home_screen.cards) == 4
@@ -117,8 +122,10 @@ def test_a_problem_replaces_the_question_on_its_card(
     # GIVEN
     broken = library.directory_of("fournisseur-acme") / DATABASE_FILE_NAME
     broken.write_bytes(b"pas une base SQLite")
+
     # WHEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # THEN
     card = next(card for card in home_screen.cards if card.summary.name == "fournisseur-acme")
     assert card.question_label.text() == "La base de données de cette enquête est illisible."
@@ -129,6 +136,7 @@ def test_a_problem_replaces_the_question_on_its_card(
 def test_counts_are_plural_from_two(count: int, written: str) -> None:
     # WHEN
     text = counted(count, "entité", "entités")
+
     # THEN
     assert text == written
 
@@ -141,6 +149,7 @@ def test_the_main_window_opens_on_the_home_screen(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller, library)
+
     # THEN
     assert main_window.home_screen.isVisible()
     assert main_window.home_screen.title_label.text() == "Enquêtes"
@@ -152,6 +161,7 @@ def test_an_empty_library_shows_an_invitation_to_create_an_investigation(
 ) -> None:
     # WHEN
     home_screen = open_home_screen(qtbot, InvestigationLibrary(tmp_path / "vide"), icon_factory)
+
     # THEN
     assert home_screen.cards == []
     assert home_screen.empty_state.isVisible()
@@ -163,8 +173,10 @@ def test_the_invitation_opens_the_creation_form(
 ) -> None:
     # GIVEN
     home_screen = open_home_screen(qtbot, InvestigationLibrary(tmp_path / "vide"), icon_factory)
+
     # WHEN
     home_screen.create_first_button.click()
+
     # THEN
     assert home_screen.new_investigation_panel.isVisible()
     assert not home_screen.empty_state.isVisible()
@@ -178,8 +190,10 @@ def test_the_invitation_disappears_once_an_investigation_exists(
     library = InvestigationLibrary(tmp_path / "vide")
     home_screen = open_home_screen(qtbot, library, icon_factory)
     library.create("faux-plombiers-31", "")
+
     # WHEN
     home_screen.refresh()
+
     # THEN
     assert not home_screen.empty_state.isVisible()
     assert len(home_screen.cards) == 1
@@ -190,6 +204,7 @@ def test_investigations_hide_the_invitation(
 ) -> None:
     # WHEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # THEN
     assert not home_screen.empty_state.isVisible()
 
@@ -199,6 +214,7 @@ def test_the_creation_form_waits_for_the_new_investigation_button(
 ) -> None:
     # WHEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # THEN
     assert not home_screen.new_investigation_panel.isVisible()
 
@@ -208,8 +224,10 @@ def test_the_new_investigation_button_opens_the_creation_form_above_the_cards(
 ) -> None:
     # GIVEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # WHEN
     home_screen.new_investigation_button.click()
+
     # THEN
     panel = home_screen.new_investigation_panel
     assert panel.isVisible()
@@ -223,8 +241,10 @@ def test_cancelling_the_first_creation_brings_the_invitation_back(
     # GIVEN
     home_screen = open_home_screen(qtbot, InvestigationLibrary(tmp_path / "vide"), icon_factory)
     home_screen.create_first_button.click()
+
     # WHEN
     home_screen.new_investigation_panel.cancel_button.click()
+
     # THEN
     assert home_screen.empty_state.isVisible()
     assert home_screen.create_first_button.hasFocus()
@@ -236,8 +256,10 @@ def test_cancelling_a_creation_gives_the_focus_back_to_the_new_investigation_but
     # GIVEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
     home_screen.new_investigation_button.click()
+
     # WHEN
     home_screen.new_investigation_panel.cancel_button.click()
+
     # THEN
     assert home_screen.new_investigation_button.hasFocus()
     assert not home_screen.empty_state.isVisible()
@@ -258,8 +280,10 @@ def test_a_created_investigation_is_opened(
     main_window.home_screen.new_investigation_button.click()
     fields = main_window.home_screen.new_investigation_panel.fields
     fields.fill("rafale-marseille", "Qui a créé quatre sociétés en trois semaines ?")
+
     # WHEN
     main_window.home_screen.new_investigation_panel.create_button.click()
+
     # THEN
     assert main_window.current_investigation == "rafale-marseille"
     assert main_window.investigation_page.header.question_label.text() == (
@@ -277,8 +301,10 @@ def test_the_file_menu_starts_a_creation_from_any_page(
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller, library)
     main_window.open_investigation("fournisseur-acme")
+
     # WHEN
     main_window.main_menu_bar.new_investigation_action.trigger()
+
     # THEN
     assert main_window.pages.currentWidget() is main_window.home_screen
     assert main_window.current_investigation is None
@@ -295,8 +321,10 @@ def test_starting_a_creation_again_gives_the_focus_to_its_name(
     main_window = open_main_window(qtbot, settings, theme_controller, library)
     main_window.open_investigation("fournisseur-acme")
     main_window.main_menu_bar.new_investigation_action.trigger()
+
     # WHEN
     main_window.main_menu_bar.new_investigation_action.trigger()
+
     # THEN
     assert main_window.home_screen.new_investigation_panel.fields.name_field.input.hasFocus()
 
@@ -309,8 +337,10 @@ def test_clicking_a_card_opens_its_investigation(
 ) -> None:
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller, library)
+
     # WHEN
     QTest.mouseClick(card_named(main_window, "faux-plombiers-31"), Qt.MouseButton.LeftButton)
+
     # THEN
     assert main_window.current_investigation == "faux-plombiers-31"
     assert main_window.pages.currentWidget() is main_window.investigation_page
@@ -336,8 +366,10 @@ def test_a_focused_card_opens_with_the_keyboard(
     main_window = open_main_window(qtbot, settings, theme_controller, library)
     card = card_named(main_window, "serie-montpellier")
     card.setFocus()
+
     # WHEN
     QTest.keyClick(card, key)
+
     # THEN
     assert main_window.current_investigation == "serie-montpellier"
 
@@ -350,6 +382,7 @@ def test_cards_are_reached_with_tab(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller, library)
+
     # THEN
     order = tab_order(main_window)
     cards = main_window.home_screen.cards
@@ -367,9 +400,11 @@ def test_other_keys_and_buttons_do_not_open_a_card(
     main_window = open_main_window(qtbot, settings, theme_controller, library)
     card = card_named(main_window, "serie-montpellier")
     card.setFocus()
+
     # WHEN
     QTest.keyClick(card, Qt.Key.Key_A)
     QTest.mouseClick(card, Qt.MouseButton.RightButton)
+
     # THEN
     assert main_window.current_investigation is None
 
@@ -383,8 +418,10 @@ def test_going_back_shows_the_home_screen_again(
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller, library)
     main_window.open_investigation("fournisseur-acme")
+
     # WHEN
     main_window.header_bar.breadcrumb.links[0].click()
+
     # THEN
     assert main_window.current_investigation is None
     assert main_window.pages.currentWidget() is main_window.home_screen
@@ -411,8 +448,10 @@ def test_an_investigation_that_cannot_be_opened_is_reported(
     database = library.directory_of("fournisseur-acme") / DATABASE_FILE_NAME
     database.write_bytes(b"pas une base SQLite")
     main_window.open_investigation("fournisseur-acme")
+
     # WHEN
     main_window.open_investigation("absente")
+
     # THEN
     assert warnings == [
         (
@@ -429,8 +468,10 @@ def test_each_card_has_an_actions_button_named_after_its_investigation(
 ) -> None:
     # GIVEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # WHEN
     card = home_screen.cards[0]
+
     # THEN
     assert card.more_button.accessibleName() == "Actions de l'enquête faux-plombiers-31"
     assert card.more_button.menu() is card.actions_menu
@@ -442,6 +483,7 @@ def test_each_card_has_an_actions_button_named_after_its_investigation(
 def test_the_actions_of_a_card_are_named_after_its_investigation() -> None:
     # WHEN
     name = actions_name("serie-montpellier")
+
     # THEN
     assert name == "Actions de l'enquête serie-montpellier"
 
@@ -456,8 +498,10 @@ def test_clicking_the_actions_button_does_not_open_the_investigation(
     card = home_screen.cards[0]
     menu = card.actions_menu
     menu.aboutToShow.connect(lambda: QTimer.singleShot(0, menu, menu.close))
+
     # WHEN
     QTest.mouseClick(card.more_button, Qt.MouseButton.LeftButton)
+
     # THEN
     assert opened == []
 
@@ -468,8 +512,10 @@ def test_a_release_without_a_press_does_not_open_a_card(
     # GIVEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
     opened = opened_investigations(home_screen)
+
     # WHEN
     QTest.mouseRelease(home_screen.cards[0], Qt.MouseButton.LeftButton)
+
     # THEN
     assert opened == []
 
@@ -487,9 +533,11 @@ def test_a_click_that_started_with_another_button_does_not_open_a_card(
     home_screen = open_home_screen(qtbot, library, icon_factory)
     opened = opened_investigations(home_screen)
     card = home_screen.cards[0]
+
     # WHEN
     QTest.mousePress(card, Qt.MouseButton.RightButton)
     QTest.mouseRelease(card, Qt.MouseButton.LeftButton)
+
     # THEN
     assert opened == []
 
@@ -501,8 +549,10 @@ def test_a_card_opens_on_a_click_that_started_on_it(
     home_screen = open_home_screen(qtbot, library, icon_factory)
     opened = opened_investigations(home_screen)
     card = home_screen.cards[0]
+
     # WHEN
     QTest.mouseClick(card, Qt.MouseButton.LeftButton)
+
     # THEN
     assert opened == [card.summary.name]
 
@@ -512,8 +562,10 @@ def test_editing_a_card_opens_the_edit_dialog_with_its_investigation(
 ) -> None:
     # GIVEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # WHEN
     home_screen.card_named("serie-montpellier").edit_action.trigger()
+
     # THEN
     dialog = home_screen.edit_dialog
     assert dialog is not None
@@ -533,8 +585,10 @@ def test_a_saved_edit_updates_the_cards_and_focuses_the_edited_one(
     dialog = home_screen.edit_dialog
     assert dialog is not None
     dialog.fields.fill("fournisseur-acme-2026", "Ce fournisseur paie-t-il ses dettes ?")
+
     # WHEN
     dialog.save_button.click()
+
     # THEN
     card = home_screen.card_named("fournisseur-acme-2026")
     assert card.question_label.text() == "Ce fournisseur paie-t-il ses dettes ?"
@@ -548,8 +602,10 @@ def test_an_unreadable_investigation_cannot_be_edited(
     # GIVEN
     broken = library.directory_of("fournisseur-acme") / DATABASE_FILE_NAME
     broken.write_bytes(b"pas une base SQLite")
+
     # WHEN
     home_screen = open_home_screen(qtbot, library, icon_factory)
+
     # THEN
     assert not home_screen.card_named("fournisseur-acme").edit_action.isEnabled()
 
@@ -606,8 +662,10 @@ def test_deleting_asks_for_a_confirmation_that_names_the_investigation(
     # GIVEN
     questions = answer_deletion(monkeypatch, confirmed=False)
     home_screen = open_home_screen(qtbot, trashing_library, icon_factory)
+
     # WHEN
     home_screen.card_named("serie-montpellier").delete_action.trigger()
+
     # THEN
     assert questions == [
         (
@@ -622,6 +680,7 @@ def test_deleting_asks_for_a_confirmation_that_names_the_investigation(
 def test_the_deletion_question_names_the_investigation() -> None:
     # WHEN
     question = deletion_question("x")
+
     # THEN
     assert question == "Supprimer l'enquête «\u00a0x\u00a0»\u00a0?"
 
@@ -629,6 +688,7 @@ def test_the_deletion_question_names_the_investigation() -> None:
 def test_the_deletion_tells_where_the_investigation_goes() -> None:
     # WHEN
     details = DELETION_DETAILS
+
     # THEN
     assert details.startswith("Elle sera placée dans la corbeille du système")
 
@@ -643,8 +703,10 @@ def test_a_refused_confirmation_keeps_the_investigation(
     # GIVEN
     answer_deletion(monkeypatch, confirmed=False)
     home_screen = open_home_screen(qtbot, trashing_library, icon_factory)
+
     # WHEN
     home_screen.delete_investigation("serie-montpellier")
+
     # THEN
     assert "serie-montpellier" in trashing_library.names()
     assert len(home_screen.cards) == 3
@@ -661,8 +723,10 @@ def test_a_confirmed_deletion_moves_the_investigation_to_the_trash(
     # GIVEN
     answer_deletion(monkeypatch, confirmed=True)
     home_screen = open_home_screen(qtbot, trashing_library, icon_factory)
+
     # WHEN
     home_screen.delete_investigation("serie-montpellier")
+
     # THEN
     assert trashing_library.names() == ["faux-plombiers-31", "fournisseur-acme"]
     assert (trash / "serie-montpellier" / DATABASE_FILE_NAME).is_file()
@@ -682,9 +746,11 @@ def test_deleting_the_last_investigation_brings_the_invitation_back(
     # GIVEN
     answer_deletion(monkeypatch, confirmed=True)
     home_screen = open_home_screen(qtbot, trashing_library, icon_factory)
+
     # WHEN
     for name in trashing_library.names():
         home_screen.delete_investigation(name)
+
     # THEN
     assert home_screen.cards == []
     assert home_screen.empty_state.isVisible()
@@ -705,8 +771,10 @@ def test_a_trash_failure_is_reported_and_keeps_the_investigation(
     )
     failing_library = InvestigationLibrary(library.root, move_to_trash=lambda path: False)
     home_screen = open_home_screen(qtbot, failing_library, icon_factory)
+
     # WHEN
     home_screen.delete_investigation("fournisseur-acme")
+
     # THEN
     assert warnings == [
         (
@@ -729,8 +797,10 @@ def test_an_unreadable_investigation_can_still_be_deleted(
     broken.write_bytes(b"pas une base SQLite")
     home_screen = open_home_screen(qtbot, trashing_library, icon_factory)
     card = home_screen.card_named("fournisseur-acme")
+
     # WHEN
     card.delete_action.trigger()
+
     # THEN
     assert "fournisseur-acme" not in trashing_library.names()
 
@@ -741,7 +811,9 @@ def test_the_deletion_of_an_unreadable_investigation_stays_available(
     # GIVEN
     broken = trashing_library.directory_of("fournisseur-acme") / DATABASE_FILE_NAME
     broken.write_bytes(b"pas une base SQLite")
+
     # WHEN
     home_screen = open_home_screen(qtbot, trashing_library, icon_factory)
+
     # THEN
     assert home_screen.card_named("fournisseur-acme").delete_action.isEnabled()

@@ -39,6 +39,7 @@ def company_with(attributes: dict[str, str | None]) -> Entity:
 def test_dates_are_read_from_iso_texts(text: str | None, parsed: date | None) -> None:
     # WHEN
     found = parsed_date(text)
+
     # THEN
     assert found == parsed
 
@@ -53,6 +54,7 @@ def test_years_before_keep_the_day_or_fall_back_at_the_end_of_february(
 ) -> None:
     # WHEN
     found = years_before(day, years)
+
     # THEN
     assert found == earlier
 
@@ -60,6 +62,7 @@ def test_years_before_keep_the_day_or_fall_back_at_the_end_of_february(
 def test_dates_are_written_the_french_way() -> None:
     # WHEN
     written = french_date(date(2025, 9, 1))
+
     # THEN
     assert written == "01/09/2025"
 
@@ -75,6 +78,7 @@ def test_dates_are_written_the_french_way() -> None:
 def test_counts_are_plural_from_two(count: int, singular: str, plural: str, text: str) -> None:
     # WHEN
     written = counted(count, singular, plural)
+
     # THEN
     assert written == text
 
@@ -92,7 +96,9 @@ def test_a_company_gives_its_creation_date_and_activity(
 ) -> None:
     # GIVEN
     company = company_with(attributes)
+
     # WHEN
     facts = (creation_date(company), activity(company))
+
     # THEN
     assert facts == (created_on, found_activity)

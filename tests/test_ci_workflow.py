@@ -35,6 +35,7 @@ def versions_tested_on(system: str) -> list[str]:
 def test_the_supported_python_versions_are_3_12_to_3_14() -> None:
     # WHEN
     versions = supported_versions()
+
     # THEN
     assert versions == ["3.12", "3.13", "3.14"]
 
@@ -42,6 +43,7 @@ def test_the_supported_python_versions_are_3_12_to_3_14() -> None:
 def test_linux_runs_the_tests_on_every_supported_python() -> None:
     # WHEN
     versions = versions_tested_on("ubuntu-latest")
+
     # THEN
     assert versions == supported_versions()
 
@@ -49,6 +51,7 @@ def test_linux_runs_the_tests_on_every_supported_python() -> None:
 def test_windows_runs_the_tests_on_the_oldest_supported_python_only() -> None:
     # WHEN
     versions = versions_tested_on("windows-latest")
+
     # THEN
     assert versions == supported_versions()[:1]
 
@@ -56,8 +59,10 @@ def test_windows_runs_the_tests_on_the_oldest_supported_python_only() -> None:
 def test_ci_passed_waits_for_every_other_job() -> None:
     # GIVEN
     jobs = workflow_jobs("ci.yml")
+
     # WHEN
     needs = re.findall(r"^      - (\S+)$", jobs["ci-passed"], re.MULTILINE)
+
     # THEN
     assert sorted(needs) == sorted(name for name in jobs if name != "ci-passed")
 
@@ -65,8 +70,10 @@ def test_ci_passed_waits_for_every_other_job() -> None:
 def test_a_pull_request_builds_the_windows_installer_only_when_its_inputs_change() -> None:
     # GIVEN
     gate = "if: needs.windows-installer-inputs.outputs.changed == 'true'\n"
+
     # WHEN
     jobs = workflow_jobs("ci.yml")
+
     # THEN
     assert "python scripts/windows_installer_inputs.py" in jobs["windows-installer-inputs"]
     assert "if: github.event_name == 'pull_request'\n" in jobs["windows-installer-inputs"]

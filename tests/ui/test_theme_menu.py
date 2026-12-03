@@ -31,6 +31,7 @@ def test_the_menu_offers_the_three_choices_in_french(
 ) -> None:
     # WHEN
     menu = create_menu(qtbot, theme_controller)
+
     # THEN
     assert menu.title() == "&Thème"
     assert [action.text() for action in menu.actions()] == [
@@ -44,6 +45,7 @@ def test_the_menu_offers_the_three_choices_in_french(
 def test_the_current_choice_is_checked(qtbot: QtBot, theme_controller: ThemeController) -> None:
     # WHEN
     menu = create_menu(qtbot, theme_controller)
+
     # THEN
     assert [action.isChecked() for action in menu.actions()] == [True, False, False, False]
 
@@ -53,8 +55,10 @@ def test_choosing_an_entry_applies_and_checks_it(
 ) -> None:
     # GIVEN
     menu = create_menu(qtbot, theme_controller)
+
     # WHEN
     menu.preference_actions[ThemePreference.DARK].trigger()
+
     # THEN
     assert theme_controller.preference == ThemePreference.DARK
     assert theme_controller.current_theme is DARK_THEME
@@ -66,7 +70,9 @@ def test_the_menu_follows_a_choice_made_elsewhere(
 ) -> None:
     # GIVEN
     menu = create_menu(qtbot, theme_controller)
+
     # WHEN
     theme_controller.set_preference(ThemePreference.LIGHT)
+
     # THEN
     assert menu.preference_actions[ThemePreference.LIGHT].isChecked()

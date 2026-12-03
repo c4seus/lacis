@@ -18,6 +18,7 @@ def test_the_main_window_is_titled_lacis(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     assert main_window.windowTitle() == "Lacis"
 
@@ -28,6 +29,7 @@ def test_the_main_window_of_the_demo_says_so_in_its_title(
     # WHEN
     main_window = MainWindow(settings, theme_controller, demo_collection_environment())
     qtbot.addWidget(main_window)
+
     # THEN
     assert main_window.windowTitle() == "Lacis — démonstration"
 
@@ -37,6 +39,7 @@ def test_the_main_window_opens_at_its_default_size_the_first_time(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     assert main_window.size() == DEFAULT_SIZE
 
@@ -46,8 +49,10 @@ def test_the_main_window_cannot_be_smaller_than_1024_by_640(
 ) -> None:
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # WHEN
     main_window.resize(800, 480)
+
     # THEN
     assert main_window.minimumSize() == MINIMUM_SIZE
     assert main_window.width() >= MINIMUM_SIZE.width()
@@ -67,6 +72,7 @@ def test_the_main_window_reopens_with_its_last_size_and_position(
 
     # WHEN
     second_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     assert second_window.size() == expected_size
     assert second_window.pos() == expected_position
@@ -83,6 +89,7 @@ def test_the_main_window_reopens_maximised_when_it_was_closed_maximised(
 
     # WHEN
     second_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     assert second_window.windowState() & Qt.WindowState.WindowMaximized
 
@@ -92,8 +99,10 @@ def test_the_main_window_ignores_an_unreadable_saved_geometry(
 ) -> None:
     # GIVEN
     settings.setValue(GEOMETRY_SETTING_KEY, "not a geometry")
+
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     assert main_window.size() == DEFAULT_SIZE
 
@@ -103,6 +112,7 @@ def test_the_main_window_shows_the_header_bar_at_the_top(
 ) -> None:
     # WHEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # THEN
     assert main_window.header_bar.isVisible()
     assert main_window.header_bar.geometry().top() == 0
@@ -114,8 +124,10 @@ def test_no_header_button_has_the_focus_when_the_window_opens(
 ) -> None:
     # GIVEN
     main_window = open_main_window(qtbot, settings, theme_controller)
+
     # WHEN
     main_window.activateWindow()
+
     # THEN
     qtbot.waitUntil(main_window.isActiveWindow)
     assert QApplication.focusWidget() is main_window.content_area

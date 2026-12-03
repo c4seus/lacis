@@ -53,6 +53,7 @@ def animated_menus() -> Iterator[None]:
 def test_motion_is_kept_by_default(create_motion_controller: ControllerFactory) -> None:
     # WHEN
     controller = create_motion_controller()
+
     # THEN
     assert not controller.chosen
     assert not controller.reduced
@@ -63,9 +64,11 @@ def test_choosing_reduced_motion_turns_the_effects_of_qt_off(
 ) -> None:
     # GIVEN
     controller = create_motion_controller()
+
     # WHEN
     with qtbot.waitSignal(controller.reduced_changed) as reduced:
         controller.set_chosen(True)
+
     # THEN
     assert reduced.args == [True]
     assert controller.reduced
@@ -78,8 +81,10 @@ def test_choosing_motion_again_turns_the_effects_of_qt_back_on(
     # GIVEN
     controller = create_motion_controller()
     controller.set_chosen(True)
+
     # WHEN
     controller.set_chosen(False)
+
     # THEN
     assert QApplication.isEffectEnabled(ANIMATED_MENU)
 
@@ -90,8 +95,10 @@ def test_stopping_the_controller_turns_the_effects_of_qt_back_on(
     # GIVEN
     controller = create_motion_controller()
     controller.set_chosen(True)
+
     # WHEN
     controller.stop()
+
     # THEN
     assert QApplication.isEffectEnabled(ANIMATED_MENU)
 
@@ -101,9 +108,11 @@ def test_choosing_the_same_motion_again_changes_nothing(
 ) -> None:
     # GIVEN
     controller = create_motion_controller()
+
     # WHEN
     with qtbot.assertNotEmitted(controller.reduced_changed):
         controller.set_chosen(False)
+
     # THEN
     assert not controller.reduced
 
@@ -113,8 +122,10 @@ def test_the_choice_stays_in_place_after_a_restart(
 ) -> None:
     # GIVEN
     create_motion_controller().set_chosen(True)
+
     # WHEN
     restarted_controller = create_motion_controller()
+
     # THEN
     assert settings.value(REDUCED_MOTION_SETTING_KEY, type=bool) is True
     assert restarted_controller.reduced
@@ -125,8 +136,10 @@ def test_the_system_can_ask_for_reduced_motion(
 ) -> None:
     # GIVEN
     controller = create_motion_controller()
+
     # WHEN
     controller.follow_system(REDUCED_MOTION)
+
     # THEN
     assert controller.system_reduced
     assert controller.reduced
@@ -139,8 +152,10 @@ def test_the_choice_keeps_motion_reduced_when_the_system_no_longer_asks(
     controller = create_motion_controller()
     controller.follow_system(REDUCED_MOTION)
     controller.set_chosen(True)
+
     # WHEN
     controller.follow_system(NO_PREFERENCE)
+
     # THEN
     assert controller.reduced
 
@@ -152,8 +167,10 @@ def test_motion_comes_back_when_neither_the_choice_nor_the_system_asks(
     controller = create_motion_controller()
     controller.set_chosen(True)
     controller.follow_system(NO_PREFERENCE)
+
     # WHEN
     controller.set_chosen(False)
+
     # THEN
     assert not controller.reduced
 
@@ -165,8 +182,10 @@ def test_the_system_motion_comes_from_qt(
     # GIVEN
     controller = create_motion_controller()
     hints = qapp.styleHints().accessibility()
+
     # WHEN
     hints.motionPreferenceChanged.emit(Qt.MotionPreference.ReducedMotion)
+
     # THEN
     assert controller.reduced
 
@@ -179,8 +198,10 @@ def test_motion_comes_back_when_the_system_no_longer_asks_qt_to_reduce_it(
     controller = create_motion_controller()
     hints = qapp.styleHints().accessibility()
     hints.motionPreferenceChanged.emit(Qt.MotionPreference.ReducedMotion)
+
     # WHEN
     hints.motionPreferenceChanged.emit(Qt.MotionPreference.NoPreference)
+
     # THEN
     assert not controller.reduced
 
@@ -193,6 +214,7 @@ def test_motion_comes_back_when_the_system_no_longer_asks_qt_to_reduce_it(
 def test_style_hints_without_motion_give_no_motion_hints(style_hints: object) -> None:
     # WHEN
     hints = motion_hints_of(style_hints)
+
     # THEN
     assert hints is None
 
@@ -203,8 +225,10 @@ def test_without_a_system_motion_from_qt_only_the_choice_counts(
     # GIVEN
     monkeypatch.setattr(motion, "motion_hints_of", lambda style_hints: None)
     controller = create_motion_controller()
+
     # WHEN
     controller.set_chosen(True)
+
     # THEN
     assert controller.hints is None
     assert controller.reduced
@@ -218,5 +242,6 @@ def test_only_the_reduced_preference_counts_as_reduced_motion(
 ) -> None:
     # WHEN
     found = is_reduced_motion(preference)
+
     # THEN
     assert found is reduced
