@@ -62,12 +62,14 @@ def settings(library: InvestigationLibrary) -> CollectionSettings:
 def started_jobs() -> Iterator[list[BackgroundJob]]:
     jobs: list[BackgroundJob] = []
     yield jobs
+
     for job in jobs:
         job.wait()
 
 
 def run(qtbot: QtBot, job: BackgroundJob, started_jobs: list[BackgroundJob]) -> object:
     started_jobs.append(job)
+
     with qtbot.waitSignal(job.succeeded, timeout=SIGNAL_TIMEOUT_MILLISECONDS) as blocker:
         job.start()
     job.wait()
@@ -77,6 +79,7 @@ def run(qtbot: QtBot, job: BackgroundJob, started_jobs: list[BackgroundJob]) -> 
 
 def failure_of(qtbot: QtBot, job: BackgroundJob, started_jobs: list[BackgroundJob]) -> str:
     started_jobs.append(job)
+
     with qtbot.waitSignal(job.failed, timeout=SIGNAL_TIMEOUT_MILLISECONDS) as blocker:
         job.start()
     job.wait()
@@ -328,6 +331,7 @@ def network_requests(library: InvestigationLibrary) -> int:
 def cancellation_of(qtbot: QtBot, job: BackgroundJob, started_jobs: list[BackgroundJob]) -> object:
     started_jobs.append(job)
     job.cancel()
+
     with qtbot.waitSignal(job.cancelled, timeout=SIGNAL_TIMEOUT_MILLISECONDS) as blocker:
         job.start()
     job.wait()
@@ -439,6 +443,7 @@ def test_an_invalid_signal_configuration_does_not_fail_the_expansion(
 ) -> None:
     # GIVEN
     add_acme(qtbot, settings, started_jobs)
+
     with settings.library.open(INVESTIGATION_NAME) as investigation, investigation.connection:
         investigation.connection.execute("DELETE FROM signal_computation")
     isolated_configuration_directory.mkdir(parents=True)

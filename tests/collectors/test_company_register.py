@@ -55,6 +55,7 @@ def register_factory(
         return CompanyRegister(http_client, results_per_page)
 
     yield create
+
     for http_client in http_clients:
         http_client.close()
 

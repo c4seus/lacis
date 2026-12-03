@@ -231,6 +231,7 @@ def test_renaming_moves_the_investigation_to_its_new_name(library: Investigation
 
     # THEN
     assert library.names() == ["faux-plombiers-31"]
+
     with library.open("faux-plombiers-31") as opened:
         assert opened.investigation.question == QUESTION
 
@@ -344,6 +345,7 @@ def test_a_summary_gives_the_question_counts_and_last_change(
 ) -> None:
     # GIVEN
     library.create("faux-plombiers-31", QUESTION)
+
     with library.open("faux-plombiers-31") as investigation:
         response = ResponseStore(investigation.connection).save(
             CollectedResponse(

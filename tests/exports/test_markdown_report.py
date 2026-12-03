@@ -112,6 +112,7 @@ def content_of(
 
 def sections(text: str) -> dict[str, str]:
     found = {}
+
     for block in text.split("\n## ")[1:]:
         heading, _, body = block.partition("\n")
         found[heading] = body
@@ -469,9 +470,11 @@ def test_every_finding_and_signal_refers_to_the_appendix(
     signals = found["Signaux"].split("\n### ")[1:]
     assert len(findings) == 4
     assert len(signals) == 2
+
     for fact in [*findings, *signals]:
         references = REFERENCE.findall(fact)
         assert references
+
         for label, number in references:
             assert label == number
             assert number in anchors

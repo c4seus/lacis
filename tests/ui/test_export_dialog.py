@@ -365,6 +365,7 @@ def test_a_vault_destination_that_cannot_be_used_blocks_the_export(
     dialog = open_dialog(qtbot, tmp_path)
     choose_vault(dialog)
     vault = tmp_path / NAME
+
     if prepare == "non-empty":
         vault.mkdir()
         (vault / "note.md").write_text("", encoding="utf-8")

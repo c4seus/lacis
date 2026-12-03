@@ -51,6 +51,7 @@ def bundled_fonts(qapp: QApplication) -> None:
 @pytest.fixture(autouse=True)
 def deferred_deletions_flushed() -> Iterator[None]:
     yield
+
     if QCoreApplication.instance() is not None:
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
@@ -61,6 +62,7 @@ def investigations_without_disk_flushes(monkeypatch: pytest.MonkeyPatch) -> None
 
     def connect_without_disk_flushes(database_path: Path) -> sqlite3.Connection:
         connection = connect(database_path)
+
         try:
             connection.autocommit = True
             connection.execute("PRAGMA synchronous = OFF")
@@ -80,6 +82,7 @@ def isolated_log_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> I
     monkeypatch.setenv(LOG_DIRECTORY_VARIABLE, str(log_directory))
     yield log_directory
     lacis_logger = logging.getLogger(LOGGER_NAME)
+
     for handler in list(lacis_logger.handlers):
         lacis_logger.removeHandler(handler)
         handler.close()
@@ -142,6 +145,7 @@ def library(tmp_path: Path) -> InvestigationLibrary:
 def investigation_connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     library = InvestigationLibrary(tmp_path)
     library.create(INVESTIGATION_NAME, "")
+
     with library.open(INVESTIGATION_NAME) as opened:
         yield opened.connection
 

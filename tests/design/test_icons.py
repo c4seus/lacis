@@ -57,9 +57,11 @@ PREVIEW_SIZE = QSize(48, 48)
 
 def most_opaque_colour(image: QImage) -> QColor:
     most_opaque = QColor(Qt.GlobalColor.transparent)
+
     for row in range(image.height()):
         for column in range(image.width()):
             colour = image.pixelColor(column, row)
+
             if colour.alpha() > most_opaque.alpha():
                 most_opaque = colour
     return most_opaque

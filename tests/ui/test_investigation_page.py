@@ -39,6 +39,7 @@ def library(library: InvestigationLibrary) -> InvestigationLibrary:
         builder = InvestigationBuilder(opened.connection)
         jean = builder.person("Jean", "DUPONT")
         jean_pierre = builder.person("Jean Pierre", "DUPONT")
+
         for position, day in enumerate(BURST_DATES):
             builder.mandate(jean, builder.company(f"SOCIETE {position}", day))
         builder.same_person(jean, jean_pierre)
@@ -260,6 +261,7 @@ def test_the_columns_stay_usable_at_1024_by_640(qtbot: QtBot, window: MainWindow
     # THEN
     qtbot.waitUntil(lambda: window.width() == 1024)
     page = window.investigation_page
+
     for column in (page.queue_column, page.graph_area, page.details_panel):
         assert column.isVisible()
         assert column.width() >= column.minimumWidth()
@@ -479,6 +481,7 @@ def test_the_list_view_is_remembered_between_sessions(
 ) -> None:
     # GIVEN
     triggers, shown = case
+
     for _trigger in range(triggers):
         window.main_menu_bar.list_action.trigger()
 
@@ -579,6 +582,7 @@ def test_the_graph_is_laid_out_in_the_background_once_opened(
 
     # THEN
     assert set(positions) == set(scene.node_items)
+
     for identifier, item in scene.node_items.items():
         assert item.node.placed
         assert item.point == (positions[identifier].x, positions[identifier].y)
@@ -590,6 +594,7 @@ def test_new_entities_are_laid_out_without_moving_the_others(
     # GIVEN
     before = stored_positions(library)
     company = next(identifier for identifier in before if identifier.startswith("company:"))
+
     with library.open(INVESTIGATION_NAME) as opened:
         builder = InvestigationBuilder(opened.connection)
         newcomer = builder.person("Marie", "MARTIN")
@@ -741,6 +746,7 @@ def test_laying_out_again_keeps_the_moved_entities(
     moved, other = list(page.graph_view.graph_scene.node_items)[:2]
     page.graph_view.entities_moved.emit({moved: (-999.0, -999.0)})
     qtbot.waitUntil(lambda: not window.move_jobs)
+
     with library.open(INVESTIGATION_NAME) as opened:
         PositionStore(opened.connection).save({other: Position(4321.0, 4321.0)})
     page.graph_view.zoom_in()
@@ -982,6 +988,7 @@ def test_a_raw_response_modified_since_its_collection_is_notified(
 ) -> None:
     # GIVEN
     select_first_company(window)
+
     with library.open(INVESTIGATION_NAME) as opened:
         opened.connection.execute("UPDATE response SET body = ?", (b'{"faux": 1}',))
         opened.connection.commit()

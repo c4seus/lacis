@@ -33,6 +33,7 @@ def loaded(user_path: Path | None = None, defaults: str = DEFAULTS) -> dict[str,
 
 def problem_of(user_file: Path, text: str) -> str:
     user_file.write_text(text, encoding="utf-8")
+
     with pytest.raises(SignalConfigurationError) as refused:
         load_configuration(RULES_UNDER_TEST, user_file, DEFAULTS)
     return str(refused.value)

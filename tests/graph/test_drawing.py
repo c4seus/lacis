@@ -78,6 +78,7 @@ def test_each_entity_kind_has_its_shape_and_size(
             "entreprise étrangère",
         ),
     }
+
     for identifier, (kind, shape, size, kind_label) in expected.items():
         node = drawn_node(drawing, identifier)
         assert (node.kind, node.shape, node.size, node.kind_label) == (
@@ -161,6 +162,7 @@ def test_entities_are_drawn_in_rows_from_directors_to_addresses(
         scenario.dupont_office: 2,
         scenario.address: 3,
     }
+
     for identifier, row in rows.items():
         assert drawn_node(drawing, identifier).y == ROW_HEIGHTS[row]
 
@@ -180,6 +182,7 @@ def test_entities_sit_near_their_neighbours_without_overlapping(
     assert acme_office.x == acme.x
     assert dupont_office.x == dupont_services.x
     assert address.x == (acme.x + dupont_services.x) / 2
+
     for row_height in ROW_HEIGHTS.values():
         row = sorted(node.x for node in drawing.nodes if node.y == row_height)
         assert all(right - left >= MINIMUM_GAP for left, right in pairwise(row))
@@ -418,6 +421,7 @@ def test_a_laid_out_graph_keeps_its_positions(builder: InvestigationBuilder) -> 
     stored = PositionStore(builder.connection).positions()
     assert placed == 9
     assert not drawing.needs_layout
+
     for node in drawing.nodes:
         assert (node.x, node.y) == (stored[node.identifier].x, stored[node.identifier].y)
 

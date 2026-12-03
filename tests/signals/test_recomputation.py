@@ -232,6 +232,7 @@ class ConcurrentWriter:
 
     def write(self) -> None:
         connection = sqlite3.connect(self.database, timeout=10, autocommit=True)
+
         try:
             connection.execute("BEGIN IMMEDIATE")
             self.holding.set()

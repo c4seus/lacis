@@ -174,6 +174,7 @@ def test_a_burst_at_one_address_keeps_the_configured_severity(
 ) -> None:
     # GIVEN
     address = builder.address("5 rue de la Gare 31000 Toulouse", postcode="31000")
+
     for company in created(builder, BURST_DATES):
         builder.registered_office(company, address)
 
@@ -204,6 +205,7 @@ def test_auditors_are_not_directors_of_a_burst(
 ) -> None:
     # GIVEN
     auditor = builder.person("Claire", "AUDIT")
+
     for company in created(builder, BURST_DATES):
         builder.mandate(auditor, company, "Commissaire aux comptes")
 
@@ -220,6 +222,7 @@ def test_companies_created_together_at_one_address_are_flagged(
     # GIVEN
     address = builder.address("5 rue de la Gare 31000 Toulouse", postcode="31000")
     companies = created(builder, BURST_DATES)
+
     for company in companies:
         builder.registered_office(company, address)
 
@@ -233,6 +236,7 @@ def test_companies_created_together_at_one_address_are_flagged(
 
 def activity_burst(builder: InvestigationBuilder, count: int, postcode: str = "31000") -> None:
     dates = tuple(date(2025, 3, 1 + 5 * (position % 6)) for position in range(count))
+
     for position, company in enumerate(created(builder, dates, PLUMBING)):
         address = builder.address(f"{position} rue Haute {postcode} Ville", postcode=postcode)
         builder.registered_office(company, address)
@@ -448,11 +452,13 @@ def test_bursts_of_two_legal_forms_are_flagged_by_default(
 def bursts_of_two_legal_forms(builder: InvestigationBuilder) -> None:
     sci_burst(builder)
     address = builder.address("5 rue de la Gare 31000 Toulouse", postcode="31000")
+
     for entity in builder.context().entities_of(EntityKind.COMPANY):
         if entity.label.startswith("SCI"):
             builder.registered_office(entity.identifier, address)
     activity_companies = created(builder, (date(2025, 3, 1),) * 5, PLUMBING, prefix="PLOMBERIE")
     with_legal_form(builder, activity_companies, "5710")
+
     for position, company in enumerate(activity_companies):
         builder.registered_office(
             company, builder.address(f"{position} rue Haute 31000 Ville", postcode="31000")

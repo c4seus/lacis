@@ -45,6 +45,7 @@ class ContrastFailure:
 
 def linear_channel(channel: int) -> float:
     normalised_channel = channel / MAXIMUM_CHANNEL_VALUE
+
     if normalised_channel <= LINEAR_CHANNEL_THRESHOLD:
         return normalised_channel / LINEAR_CHANNEL_DIVISOR
     return float(((normalised_channel + GAMMA_OFFSET) / (1 + GAMMA_OFFSET)) ** GAMMA_EXPONENT)
@@ -142,12 +143,14 @@ def requirements_for(theme: Theme) -> tuple[ContrastRequirement, ...]:
 
 def contrast_failures(theme: Theme) -> list[ContrastFailure]:
     failures = []
+
     for requirement in requirements_for(theme):
         ratio = contrast_ratio(
             getattr(theme.colours, requirement.foreground),
             getattr(theme.colours, requirement.background),
         )
         minimum_ratio = requirement.ratio_for(theme)
+
         if ratio < minimum_ratio:
             failures.append(ContrastFailure(theme.name, requirement, ratio, minimum_ratio))
     return failures

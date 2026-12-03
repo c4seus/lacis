@@ -65,6 +65,7 @@ def remove_theme_controllers_created_by_main(
     yield
     delete_windows_created_since(qapp, windows_before)
     qInstallMessageHandler(qt_message_handler)
+
     for theme_controller in qapp.findChildren(ThemeController):
         stop_following_the_system(theme_controller)
         theme_controller.setParent(None)

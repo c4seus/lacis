@@ -89,11 +89,13 @@ def dictionary(value: Any) -> DictionaryObject:
 
 def embedded_font_programs(pdf: PdfReader) -> list[bytes]:
     programs = []
+
     for page in pdf.pages:
         for font in dictionary(dictionary(page["/Resources"])["/Font"]).values():
             descendants = dictionary(font)["/DescendantFonts"].get_object()
             assert isinstance(descendants, ArrayObject)
             descriptor = dictionary(dictionary(descendants[0])["/FontDescriptor"])
+
             for key in FONT_FILE_KEYS & descriptor.keys():
                 program = descriptor[key].get_object()
                 assert isinstance(program, StreamObject)
@@ -107,12 +109,14 @@ def font_named(program: bytes, name: str) -> bool:
 
 def structure_tags(node: Any) -> Iterator[str]:
     found = node.get_object() if hasattr(node, "get_object") else node
+
     if isinstance(found, ArrayObject):
         for child in found:
             yield from structure_tags(child)
     elif isinstance(found, DictionaryObject):
         if "/S" in found:
             yield str(found["/S"])
+
         if "/K" in found:
             yield from structure_tags(found["/K"])
 
@@ -146,6 +150,7 @@ def test_every_page_gives_the_investigation_the_date_and_its_number(pdf: PdfRead
 
     # THEN
     assert len(pages) >= 2
+
     for number, text in enumerate(pages, start=1):
         assert "faux-plombiers-31" in text
         assert f"Produit le {written_moment(PRODUCED_AT)}" in text
@@ -159,6 +164,7 @@ def test_the_pdf_has_every_section_of_the_report_in_order(pdf: PdfReader) -> Non
 
     # THEN
     position = -1
+
     for section in SECTIONS:
         position = lines.index(section, position + 1)
     assert "Preuves\u00a0: R1" in lines
@@ -181,6 +187,7 @@ def test_a_longer_investigation_gives_more_pages(
     # GIVEN
     short = tmp_path / "court.pdf"
     write_pdf_report(content_of(builder, scenario), short)
+
     for number in range(60):
         company = builder.company(f"PLOMBERIE {number:02}")
         VerdictStore(builder.connection).save(company, Verdict.TO_CHECK, "Même adresse.")

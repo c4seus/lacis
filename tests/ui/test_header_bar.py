@@ -387,6 +387,7 @@ def test_tab_moves_through_the_controls_in_visual_order(
 
     # WHEN
     focus_order: list[QWidget] = [header_bar.search_field]
+
     for _ in range(3):
         QTest.keyClick(focus_order[-1], Qt.Key.Key_Tab)
         focus_order.append(focused_widget())

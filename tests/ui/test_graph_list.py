@@ -67,9 +67,11 @@ def graph_list(qtbot: QtBot, icon_factory: IconFactory, drawing: GraphDrawing) -
 def shown_rows(graph_list: GraphList) -> list[str]:
     rows = []
     index = graph_list.model().index(0, 0)
+
     while index.isValid():
         depth = 0
         parent = index.parent()
+
         while parent.isValid():
             depth += 1
             parent = parent.parent()
@@ -114,8 +116,10 @@ def test_every_entity_and_every_link_is_in_the_list(
 
     # THEN
     keys = graph_list.list_model.items
+
     for node in drawing.nodes:
         assert entity_key(node.identifier) in keys
+
     for edge in drawing.edges:
         assert link_key(edge.source, edge.identifier) in keys
         assert link_key(edge.target, edge.identifier) in keys
@@ -234,6 +238,7 @@ def walk_from_the_holding(
 ) -> None:
     graph_list.setFocus()
     graph_list.setCurrentIndex(index_of(graph_list, entity_key(scenario.holding)))
+
     for key in keys:
         press(graph_list, key)
 

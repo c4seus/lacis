@@ -128,6 +128,7 @@ def test_high_contrast_reaches_seven_for_text_and_four_and_a_half_for_interface(
 
     # THEN
     assert set(requirements) > set(CONTRAST_REQUIREMENTS)
+
     for requirement in requirements:
         ratio = contrast_ratio(
             getattr(theme.colours, requirement.foreground),

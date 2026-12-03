@@ -22,6 +22,7 @@ def reachable(widget: QWidget) -> bool:
 def walk(start: QWidget, step: Callable[[QWidget], QWidget | None]) -> list[QWidget]:
     order = [start]
     widget = step(start)
+
     while widget is not None and widget is not start:
         if reachable(widget):
             order.append(widget)
@@ -62,11 +63,13 @@ def container_between_buttons(
     first = QPushButton("Premier", root)
     container = QWidget(root)
     last = QPushButton("Dernier", root)
+
     for widget in (first, container, last):
         layout.addWidget(widget)
     inner = QVBoxLayout(container)
     added = [QPushButton(text, container) for text in ("Un", "Deux")]
     inner.addWidget(QLabel("Titre", container))
+
     for button in added:
         inner.addWidget(button)
     root.show()

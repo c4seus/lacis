@@ -80,6 +80,7 @@ def test_the_dialog_lists_every_bundled_asset_with_its_license(
 
     # THEN
     assert len(dialog.bundled_asset_labels) == len(BUNDLED_ASSETS)
+
     for asset, label in zip(BUNDLED_ASSETS, dialog.bundled_asset_labels, strict=True):
         assert asset.name in label.text()
         assert asset.license_name in label.text()

@@ -137,6 +137,7 @@ def bodacc_factory(
         return Bodacc(http_client, **settings)
 
     yield create
+
     for http_client in http_clients:
         http_client.close()
 
@@ -312,6 +313,7 @@ def test_every_notice_of_the_fake_api_is_placed_in_its_family(bodacc: Bodacc) ->
     assert sorted(notice.family for notice in notices) == sorted(
         family for _, family in EVERY_FAMILY.values()
     )
+
     for notice in notices:
         assert EVERY_FAMILY[family_code_of(notice)] == (notice.family_label, notice.family)
 

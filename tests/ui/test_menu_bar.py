@@ -26,6 +26,7 @@ def mnemonic(text: str) -> str:
 
 def all_menus(menus: list[QMenu]) -> list[QMenu]:
     found_menus: list[QMenu] = []
+
     for menu in menus:
         found_menus.append(menu)
         submenus = [action.menu() for action in menu.actions()]
@@ -257,6 +258,7 @@ def test_every_entry_of_a_menu_has_its_own_mnemonic(
 
     # THEN
     checked_menus = 0
+
     for menu in all_menus(menu_bar.menus()):
         entries = [action.text() for action in menu.actions() if not action.isSeparator()]
         mnemonics = [mnemonic(entry) for entry in entries]

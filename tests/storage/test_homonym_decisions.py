@@ -46,6 +46,7 @@ def decision_store(
         )
     )
     graph_store = GraphStore(investigation_connection)
+
     for person, label in ((JEAN, "Jean DUPONT"), (JEAN_PIERRE, "Jean Pierre DUPONT")):
         graph_store.save_entity(CollectedEntity(person, label), response)
     graph_store.save_entity(CollectedEntity(JEAN_MARC, "Jean Marc DUPONT"), response)

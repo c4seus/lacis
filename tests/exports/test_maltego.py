@@ -114,6 +114,7 @@ def test_the_csv_is_written_in_utf_8_with_quoted_cells(
     # THEN
     text = destination.read_bytes()
     assert b"\r" not in text
+
     with destination.open(encoding="utf-8", newline="") as source:
         rows = list(csv.reader(source))
     assert rows[0] == TYPES

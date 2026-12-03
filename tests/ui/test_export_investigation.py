@@ -102,6 +102,7 @@ def test_the_filtered_view_exports_only_the_entities_shown(
     assert scenario.acme in exported
     assert exported <= companies
     assert document["scope"] == FILTERED_VIEW
+
     for link in document["links"]:
         assert {link["source"], link["target"]} <= exported
 

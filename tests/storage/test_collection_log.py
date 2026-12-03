@@ -24,6 +24,7 @@ REQUESTED_AT = datetime(2026, 11, 2, 23, 11, 5, tzinfo=UTC)
 def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     library = InvestigationLibrary(tmp_path)
     library.create("faux-plombiers-31", "")
+
     with library.open("faux-plombiers-31") as opened:
         yield opened.connection
 

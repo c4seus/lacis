@@ -74,6 +74,7 @@ def response_at(store: GraphStore, collected_at: datetime) -> ResponseSummary:
 def connection(tmp_path: Path) -> Iterator[sqlite3.Connection]:
     library = InvestigationLibrary(tmp_path)
     library.create("faux-plombiers-31", "")
+
     with library.open("faux-plombiers-31") as opened:
         yield opened.connection
 
@@ -254,6 +255,7 @@ def collect_dupont_services(store: GraphStore, collected_at: datetime) -> None:
     store.save_entity(TOULOUSE_ESTABLISHMENT, response)
     store.save_entity(LILAS_ADDRESS, response)
     store.save_entity(JEAN_DUPONT, response)
+
     for collected_link in [
         mandate_link(JEAN_DUPONT.identifier, DUPONT_SERVICES.identifier, "Président"),
         registered_office_link(DUPONT_SERVICES.identifier, LILAS_ADDRESS.identifier),
