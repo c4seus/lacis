@@ -1,5 +1,6 @@
 import re
 import sqlite3
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -150,6 +151,35 @@ def test_the_report_opens_with_the_question_and_the_coverage(
     )
 
 
+@pytest.mark.parametrize("question", ["", "   "], ids=["empty", "blank"])
+def test_a_report_without_question_leaves_the_question_out(
+    builder: InvestigationBuilder, question: str
+) -> None:
+    # GIVEN
+    content = ReportBuilder(builder.connection, None, ExportScope()).content(
+        replace(INVESTIGATION, question=question), PRODUCED_AT
+    )
+
+    # WHEN
+    text = markdown_text(content)
+
+    # THEN
+    assert "Question" not in text
+    assert text.splitlines()[2].startswith("Rapport produit le ")
+
+
+def test_no_two_headings_of_the_report_share_the_same_text(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    headings = [line for line in report_text(builder, scenario).splitlines() if line[:1] == "#"]
+
+    # THEN
+    titles = [heading.lstrip("# ") for heading in headings]
+    assert len(set(titles)) == len(titles)
+    assert "### Calcul des signaux" in headings
+
+
 def test_the_report_has_every_section_in_order(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
@@ -284,6 +314,7 @@ def test_a_report_without_data_or_signals_says_so(
     assert "Aucun signal ne concerne les entités de ce rapport." in found["Signaux"]
     assert "Aucune note." in found["Notes"]
     assert "0 rapprochement a été décidé." in found["Réserves"]
+    assert NO_EVIDENCE_TEXT in found["Annexe\u00a0: preuves"]
 
 
 def test_the_findings_are_grouped_by_verdict(
@@ -454,6 +485,10 @@ def test_a_report_where_every_entity_has_a_verdict_counts_none_left(
     assert "pas encore de verdict" not in findings
 
 
+NO_EVIDENCE_TEXT = (
+    "Aucun constat ni signal de ce rapport ne cite de réponse des sources\u00a0: il n'y a pas "
+    "de preuve à annexer."
+)
 REFERENCE = re.compile(r"\[R(\d+)\]\(#preuve-(\d+)\)")
 ANCHOR = re.compile(r'<a id="preuve-(\d+)"></a>\*\*R(\d+)\*\*')
 
@@ -547,10 +582,7 @@ def test_a_fact_without_a_kept_response_says_so(
 
     # THEN
     assert "    - Preuves\u00a0: aucune réponse enregistrée\n" in found["Constats"]
-    assert (
-        "Aucun fait de ce rapport ne repose sur une réponse des sources."
-        in found["Annexe\u00a0: preuves"]
-    )
+    assert NO_EVIDENCE_TEXT in found["Annexe\u00a0: preuves"]
 
 
 def test_the_filtered_view_cites_only_the_responses_of_the_entities_shown(
