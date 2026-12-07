@@ -31,6 +31,11 @@ SOURCE_DESCRIPTIONS = {
 }
 EVIDENCE_ANCHOR = "preuve-"
 NO_EVIDENCE = "aucune réponse enregistrée"
+NO_EVIDENCE_TO_APPEND = (
+    "Aucun constat ni signal de ce rapport ne cite de réponse des sources\u00a0: il n'y a "
+    "pas de preuve à annexer."
+)
+SIGNALS_COMPUTATION_HEADING = "### Calcul des signaux"
 APPENDIX_INTRODUCTION = (
     "Chaque constat et chaque signal de ce rapport renvoie aux réponses des sources sur "
     "lesquelles il repose. L'empreinte SHA-256 permet de vérifier qu'une réponse conservée "
@@ -136,14 +141,12 @@ class MarkdownReport:
             f"{written_moment(investigation.created_at)}."
         )
 
-        return [
-            f"# Rapport d'enquête\u00a0: {escaped(investigation.name)}",
-            "",
-            f"**Question\u00a0:** {escaped(investigation.question)}",
-            "",
-            f"{produced} {self.coverage()}",
-            "",
-        ]
+        lines = [f"# Rapport d'enquête\u00a0: {escaped(investigation.name)}", ""]
+
+        if investigation.question.strip():
+            lines += [f"**Question\u00a0:** {escaped(investigation.question)}", ""]
+
+        return [*lines, f"{produced} {self.coverage()}", ""]
 
     def coverage(self) -> str:
         size = self.content.size
@@ -299,7 +302,7 @@ class MarkdownReport:
         else:
             text = f"Les signaux ont été calculés le {written_moment(computed_at)}."
 
-        return ["### Signaux", "", text, ""]
+        return [SIGNALS_COMPUTATION_HEADING, "", text, ""]
 
     def findings(self) -> list[str]:
         content = self.content
@@ -425,7 +428,7 @@ class MarkdownReport:
         lines = ["## Annexe\u00a0: preuves", "", APPENDIX_INTRODUCTION, ""]
 
         if not self.content.evidence:
-            return [*lines, "Aucun fait de ce rapport ne repose sur une réponse des sources.", ""]
+            return [*lines, NO_EVIDENCE_TO_APPEND, ""]
 
         for response in self.content.evidence:
             number = self.numbers[response.identifier]

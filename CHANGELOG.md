@@ -2,6 +2,12 @@
 
 All notable changes to Lacis are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow the [versioning policy](docs/versioning.md).
 
+## [Unreleased]
+
+### Fixed
+
+- A report of an investigation without question no longer shows an empty « Question : » line. The subsection of « Méthode » that dates the signals is titled « Calcul des signaux », so that it no longer repeats the title of the « Signaux » section. When no finding or signal cites a response, the evidence appendix says that there is no evidence to append, instead of saying that no fact relies on the sources.
+
 ## [1.0.0] - 2026-12-03
 
 This is the first stable version of Lacis. An investigation now ends in a deliverable: notes, tags and verdicts record what the investigator concludes, apart from the collected facts; the report, previewed in Lacis, is exported in Markdown or as a tagged PDF with an evidence appendix; and the investigation is exported as JSON, an Obsidian vault, a GEXF file for Gephi, a CSV table for Maltego or a standalone HTML page. Investigations opened with 1.0.0 can no longer be opened with 0.3.0. From this version on, a breaking change needs a new major version, as the [versioning policy](https://github.com/c4seus/lacis/blob/main/docs/versioning.md) explains.
