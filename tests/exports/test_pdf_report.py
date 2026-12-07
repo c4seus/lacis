@@ -4,6 +4,7 @@ import re
 import sqlite3
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from types import ModuleType
@@ -173,6 +174,26 @@ def test_the_pdf_has_every_section_of_the_report_in_order(pdf: PdfReader) -> Non
     for section in SECTIONS:
         position = lines.index(section, position + 1)
     assert "Preuves\u00a0: R1" in lines
+
+
+@needs_weasyprint
+def test_a_pdf_without_question_findings_or_signals_has_no_empty_part(
+    investigation_connection: sqlite3.Connection, tmp_path: Path
+) -> None:
+    # GIVEN
+    content = ReportBuilder(investigation_connection, None, ExportScope()).content(
+        replace(INVESTIGATION, question=""), PRODUCED_AT
+    )
+    destination = tmp_path / "rapport.pdf"
+
+    # WHEN
+    write_pdf_report(content, destination)
+
+    # THEN
+    text = " ".join(" ".join(page.extract_text().split()) for page in PdfReader(destination).pages)
+    assert "Question" not in text
+    assert "Calcul des signaux" in text
+    assert "il n'y a pas de preuve à annexer." in text
 
 
 @needs_weasyprint
