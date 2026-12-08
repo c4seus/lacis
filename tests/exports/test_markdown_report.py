@@ -11,7 +11,7 @@ from investigation_builder import COLLECTED_AT, InvestigationBuilder
 from lacis import __version__
 from lacis.details import written_moment
 from lacis.exports.json_export import ExportScope
-from lacis.exports.markdown_report import escaped, markdown_text, write_markdown
+from lacis.exports.markdown_report import escaped, markdown_text, unbroken, write_markdown
 from lacis.exports.report import ReportBuilder, ReportContent
 from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.signals.signal import Severity, Signal
@@ -235,18 +235,65 @@ def test_the_method_lists_every_expansion_with_its_depth(
     method = sections(report_text(builder, scenario))["Méthode"]
 
     # THEN
-    expanded_at = written_moment(STARTED_AT + timedelta(minutes=5))
+    added_at = unbroken(written_moment(STARTED_AT))
+    expanded_at = unbroken(written_moment(STARTED_AT + timedelta(minutes=5)))
     assert "L'enquête part de 1 entité ajoutée depuis la recherche." in method
-    assert (
-        f"| {written_moment(STARTED_AT)} | ACME PLOMBERIE | Ajout depuis la recherche |  | 1 |  |"
-        in method
-    )
+    assert "| Date | Entité | Opération | Profondeur | Nouvelles entités | Remarques |" in method
+    assert f"| {added_at} | ACME PLOMBERIE | Ajout depuis la recherche |  | 1 |  |" in method
     assert (
         f"| {expanded_at} | ACME PLOMBERIE | Extension | 2 niveaux | 8 | "
         "limite de 200 nouvelles entités atteinte, annulée, 2 échecs |"
     ) in method
-    assert "0 entité a été étendue sur 6. Les 6 autres restent des pistes" in method
     assert f"Les signaux ont été calculés le {written_moment(COMPUTED_AT)}." in method
+
+
+def test_the_method_accounts_for_every_entity_of_the_report(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    method = sections(report_text(builder, scenario))["Méthode"]
+
+    # THEN
+    assert (
+        "Le rapport compte 9 entités\u00a0: aucune n'a été étendue et 6 restent des pistes, "
+        "dont les liens n'ont pas été recherchés. Les 3 autres ne peuvent pas être "
+        "étendues\u00a0: 2 établissements, décrits par leur entreprise, et 1 entreprise "
+        "étrangère, hors des registres français."
+    ) in method
+
+
+def test_the_expansions_table_hides_the_remarks_when_there_are_none(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    scenario = plumbers_scenario(builder)
+    ExpansionLog(builder.connection).record(
+        RecordedExpansion(
+            STARTED_AT, ExpansionOperation.EXPANDED, scenario.acme, "ACME PLOMBERIE", 1, 3
+        )
+    )
+
+    # WHEN
+    method = sections(report_text(builder, scenario))["Méthode"]
+
+    # THEN
+    started_at = unbroken(written_moment(STARTED_AT))
+    assert "| Date | Entité | Opération | Profondeur | Nouvelles entités |\n" in method
+    assert "| --- | --- | --- | ---: | ---: |\n" in method
+    assert f"| {started_at} | ACME PLOMBERIE | Extension | 1 niveau | 3 |\n" in method
+    assert "Remarques" not in method
+
+
+def test_the_expansions_table_keeps_each_date_on_one_line(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    method = sections(report_text(builder, scenario))["Méthode"]
+
+    # THEN
+    rows = [line for line in method.splitlines() if "| ACME PLOMBERIE |" in line]
+    dates = [row.split(" | ")[0].removeprefix("| ") for row in rows]
+    assert dates == ["10/11/2026\u00a0à\u00a009:00", "10/11/2026\u00a0à\u00a009:05"]
 
 
 def test_the_method_says_when_no_expansion_was_recorded(
@@ -274,7 +321,10 @@ def test_the_method_counts_the_entities_already_expanded(
     method = sections(markdown_text(content_of_empty(builder)))["Méthode"]
 
     # THEN
-    assert "1 entité a été étendue sur 2. La dernière reste une piste" in method
+    assert (
+        "Le rapport compte 2 entités\u00a0: 1 a été étendue et 1 reste une piste, dont les "
+        "liens n'ont pas été recherchés.\n"
+    ) in method
 
 
 def test_the_method_says_when_every_lead_was_explored(builder: InvestigationBuilder) -> None:
@@ -285,7 +335,25 @@ def test_the_method_says_when_every_lead_was_explored(builder: InvestigationBuil
     method = sections(markdown_text(content_of_empty(builder)))["Méthode"]
 
     # THEN
-    assert "1 entité a été étendue sur 1. Toutes les pistes ont été explorées." in method
+    assert "Le rapport compte 1 entité\u00a0: 1 a été étendue.\n" in method
+
+
+def test_the_method_says_why_the_last_entity_cannot_be_expanded(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    builder.address("1 RUE DU PORT 13002 MARSEILLE", expanded=True)
+    builder.person("Camille", "LEROUX", expanded=True)
+    builder.foreign_company("LEROUX TRADING LTD")
+
+    # WHEN
+    method = sections(markdown_text(content_of_empty(builder)))["Méthode"]
+
+    # THEN
+    assert (
+        "Le rapport compte 3 entités\u00a0: 2 ont été étendues. La dernière ne peut pas être "
+        "étendue\u00a0: 1 entreprise étrangère, hors des registres français."
+    ) in method
 
 
 def content_of_empty(builder: InvestigationBuilder) -> ReportContent:
