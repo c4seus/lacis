@@ -14,6 +14,7 @@ Découvrez si un dirigeant français a des sociétés hors de France, sans que L
 - Les chaînes de détention des sociétés qui ont un identifiant LEI.
 - Rien n'entre dans l'enquête sans votre décision. Chaque candidat trouvé à l'étranger montre sa confiance et ses raisons, et la fiche d'une société étrangère indique la source de chacune de ses informations.
 - Les clés d'API des sources qui en demandent, rangées dans le trousseau du système et jamais écrites en clair.
+- Un rapport plus complet : les entités de l'enquête avec leurs liens, et vos décisions sur les homonymes parmi les constats.
 
 [Le détail de la version 1.1.0](https://github.com/c4seus/lacis/milestone/5)
 

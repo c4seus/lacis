@@ -2,7 +2,9 @@
 
 All notable changes to Lacis are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow the [versioning policy](docs/versioning.md).
 
-## [Unreleased]
+## [1.0.1] - 2026-12-08
+
+This version makes the report clearer: it no longer shows empty or misleading parts, and its method accounts for every entity of the investigation.
 
 ### Fixed
 
