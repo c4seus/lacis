@@ -107,6 +107,12 @@
   </screenshots>
 
   <releases>
+    <release version="1.0.1" date="2026-12-08" type="stable">
+      <description>
+        <p>Fixes to the report: no empty question or misleading appendix, a lighter table of expansions, and a method that accounts for every entity of the investigation.</p>
+        <p xml:lang="fr">Corrections du rapport : plus de question vide ni d'annexe trompeuse, un tableau des extensions allégé, et une méthode qui rend compte de chaque entité de l'enquête.</p>
+      </description>
+    </release>
     <release version="1.0.0" date="2026-12-03" type="stable">
       <description>
         <p>First stable version, with notes, tags and verdicts on every entity, a report previewed in Lacis and exported in Markdown or as a tagged PDF with an evidence appendix, and exports to JSON, Obsidian, Gephi, Maltego and a standalone HTML page. Investigations opened with 1.0.0 can no longer be opened with 0.3.0.</p>
