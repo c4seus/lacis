@@ -33,9 +33,9 @@ Le coffre Obsidian est un dossier, et non un fichier : Lacis propose un dossier
 
 Le rapport raconte ce que l'enquête a trouvé, comment, et avec quelles réserves. Il se lit sans Lacis : transmettez-le tel quel, ou ouvrez-le dans un éditeur Markdown pour le compléter. Il contient, dans l'ordre :
 
-- **la question** de l'enquête, la date du rapport et ce qu'il couvre ;
+- **la question** de l'enquête, si elle en a une, la date du rapport et ce qu'il couvre ;
 - **une synthèse** : le nombre de constats par verdict, de signaux et de notes ;
-- **la méthode** : les sources interrogées, avec le nombre de requêtes, d'échecs et de réponses conservées, et la période de collecte ; les entités ajoutées depuis la recherche et chaque extension, avec sa date, sa profondeur et le nombre d'entités qu'elle a ajoutées ; la date du calcul des signaux ;
+- **la méthode** : les sources interrogées, avec le nombre de requêtes, d'échecs et de réponses conservées, et la période de collecte ; les entités ajoutées depuis la recherche et chaque extension, avec sa date, sa profondeur et le nombre d'entités qu'elle a ajoutées ; combien d'entités ont été étendues, combien restent des pistes et combien ne peuvent pas l'être, avec la raison ; la date du calcul des signaux ;
 - **les constats** : les entités qui ont un [verdict](/lacis/guide/notes/), rangées de « Confirmé » à « Écarté », avec la raison du verdict et les tags ;
 - **les signaux**, du plus grave au moins grave, avec leur explication et les entités en cause ;
 - **les notes**, citées sous le nom de leur entité ;
@@ -44,7 +44,7 @@ Le rapport raconte ce que l'enquête a trouvé, comment, et avec quelles réserv
 
 Chaque constat et chaque signal renvoie à ses preuves par des références comme [R1], qui mènent à l'annexe. Un lecteur peut ainsi retrouver la réponse d'origine, et l'empreinte lui permet de vérifier, depuis l'enquête, qu'elle n'a pas été modifiée depuis sa collecte.
 
-Lacis enregistre les extensions depuis la version 1.0.0. Pour une enquête plus ancienne, la méthode indique seulement combien d'entités ont été étendues.
+Lacis enregistre les extensions depuis la version 1.0.0. Pour une enquête plus ancienne, la méthode ne liste pas les extensions : elle indique seulement combien d'entités ont été étendues, combien restent des pistes et combien ne peuvent pas l'être.
 
 ## Le rapport PDF
 
