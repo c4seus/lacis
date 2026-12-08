@@ -11,7 +11,7 @@ from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
 from lacis.signals.signal import Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.collection_log import CollectionLog, RequestStatus
-from lacis.storage.entities import Entity
+from lacis.storage.entities import Entity, EntityKind
 from lacis.storage.expansion_log import ExpansionLog, RecordedExpansion
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
@@ -71,6 +71,8 @@ class GraphSize:
     links: int
     expanded: int
     leads: int
+    establishments: int
+    foreign_companies: int
 
 
 @dataclass(frozen=True)
@@ -192,8 +194,16 @@ class ReportBuilder:
             link for link in self.graph_store.links() if self.scope.keeps(link.source, link.target)
         ]
 
+        kinds = [entity.kind for entity in entities]
+
         return GraphSize(
-            len(self.labels), len(entities), len(links), expanded, len(pivots) - expanded
+            total_entities=len(self.labels),
+            entities=len(entities),
+            links=len(links),
+            expanded=expanded,
+            leads=len(pivots) - expanded,
+            establishments=kinds.count(EntityKind.ESTABLISHMENT),
+            foreign_companies=kinds.count(EntityKind.FOREIGN_COMPANY),
         )
 
     def sources(self) -> tuple[SourceUse, ...]:

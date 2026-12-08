@@ -33,12 +33,14 @@ from lacis.exports.pdf_report import (
 )
 from lacis.exports.report import ReportBuilder, ReportContent
 from lacis.exports.sections import ReportSection
+from lacis.storage.expansion_log import ExpansionLog, ExpansionOperation, RecordedExpansion
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
 from lacis.storage.verdicts import Verdict, VerdictStore
 from pdf_engine import needs_weasyprint
 
 PRODUCED_AT = datetime(2026, 11, 26, 9, 30, tzinfo=UTC)
+EXPANDED_AT = datetime(2026, 11, 20, 14, 45, tzinfo=UTC)
 INVESTIGATION = Investigation(
     "faux-plombiers-31",
     "Qui se cache derrière les plombiers du 12 rue des Lilas ?",
@@ -194,6 +196,38 @@ def test_a_pdf_without_question_findings_or_signals_has_no_empty_part(
     assert "Question" not in text
     assert "Calcul des signaux" in text
     assert "il n'y a pas de preuve à annexer." in text
+
+
+@needs_weasyprint
+def test_the_pdf_keeps_the_date_of_an_expansion_on_one_line(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    ExpansionLog(builder.connection).record(
+        RecordedExpansion(
+            EXPANDED_AT,
+            ExpansionOperation.EXPANDED,
+            scenario.acme,
+            "ACME PLOMBERIE ET CHAUFFAGE DU GRAND SUD-OUEST",
+            3,
+            200,
+            cap=200,
+            cancelled=True,
+            failures=12,
+        )
+    )
+    destination = tmp_path / "rapport.pdf"
+
+    # WHEN
+    write_pdf_report(content_of(builder, scenario), destination)
+
+    # THEN
+    lines = [
+        " ".join(line.split())
+        for page in PdfReader(destination).pages
+        for line in page.extract_text().splitlines()
+    ]
+    assert any(line.startswith(" ".join(written_moment(EXPANDED_AT).split())) for line in lines)
 
 
 @needs_weasyprint
