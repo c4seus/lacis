@@ -66,6 +66,13 @@ GROWTH_SENTENCE = (
 )
 NO_VERDICT_SINGULAR = "entité n'a"
 NO_VERDICT_PLURAL = "entités n'ont"
+EXPANDED_CLAUSES = {0: "aucune n'a été étendue", 1: "1 a été étendue"}
+LEAD_SINGULAR = "reste une piste, dont les liens n'ont pas été recherchés"
+LEAD_PLURAL = "restent des pistes, dont les liens n'ont pas été recherchés"
+ESTABLISHMENT_SINGULAR = "établissement, décrit par son entreprise"
+ESTABLISHMENT_PLURAL = "établissements, décrits par leur entreprise"
+FOREIGN_COMPANY_SINGULAR = "entreprise étrangère, hors des registres français"
+FOREIGN_COMPANY_PLURAL = "entreprises étrangères, hors des registres français"
 UNEXPANDED_SINGULAR = "entité n'a pas été étendue\u00a0: ses autres liens restent inconnus"
 UNEXPANDED_PLURAL = "entités n'ont pas été étendues\u00a0: leurs autres liens restent inconnus"
 FILTERED_RESERVE = (
@@ -97,6 +104,52 @@ def entity_heading(entity: ReportedEntity) -> str:
     facts = [within_sentence(fact) for fact in entity.facts]
 
     return ", ".join([f"**{escaped(entity.label)}**", entity.kind_label, *facts])
+
+
+def unbroken(text: str) -> str:
+    return text.replace(" ", "\u00a0")
+
+
+def remarks_of(expansion: RecordedExpansion) -> str:
+    remarks = []
+
+    if expansion.cap is not None:
+        remarks.append(f"limite de {expansion.cap} nouvelles entités atteinte")
+
+    if expansion.cancelled:
+        remarks.append("annulée")
+
+    if expansion.failures:
+        remarks.append(counted(expansion.failures, "échec", "échecs"))
+
+    return ", ".join(remarks)
+
+
+def expansions_table(expansions: tuple[RecordedExpansion, ...]) -> list[str]:
+    remarks = [remarks_of(expansion) for expansion in expansions]
+    headers = ["Date", "Entité", "Opération", "Profondeur", "Nouvelles entités"]
+    alignments = ["---", "---", "---", "---:", "---:"]
+    with_remarks = any(remarks)
+
+    if with_remarks:
+        headers.append("Remarques")
+        alignments.append("---")
+    lines = [f"| {' | '.join(headers)} |", f"| {' | '.join(alignments)} |"]
+
+    for expansion, remark in zip(expansions, remarks, strict=True):
+        cells = [
+            unbroken(written_moment(expansion.started_at)),
+            escaped(expansion.label),
+            expansion.operation.label,
+            written_depth(expansion.depth),
+            str(expansion.new_entities),
+        ]
+
+        if with_remarks:
+            cells.append(remark)
+        lines.append(f"| {' | '.join(cells)} |")
+
+    return lines
 
 
 def written_tags(tags: tuple[str, ...]) -> str:
@@ -239,57 +292,51 @@ class MarkdownReport:
             lines += [
                 f"L'enquête part de {added} depuis la recherche. {GROWTH_SENTENCE}",
                 "",
-                "| Date | Entité | Opération | Profondeur | Nouvelles entités | Remarques |",
-                "| --- | --- | --- | ---: | ---: | --- |",
+                *expansions_table(expansions),
+                "",
             ]
-            lines += [self.expansion_row(expansion) for expansion in expansions]
-            lines.append("")
         size = self.content.size
 
         if size.expanded or size.leads:
-            lines += [
-                f"{self.expanded_sentence()} {self.leads_sentence()}",
-                "",
-            ]
+            sentences = [self.expandable_sentence(), self.unexpandable_sentence()]
+            lines += [" ".join(sentence for sentence in sentences if sentence), ""]
 
         return lines
 
-    def expanded_sentence(self) -> str:
+    def expandable_sentence(self) -> str:
         size = self.content.size
-        expanded = counted(size.expanded, "entité a été étendue", "entités ont été étendues")
+        entities = counted(size.entities, "entité", "entités")
+        clauses = [EXPANDED_CLAUSES.get(size.expanded, f"{size.expanded} ont été étendues")]
 
-        return f"{expanded} sur {size.expanded + size.leads}."
+        if size.leads:
+            clauses.append(counted(size.leads, LEAD_SINGULAR, LEAD_PLURAL))
 
-    def leads_sentence(self) -> str:
-        leads = self.content.size.leads
+        return f"Le rapport compte {entities}\u00a0: {' et '.join(clauses)}."
 
-        if not leads:
-            return "Toutes les pistes ont été explorées."
+    def unexpandable_sentence(self) -> str:
+        size = self.content.size
+        unexpandable = size.establishments + size.foreign_companies
+        reasons = []
 
-        if leads == 1:
-            return "La dernière reste une piste\u00a0: ses liens n'ont pas été recherchés."
+        if size.establishments:
+            reasons.append(
+                counted(size.establishments, ESTABLISHMENT_SINGULAR, ESTABLISHMENT_PLURAL)
+            )
 
-        return (
-            f"Les {leads} autres restent des pistes\u00a0: leurs liens n'ont pas été recherchés."
+        if size.foreign_companies:
+            reasons.append(
+                counted(size.foreign_companies, FOREIGN_COMPANY_SINGULAR, FOREIGN_COMPANY_PLURAL)
+            )
+
+        if not reasons:
+            return ""
+        subject = (
+            "La dernière ne peut pas être étendue"
+            if unexpandable == 1
+            else f"Les {unexpandable} autres ne peuvent pas être étendues"
         )
 
-    def expansion_row(self, expansion: RecordedExpansion) -> str:
-        remarks = []
-
-        if expansion.cap is not None:
-            remarks.append(f"limite de {expansion.cap} nouvelles entités atteinte")
-
-        if expansion.cancelled:
-            remarks.append("annulée")
-
-        if expansion.failures:
-            remarks.append(counted(expansion.failures, "échec", "échecs"))
-
-        return (
-            f"| {written_moment(expansion.started_at)} | {escaped(expansion.label)} | "
-            f"{expansion.operation.label} | {written_depth(expansion.depth)} | "
-            f"{expansion.new_entities} | {', '.join(remarks)} |"
-        )
+        return f"{subject}\u00a0: {', et '.join(reasons)}."
 
     def computation(self) -> list[str]:
         computed_at = self.content.signals_computed_at

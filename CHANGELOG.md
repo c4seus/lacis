@@ -7,6 +7,7 @@ All notable changes to Lacis are listed here, newest first. The format follows [
 ### Fixed
 
 - A report of an investigation without question no longer shows an empty « Question : » line. The subsection of « Méthode » that dates the signals is titled « Calcul des signaux », so that it no longer repeats the title of the « Signaux » section. When no finding or signal cites a response, the evidence appendix says that there is no evidence to append, instead of saying that no fact relies on the sources.
+- In the table of expansions of a report, the « Remarques » column only appears when an expansion has a remark, and the date and time of an expansion stay on one line. The sentence after the table accounts for every entity of the report: those expanded, the leads still to explore, and the establishments and foreign companies, which cannot be expanded, with the reason.
 
 ## [1.0.0] - 2026-12-03
 
