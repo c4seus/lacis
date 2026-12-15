@@ -3,7 +3,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from lacis.collectors.http_client import SOURCE_NAMES
-from lacis.details import written_amount, written_moment
+from lacis.details import written_moment
 from lacis.exports.report import (
     VERDICT_ORDER,
     Finding,
@@ -14,7 +14,7 @@ from lacis.exports.report import (
     ReportedSignal,
 )
 from lacis.exports.sections import ReportSection
-from lacis.signals.facts import counted
+from lacis.signals.facts import counted, written_amount
 from lacis.storage.expansion_log import ExpansionOperation, RecordedExpansion
 from lacis.storage.responses import ResponseSource, ResponseSummary
 

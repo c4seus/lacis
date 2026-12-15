@@ -11,7 +11,7 @@ from lacis.graph.drawing import KIND_LABELS, is_closed
 from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
 from lacis.graph.leads import is_known_as_director_only
 from lacis.graph.mapping import spaced_siren
-from lacis.signals.facts import counted
+from lacis.signals.facts import counted, written_amount
 from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.entities import Attributes, Entity, EntityKind, Link, LinkKind
@@ -35,9 +35,6 @@ DIRECTOR_ONLY_TEXT = "Connue comme dirigeante seulement"
 DECIDED_LINK_TEXT = "Décision de l'enquêteur"
 DECIDED_LINK_SHORT_TEXT = "Décision"
 FOREIGN_LAW_TEXT = "Droit étranger"
-UNPUBLISHED_AMOUNT_TEXT = "Non publié"
-THOUSANDS_SEPARATOR = "\u202f"
-MINUS_SIGN = "\u2212"
 
 
 class BadgeTone(StrEnum):
@@ -279,15 +276,6 @@ def written_day(text: object) -> str:
 
 def written_moment(moment: datetime) -> str:
     return moment.astimezone().strftime("%d/%m/%Y à %H:%M")
-
-
-def written_amount(amount: int | None) -> str:
-    if amount is None:
-        return UNPUBLISHED_AMOUNT_TEXT
-    digits = f"{abs(amount):,}".replace(",", THOUSANDS_SEPARATOR)
-    sign = MINUS_SIGN if amount < 0 else ""
-
-    return f"{sign}{digits}\u00a0€"
 
 
 def written_month(text: object) -> str:

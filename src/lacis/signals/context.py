@@ -3,6 +3,7 @@ from datetime import date
 
 from lacis.identity.identities import PersonIdentities
 from lacis.storage.entities import Entity, EntityKind, Link, LinkKind
+from lacis.storage.finances import FinanceStore, FinancialYear
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecisionStore
 from lacis.storage.notices import CompanyNotice, NoticeFamily, NoticeStore
@@ -14,6 +15,7 @@ class InvestigationContext:
         self.connection = connection
         self.graph_store = GraphStore(connection)
         self.notice_store = NoticeStore(connection)
+        self.finance_store = FinanceStore(connection)
         self.computed_identities: dict[bool, PersonIdentities] = {}
         self.entities = {entity.identifier: entity for entity in self.graph_store.entities()}
         self.links = self.graph_store.links()
@@ -61,6 +63,11 @@ class InvestigationContext:
             )
 
         return self.computed_identities[include_probable]
+
+    def financial_years(self, company: str) -> tuple[FinancialYear, ...]:
+        finances = self.finance_store.finances_of(company)
+
+        return () if finances is None else finances.years
 
     def notices_of(self, company: str) -> dict[NoticeFamily, list[CompanyNotice]]:
         return self.notice_store.notices_of_company(company)

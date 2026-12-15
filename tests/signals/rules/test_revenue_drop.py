@@ -1,0 +1,132 @@
+import sqlite3
+
+import pytest
+
+from investigation_builder import InvestigationBuilder
+from lacis.signals.configuration import load_configuration
+from lacis.signals.rule_settings import RuleSettings
+from lacis.signals.rules import RULES
+from lacis.signals.rules.revenue_drop import RevenueDropRule
+from lacis.signals.signal import Finding, Severity
+from lacis.storage.finances import FinancialYear
+
+RULE = RevenueDropRule()
+
+
+@pytest.fixture
+def builder(investigation_connection: sqlite3.Connection) -> InvestigationBuilder:
+    return InvestigationBuilder(investigation_connection)
+
+
+@pytest.fixture
+def settings() -> RuleSettings:
+    return load_configuration(RULES)[RULE.name]
+
+
+def findings(builder: InvestigationBuilder, settings: RuleSettings) -> list[Finding]:
+    return RULE.evaluate(builder.context(), settings)
+
+
+def company_with(builder: InvestigationBuilder, *years: FinancialYear) -> str:
+    company = builder.company("CHAUFFAGE DES TILLEULS")
+    builder.finances(company, years)
+
+    return company
+
+
+def test_the_rule_ships_enabled_with_a_low_severity() -> None:
+    # WHEN
+    defaults = load_configuration(RULES)[RULE.name]
+
+    # THEN
+    assert RULE in RULES
+    assert defaults.enabled
+    assert defaults.severity is Severity.LOW
+
+
+def test_a_revenue_halved_in_a_year_is_flagged(
+    builder: InvestigationBuilder, settings: RuleSettings
+) -> None:
+    # GIVEN
+    company = company_with(
+        builder, FinancialYear(2024, 200000, None), FinancialYear(2023, 400000, None)
+    )
+
+    # WHEN
+    [finding] = findings(builder, settings)
+
+    # THEN
+    assert finding.subject == company
+    assert finding.justifying_entities == (company,)
+    assert finding.strength == 0.5
+    assert finding.explanation.startswith("Chiffre d'affaires en baisse de 50\u00a0%")
+
+
+def test_a_smaller_drop_is_not_flagged(
+    builder: InvestigationBuilder, settings: RuleSettings
+) -> None:
+    # GIVEN
+    company_with(builder, FinancialYear(2024, 202000, None), FinancialYear(2023, 400000, None))
+
+    # WHEN
+    found = findings(builder, settings)
+
+    # THEN
+    assert found == []
+
+
+@pytest.mark.parametrize(
+    "years",
+    [
+        (),
+        (FinancialYear(2024, 10000, None),),
+        (FinancialYear(2024, 10000, None), FinancialYear(2022, 400000, None)),
+        (FinancialYear(2024, 10000, None), FinancialYear(2023, None, -5000)),
+        (FinancialYear(2024, 0, None), FinancialYear(2023, 0, None)),
+        (FinancialYear(2024, 400000, None), FinancialYear(2023, 10000, None)),
+    ],
+    ids=["no figure", "one year", "years apart", "unpublished revenue", "no revenue", "rise"],
+)
+def test_a_company_without_two_comparable_years_raises_no_signal(
+    builder: InvestigationBuilder, settings: RuleSettings, years: tuple[FinancialYear, ...]
+) -> None:
+    # GIVEN
+    company_with(builder, *years)
+
+    # WHEN
+    found = findings(builder, settings)
+
+    # THEN
+    assert found == []
+
+
+def test_the_sharpest_drop_of_a_company_is_explained(
+    builder: InvestigationBuilder, settings: RuleSettings
+) -> None:
+    # GIVEN
+    company_with(
+        builder,
+        FinancialYear(2024, 20000, None),
+        FinancialYear(2023, 100000, None),
+        FinancialYear(2022, 220000, None),
+    )
+
+    # WHEN
+    [finding] = findings(builder, settings)
+
+    # THEN
+    assert finding.strength == 0.8
+    assert finding.explanation.endswith(" en 2024.")
+
+
+def test_a_revenue_falling_to_nothing_has_the_full_strength(
+    builder: InvestigationBuilder, settings: RuleSettings
+) -> None:
+    # GIVEN
+    company_with(builder, FinancialYear(2024, 0, None), FinancialYear(2023, 90000, None))
+
+    # WHEN
+    [finding] = findings(builder, settings)
+
+    # THEN
+    assert finding.strength == 1.0

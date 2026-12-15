@@ -62,3 +62,8 @@ excluded_roles = [
     "Mandataire judiciaire",
     "Liquidateur judiciaire",
 ]
+
+[rules.revenue_drop]
+enabled = true
+severity = "low"
+weight = 1.0
