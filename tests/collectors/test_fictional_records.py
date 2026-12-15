@@ -6,9 +6,11 @@ from lacis.collectors.fictional_records import (
     FictionalCompany,
     FictionalEstablishment,
     FictionalFinancialYear,
+    FictionalFreeze,
     FictionalLegalPerson,
     FictionalNaturalPerson,
     FictionalNotice,
+    FictionalRegister,
     searchable,
     spaced_siren,
     without_accents,
@@ -245,4 +247,39 @@ def test_the_figures_of_a_company_are_given_by_year() -> None:
     assert record["finances"] == {
         "2024": {"ca": 120000, "resultat_net": -3000},
         "2023": {"ca": 150000, "resultat_net": None},
+    }
+
+
+def test_a_fictional_register_gives_its_publication_and_its_records() -> None:
+    # GIVEN
+    register = FictionalRegister(
+        "2026-11-28T10:15:00",
+        (
+            FictionalFreeze(90001, "Personne physique", "EXEMPLE", "Jean"),
+            FictionalFreeze(90002, "Personne morale", "SOCIÉTÉ EXEMPLE"),
+        ),
+    )
+
+    # WHEN
+    record = register.record()
+
+    # THEN
+    assert record == {
+        "Publications": {
+            "DatePublication": "2026-11-28T10:15:00",
+            "PublicationDetail": [
+                {
+                    "IdRegistre": 90001,
+                    "Nature": "Personne physique",
+                    "Nom": "EXEMPLE",
+                    "RegistreDetail": [{"TypeChamp": "PRENOM", "Valeur": [{"Prenom": "Jean"}]}],
+                },
+                {
+                    "IdRegistre": 90002,
+                    "Nature": "Personne morale",
+                    "Nom": "SOCIÉTÉ EXEMPLE",
+                    "RegistreDetail": [],
+                },
+            ],
+        }
     }
