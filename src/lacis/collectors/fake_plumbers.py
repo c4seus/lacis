@@ -3,9 +3,11 @@ from lacis.collectors.fictional_records import (
     FictionalCompany,
     FictionalEstablishment,
     FictionalFinancialYear,
+    FictionalFreeze,
     FictionalLegalPerson,
     FictionalNaturalPerson,
     FictionalNotice,
+    FictionalRegister,
     FictionalScenario,
 )
 
@@ -275,4 +277,12 @@ FAKE_PLUMBERS_SCENARIO = FictionalScenario(
         HIDDEN_PLUMBER,
     ),
     notices=FAKE_PLUMBERS_NOTICES,
+    asset_freezes=FictionalRegister(
+        "2026-11-28T10:15:00",
+        (
+            FictionalFreeze(90001, "Personne physique", "VOLKOV-FICTIF", "Ivan"),
+            FictionalFreeze(90002, "Personne morale", "COMPAGNIE MARITIME IMAGINAIRE"),
+            FictionalFreeze(90003, "Navire", "ÉTOILE DU NORD FICTIVE"),
+        ),
+    ),
 )

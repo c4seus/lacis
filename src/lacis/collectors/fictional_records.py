@@ -546,6 +546,43 @@ class FictionalNotice:
 
 
 @dataclass(frozen=True)
+class FictionalFreeze:
+    identifier: int
+    nature: str
+    name: str
+    first_names: str = ""
+
+    def record(self) -> JsonObject:
+        details = (
+            [{"TypeChamp": "PRENOM", "Valeur": [{"Prenom": self.first_names}]}]
+            if self.first_names
+            else []
+        )
+
+        return {
+            "IdRegistre": self.identifier,
+            "Nature": self.nature,
+            "Nom": self.name,
+            "RegistreDetail": details,
+        }
+
+
+@dataclass(frozen=True)
+class FictionalRegister:
+    published_at: str
+    freezes: tuple[FictionalFreeze, ...]
+
+    def record(self) -> JsonObject:
+        return {
+            "Publications": {
+                "DatePublication": self.published_at,
+                "PublicationDetail": [freeze.record() for freeze in self.freezes],
+            }
+        }
+
+
+@dataclass(frozen=True)
 class FictionalScenario:
     companies: tuple[FictionalCompany, ...]
     notices: tuple[FictionalNotice, ...]
+    asset_freezes: FictionalRegister | None = None
