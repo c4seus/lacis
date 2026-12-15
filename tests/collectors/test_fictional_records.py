@@ -1,9 +1,11 @@
 import json
+from dataclasses import replace
 
 from lacis.collectors.fictional_records import (
     FictionalAddress,
     FictionalCompany,
     FictionalEstablishment,
+    FictionalFinancialYear,
     FictionalLegalPerson,
     FictionalNaturalPerson,
     FictionalNotice,
@@ -216,3 +218,31 @@ def test_a_foreign_address_gives_its_city_and_country_like_the_real_api() -> Non
     assert record["code_pays_etranger"] == "99132"
     assert record["code_postal"] is None
     assert record["departement"] is None
+
+
+def test_a_company_without_figures_has_no_finances() -> None:
+    # WHEN
+    record = COMPANY.record([])
+
+    # THEN
+    assert record["finances"] is None
+
+
+def test_the_figures_of_a_company_are_given_by_year() -> None:
+    # GIVEN
+    company = replace(
+        COMPANY,
+        finances=(
+            FictionalFinancialYear(2024, 120000, -3000),
+            FictionalFinancialYear(2023, 150000, None),
+        ),
+    )
+
+    # WHEN
+    record = company.record([])
+
+    # THEN
+    assert record["finances"] == {
+        "2024": {"ca": 120000, "resultat_net": -3000},
+        "2023": {"ca": 150000, "resultat_net": None},
+    }

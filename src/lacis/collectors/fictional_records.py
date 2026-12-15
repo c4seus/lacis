@@ -361,6 +361,13 @@ FictionalDirector = FictionalNaturalPerson | FictionalLegalPerson
 
 
 @dataclass(frozen=True)
+class FictionalFinancialYear:
+    year: int
+    revenue: int | None
+    net_income: int | None
+
+
+@dataclass(frozen=True)
 class FictionalCompany:
     siren: str
     name: str
@@ -373,6 +380,7 @@ class FictionalCompany:
     legal_form: str = "5710"
     acronym: str | None = None
     diffusible: bool = True
+    finances: tuple[FictionalFinancialYear, ...] = ()
 
     @property
     def head_office(self) -> FictionalEstablishment:
@@ -429,13 +437,25 @@ class FictionalCompany:
                 self.establishment_record(establishment)
                 for establishment in matching_establishments
             ],
-            "finances": None,
+            "finances": self.finances_record(),
             "complements": {
                 **dict.fromkeys(FALSE_COMPLEMENTS, False),
                 **dict.fromkeys(EMPTY_COMPLEMENTS),
                 "est_entrepreneur_individuel": self.legal_form == "1000",
             },
             "tva": [self.vat_number],
+        }
+
+    def finances_record(self) -> JsonObject | None:
+        if not self.finances:
+            return None
+
+        return {
+            str(financial_year.year): {
+                "ca": financial_year.revenue,
+                "resultat_net": financial_year.net_income,
+            }
+            for financial_year in self.finances
         }
 
     def searchable_text(self, establishment: FictionalEstablishment) -> str:

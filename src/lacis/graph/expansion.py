@@ -17,7 +17,7 @@ from lacis.collectors.http_client import CollectionCancelledError, CollectionErr
 from lacis.graph.mapping import (
     GraphFragment,
     combined,
-    company_entity,
+    company_alone,
     company_fragment,
     director_fragment,
     establishment_fragment,
@@ -36,6 +36,7 @@ from lacis.storage.entities import (
     registered_office_link,
 )
 from lacis.storage.expansion_log import ExpansionLog, ExpansionOperation, RecordedExpansion
+from lacis.storage.finances import FinanceStore
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.notices import NoticeStore
 from lacis.storage.responses import ResponseSummary
@@ -119,7 +120,7 @@ class SearchedName:
     def mandates_in(self, company: Company) -> GraphFragment:
         return combined(
             [
-                GraphFragment((company_entity(company),)),
+                company_alone(company),
                 *(
                     director_fragment(company.siren, director)
                     for director in company.directors
@@ -230,7 +231,7 @@ def registered_at(company: Company, address: str) -> GraphFragment:
         for establishment in (*company.matching_establishments, company.head_office)
         if establishment is not None
     }
-    fragments = [GraphFragment((company_entity(company),))]
+    fragments = [company_alone(company)]
 
     for establishment in establishments.values():
         fragment = establishment_fragment(company_entity_identifier, establishment)
@@ -256,6 +257,7 @@ class GraphExpander:
     ) -> None:
         self.graph_store = GraphStore(connection)
         self.notice_store = NoticeStore(connection)
+        self.finance_store = FinanceStore(connection)
         self.expansion_log = ExpansionLog(connection)
         self.company_register = company_register
         self.bodacc = bodacc
@@ -430,8 +432,9 @@ class GraphExpander:
 
     def add_company(self, company: Company, response: ResponseSummary) -> GraphChanges:
         started_at = self.now()
-        entity = company_entity(company)
-        changes = self.save_fragment(GraphFragment((entity,)), response)
+        fragment = company_alone(company)
+        entity = fragment.entities[0]
+        changes = self.save_fragment(fragment, response)
         self.expansion_log.record(
             RecordedExpansion(
                 started_at,
@@ -474,6 +477,10 @@ class GraphExpander:
             if self.graph_store.link(link.identifier) is None:
                 new_links.append(link.identifier)
             self.graph_store.save_link(link, response)
+
+        for finances in fragment.finances:
+            if self.graph_store.entity(finances.company_identifier) is not None:
+                self.finance_store.save(finances, response)
 
         return self.recorded(GraphChanges(tuple(new_entities), tuple(new_links)))
 

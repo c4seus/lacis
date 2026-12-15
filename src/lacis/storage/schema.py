@@ -1,10 +1,15 @@
+import json
 import sqlite3
 from collections.abc import Callable, Sequence
-from datetime import date
+from datetime import date, datetime
 
 from lacis.collectors.bodacc_records import notice_record_in, office_transfer_in
+from lacis.collectors.company_register import financial_years_from
+from lacis.storage.entities import IDENTIFIER_SEPARATOR, EntityKind, company_identifier
+from lacis.storage.finances import CollectedFinances, replace_finances
 from lacis.storage.notices import office_transfer_columns
 from lacis.storage.people_by_company import split_people_by_company
+from lacis.storage.responses import ResponseSource
 
 Migration = Callable[[sqlite3.Connection], None]
 
@@ -147,20 +152,24 @@ REVISED_TABLES = ("entity", "link", "notice", "notice_company", "homonym_decisio
 REVISING_EVENTS = ("INSERT", "UPDATE", "DELETE")
 
 
+def revise_after_changes_of(connection: sqlite3.Connection, table: str) -> None:
+    for event in REVISING_EVENTS:
+        connection.execute(
+            f"""
+            CREATE TRIGGER revise_after_{table}_{event.lower()}
+            AFTER {event} ON {table}
+            BEGIN
+                UPDATE investigation SET revision = revision + 1;
+            END
+            """
+        )
+
+
 def track_revisions_and_signals(connection: sqlite3.Connection) -> None:
     connection.execute("ALTER TABLE investigation ADD COLUMN revision INTEGER NOT NULL DEFAULT 0")
 
     for table in REVISED_TABLES:
-        for event in REVISING_EVENTS:
-            connection.execute(
-                f"""
-                CREATE TRIGGER revise_after_{table}_{event.lower()}
-                AFTER {event} ON {table}
-                BEGIN
-                    UPDATE investigation SET revision = revision + 1;
-                END
-                """
-            )
+        revise_after_changes_of(connection, table)
     connection.execute(
         """
         CREATE TABLE signal_computation (
@@ -330,6 +339,68 @@ def reread_office_transfers(connection: sqlite3.Connection) -> None:
             )
 
 
+def stored_finances_in(body: bytes, siren: str) -> CollectedFinances | None:
+    try:
+        results = json.loads(body)["results"]
+    except (KeyError, TypeError, ValueError):
+        return None
+
+    for record in results if isinstance(results, list) else []:
+        if isinstance(record, dict) and str(record.get("siren")) == siren:
+            return CollectedFinances(
+                company_identifier(siren), financial_years_from(record.get("finances"))
+            )
+
+    return None
+
+
+def create_finance_tables(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE company_finances (
+            company_identifier TEXT PRIMARY KEY REFERENCES entity (identifier),
+            response_identifier INTEGER NOT NULL REFERENCES response (identifier),
+            collected_at TEXT NOT NULL
+        )
+        """
+    )
+    connection.execute(
+        """
+        CREATE TABLE financial_year (
+            company_identifier TEXT NOT NULL REFERENCES company_finances (company_identifier),
+            year INTEGER NOT NULL,
+            revenue INTEGER,
+            net_income INTEGER,
+            PRIMARY KEY (company_identifier, year)
+        )
+        """
+    )
+    revise_after_changes_of(connection, "company_finances")
+    revise_after_changes_of(connection, "financial_year")
+    rows = connection.execute(
+        """
+        SELECT entity_source.entity_identifier, response.identifier, response.collected_at,
+            response.body
+        FROM entity_source JOIN response ON response.identifier = entity_source.response_identifier
+        WHERE entity_source.entity_identifier LIKE :companies AND response.source = :source
+        ORDER BY response.collected_at, response.identifier
+        """,
+        {
+            "companies": f"{EntityKind.COMPANY}{IDENTIFIER_SEPARATOR}%",
+            "source": ResponseSource.COMPANY_REGISTER,
+        },
+    ).fetchall()
+
+    for company, response_identifier, collected_at, body in rows:
+        siren = company.split(IDENTIFIER_SEPARATOR, 1)[1]
+        finances = stored_finances_in(body, siren)
+
+        if finances is not None:
+            replace_finances(
+                connection, finances, response_identifier, datetime.fromisoformat(collected_at)
+            )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     create_investigation_table,
     create_entity_table,
@@ -350,6 +421,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     create_entity_tag_table,
     create_entity_verdict_table,
     create_expansion_log_table,
+    create_finance_tables,
 )
 
 
