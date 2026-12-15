@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from lacis.signals.context import InvestigationContext
+from lacis.signals.facts import written_amount
 from lacis.signals.rule_settings import RuleSettings, Threshold, ThresholdKind
 from lacis.signals.signal import Finding
 from lacis.storage.entities import EntityKind
@@ -16,8 +17,12 @@ class LossRun:
     @property
     def explanation(self) -> str:
         first, last = self.losses[0][0], self.losses[-1][0]
+        amounts = ", ".join(f"{written_amount(loss)} en {year}" for year, loss in self.losses)
 
-        return f"Pertes sur {len(self.losses)} exercices de suite, de {first} à {last}."
+        return (
+            f"Pertes sur {len(self.losses)} exercices de suite, de {first} à {last}\u00a0: "
+            f"{amounts}, selon le registre national."
+        )
 
 
 def loss_runs(years: tuple[FinancialYear, ...]) -> list[LossRun]:

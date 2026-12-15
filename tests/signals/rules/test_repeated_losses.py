@@ -114,7 +114,11 @@ def test_the_longest_run_of_losses_is_explained(
     [finding] = findings(builder, settings)
 
     # THEN
-    assert finding.explanation.startswith("Pertes sur 4 exercices de suite, de 2017 à 2020")
+    assert finding.explanation == (
+        "Pertes sur 4 exercices de suite, de 2017 à 2020\u00a0: \u22121\u202f000\u00a0€ en "
+        "2017, \u22121\u202f000\u00a0€ en 2018, \u22121\u202f000\u00a0€ en 2019, "
+        "\u22121\u202f000\u00a0€ en 2020, selon le registre national."
+    )
 
 
 @pytest.mark.parametrize(("minimum_years", "flagged"), [(3, True), (4, True), (5, False)])

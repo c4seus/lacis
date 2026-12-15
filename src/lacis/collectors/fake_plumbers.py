@@ -78,9 +78,9 @@ DUPONT_SERVICES = FictionalCompany(
     creation_date="2019-04-02",
     closing_date="2023-01-15",
     finances=(
-        FictionalFinancialYear(2021, 198000, -36000),
+        FictionalFinancialYear(2021, 98000, -36000),
         FictionalFinancialYear(2020, 254000, -8100),
-        FictionalFinancialYear(2019, 171000, 2300),
+        FictionalFinancialYear(2019, 171000, -2300),
     ),
 )
 HOLDING_DUPONT = FictionalCompany(

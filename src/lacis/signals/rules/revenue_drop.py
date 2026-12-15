@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from lacis.signals.context import InvestigationContext
-from lacis.signals.facts import written_share
+from lacis.signals.facts import written_amount, written_share
 from lacis.signals.rule_settings import RuleSettings, Threshold, ThresholdKind
 from lacis.signals.signal import Finding
 from lacis.storage.entities import EntityKind
@@ -22,7 +22,11 @@ class RevenueDrop:
 
     @property
     def explanation(self) -> str:
-        return f"Chiffre d'affaires en baisse de {written_share(self.share)} en {self.year}."
+        return (
+            f"Chiffre d'affaires en baisse de {written_share(self.share)}\u00a0: "
+            f"{written_amount(self.earlier_revenue)} en {self.year - 1}, puis "
+            f"{written_amount(self.later_revenue)} en {self.year}, selon le registre national."
+        )
 
 
 def drops_in(years: tuple[FinancialYear, ...]) -> list[RevenueDrop]:

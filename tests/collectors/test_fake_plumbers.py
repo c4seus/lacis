@@ -272,9 +272,9 @@ def test_the_plumbers_publish_figures_and_the_other_company_publishes_none(
             "2023": {"ca": 236000, "resultat_net": 4200},
         },
         "222222222": {
-            "2021": {"ca": 198000, "resultat_net": -36000},
+            "2021": {"ca": 98000, "resultat_net": -36000},
             "2020": {"ca": 254000, "resultat_net": -8100},
-            "2019": {"ca": 171000, "resultat_net": 2300},
+            "2019": {"ca": 171000, "resultat_net": -2300},
         },
         "333333333": {"2024": {"ca": 60000, "resultat_net": None}},
         "444444444": None,

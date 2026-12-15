@@ -88,9 +88,9 @@ def test_a_company_added_from_a_search_keeps_the_figures_of_that_search(
     finances = finance_store.finances_of(SERVICES)
     assert finances is not None
     assert finances.years == (
-        FinancialYear(2021, 198000, -36000),
+        FinancialYear(2021, 98000, -36000),
         FinancialYear(2020, 254000, -8100),
-        FinancialYear(2019, 171000, 2300),
+        FinancialYear(2019, 171000, -2300),
     )
     assert finances.response == search_page.response
 
