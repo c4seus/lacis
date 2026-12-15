@@ -6,6 +6,7 @@ from PySide6.QtCore import QEvent, Qt, QUrl, Signal
 from PySide6.QtGui import QAccessible, QDesktopServices, QGuiApplication, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QFrame,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QMenu,
@@ -22,6 +23,7 @@ from lacis.design.icons import IconFactory
 from lacis.details import (
     DecisionLine,
     EntityDetails,
+    FinanceLines,
     LinkLine,
     Reference,
     SignalCard,
@@ -71,6 +73,12 @@ FINGERPRINT_PREFIX = "Empreinte SHA-256 "
 COPIED_MESSAGE = "«\u00a0{value}\u00a0» copié dans le presse-papiers."
 ACTIVATING_KEYS = {Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space}
 LINK_ROLE_WIDTH = 110
+FINANCES_TITLE = "Chiffres clés"
+YEAR_HEADER = "Exercice"
+REVENUE_HEADER = "Chiffre d'affaires"
+NET_INCOME_HEADER = "Résultat net"
+FINANCE_HEADERS = (YEAR_HEADER, REVENUE_HEADER, NET_INCOME_HEADER)
+ONE_RESPONSE = "1 réponse"
 LINK_INDENT = LINK_ROLE_WIDTH + 8
 
 
@@ -109,12 +117,12 @@ class RoleLabel(QLabel):
             self.fit()
 
 
-def indented_row(parent: QWidget | None = None) -> QHBoxLayout:
+def indented_row(parent: QWidget | None = None, indent: int = LINK_INDENT) -> QHBoxLayout:
     row = QHBoxLayout() if parent is None else QHBoxLayout(parent)
     row.setContentsMargins(0, 0, 0, 0)
     row.setSpacing(0)
     row.addSpacerItem(
-        QSpacerItem(LINK_INDENT, 0, QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        QSpacerItem(indent, 0, QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
     )
 
     return row
@@ -284,46 +292,107 @@ class LinkRow(QWidget):
         self.provenance_button = DisclosureToggle(
             f"{PROVENANCE_TEXT} · {line.short_provenance}", self
         )
-        self.provenance_button.setProperty("variant", "link")
-        self.provenance_button.setProperty("compact", True)
         self.provenance_button.setAccessibleName(
             f"{PROVENANCE_TEXT} du lien {line.role} {line.reference.label}"
             f"\u00a0: {line.provenance}"
         )
-        self.provenance_button.toggled.connect(self.show_provenance)
         head = FlowLayout(horizontal_spacing=8, vertical_spacing=2)
         head.addWidget(self.role_label)
         head.addWidget(self.chip)
 
         if line.closed:
             head.addWidget(badge("Fermé", "closed", self))
-        toggle = indented_row()
-        toggle.addWidget(self.provenance_button)
-        toggle.addStretch(1)
-        self.provenance = QWidget(self)
-        provenance_row = indented_row(self.provenance)
-        provenance_row.setContentsMargins(0, 0, 0, 4)
-        provenance_layout = QVBoxLayout()
-        provenance_layout.setSpacing(0)
-        provenance_row.addLayout(provenance_layout, 1)
+        self.provenance = ProvenancePanel(self.provenance_button, line.sources, sheet, self)
         self.decision_label = wrapped_label(line.decided_on, "faint", self.provenance)
         self.decision_label.setVisible(bool(line.decided_on))
-        provenance_layout.addWidget(self.decision_label)
-        self.source_rows = [SourceRow(source, self.provenance) for source in line.sources]
-
-        for row in self.source_rows:
-            row.raw_requested.connect(sheet.raw_requested)
-            provenance_layout.addWidget(row)
-        self.provenance.setVisible(False)
+        self.provenance.sources_layout.insertWidget(0, self.decision_label)
+        self.source_rows = self.provenance.source_rows
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 2, 0, 2)
         layout.setSpacing(2)
         layout.addLayout(head)
-        layout.addLayout(toggle)
+        layout.addLayout(self.provenance.toggle_row)
         layout.addWidget(self.provenance)
 
-    def show_provenance(self, shown: bool) -> None:
-        self.provenance.setVisible(shown)
+
+class ProvenancePanel(QWidget):
+    def __init__(
+        self,
+        toggle: DisclosureToggle,
+        sources: tuple[SourceLine, ...],
+        sheet: "EntitySheet",
+        parent: QWidget,
+        indent: int = LINK_INDENT,
+    ) -> None:
+        super().__init__(parent)
+        toggle.setProperty("variant", "link")
+        toggle.setProperty("compact", True)
+        toggle.toggled.connect(self.setVisible)
+        self.toggle_row = indented_row(indent=indent)
+        self.toggle_row.addWidget(toggle)
+        self.toggle_row.addStretch(1)
+        row = indented_row(self, indent)
+        row.setContentsMargins(0, 0, 0, 4)
+        self.sources_layout = QVBoxLayout()
+        self.sources_layout.setSpacing(0)
+        row.addLayout(self.sources_layout, 1)
+        self.source_rows = [SourceRow(source, self) for source in sources]
+
+        for source_row in self.source_rows:
+            source_row.raw_requested.connect(sheet.raw_requested)
+            self.sources_layout.addWidget(source_row)
+        self.setVisible(False)
+
+
+class FinanceTable(QWidget):
+    def __init__(self, lines: FinanceLines, sheet: "EntitySheet") -> None:
+        super().__init__(sheet.content)
+        self.lines = lines
+        grid = QGridLayout()
+        grid.setContentsMargins(0, 2, 0, 2)
+        grid.setHorizontalSpacing(16)
+        grid.setVerticalSpacing(2)
+        self.header_labels = [QLabel(header, self) for header in FINANCE_HEADERS]
+
+        for column, label in enumerate(self.header_labels):
+            label.setProperty("tone", "muted")
+            grid.addWidget(label, 0, column, finance_alignment(column))
+        self.cells: list[list[QLabel]] = []
+
+        for row, line in enumerate(lines.years, start=1):
+            cells = [
+                QLabel(str(line.year), self),
+                QLabel(line.revenue, self),
+                QLabel(line.net_income, self),
+            ]
+            cells[1].setAccessibleName(f"{REVENUE_HEADER} {line.year}\u00a0: {line.revenue}")
+            cells[2].setAccessibleName(f"{NET_INCOME_HEADER} {line.year}\u00a0: {line.net_income}")
+
+            for column, cell in enumerate(cells):
+                grid.addWidget(cell, row, column, finance_alignment(column))
+            self.cells.append(cells)
+        grid.setColumnStretch(len(FINANCE_HEADERS), 1)
+        self.provenance_button = DisclosureToggle(f"{PROVENANCE_TEXT} · {ONE_RESPONSE}", self)
+        self.provenance_button.setAccessibleName(
+            f"{PROVENANCE_TEXT} des chiffres clés\u00a0: {ONE_RESPONSE}"
+        )
+        self.provenance = ProvenancePanel(
+            self.provenance_button, (lines.source,), sheet, self, indent=0
+        )
+        self.source_rows = self.provenance.source_rows
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2)
+        layout.addLayout(grid)
+        layout.addLayout(self.provenance.toggle_row)
+        layout.addWidget(self.provenance)
+
+
+def finance_alignment(column: int) -> Qt.AlignmentFlag:
+    if column == 0:
+        return Qt.AlignmentFlag.AlignLeft
+
+    return Qt.AlignmentFlag.AlignRight
 
 
 class DecisionRow(QWidget):
@@ -434,6 +503,7 @@ class EntitySheet(QScrollArea):
         self.link_rows: list[LinkRow] = []
         self.decision_rows: list[DecisionRow] = []
         self.source_rows: list[SourceRow] = []
+        self.finance_table: FinanceTable | None = None
         self.section_titles: list[SectionTitle] = []
         self.note_editor: NoteEditor | None = None
         self.note_title: SectionTitle | None = None
@@ -481,6 +551,7 @@ class EntitySheet(QScrollArea):
         self.link_rows = []
         self.decision_rows = []
         self.source_rows = []
+        self.finance_table = None
         self.section_titles = []
         self.timeline = None
         self.refresh_button = None
@@ -497,6 +568,7 @@ class EntitySheet(QScrollArea):
             self.add_verdict(details)
             self.add_note(details, kept_text)
             self.add_tags(details)
+            self.add_finances(details)
             self.add_notices(details)
             self.add_links(details)
             self.add_decisions(details)
@@ -672,6 +744,14 @@ class EntitySheet(QScrollArea):
         if editor is not None and title is not None and editor.identifier == identifier:
             editor.show_saved(note)
             title.show_count(note_count(note))
+
+    def add_finances(self, details: EntityDetails) -> None:
+        if details.finances is None or not details.finances.years:
+            return
+        years = details.finances.years
+        self.add_section_title(FINANCES_TITLE, counted(len(years), "exercice", "exercices"))
+        self.finance_table = FinanceTable(details.finances, self)
+        self.content_layout.addWidget(self.finance_table)
 
     def add_notices(self, details: EntityDetails) -> None:
         if not details.has_notices:

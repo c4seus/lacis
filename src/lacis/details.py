@@ -15,6 +15,7 @@ from lacis.signals.facts import counted
 from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.entities import Attributes, Entity, EntityKind, Link, LinkKind
+from lacis.storage.finances import CompanyFinances, FinanceStore
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.notes import EntityNote, NoteStore
@@ -34,6 +35,9 @@ DIRECTOR_ONLY_TEXT = "Connue comme dirigeante seulement"
 DECIDED_LINK_TEXT = "Décision de l'enquêteur"
 DECIDED_LINK_SHORT_TEXT = "Décision"
 FOREIGN_LAW_TEXT = "Droit étranger"
+UNPUBLISHED_AMOUNT_TEXT = "Non publié"
+THOUSANDS_SEPARATOR = "\u202f"
+MINUS_SIGN = "\u2212"
 
 
 class BadgeTone(StrEnum):
@@ -213,6 +217,19 @@ class NoticeLine:
 
 
 @dataclass(frozen=True)
+class FinancialYearLine:
+    year: int
+    revenue: str
+    net_income: str
+
+
+@dataclass(frozen=True)
+class FinanceLines:
+    years: tuple[FinancialYearLine, ...]
+    source: SourceLine
+
+
+@dataclass(frozen=True)
 class EntityDetails:
     identifier: str
     kind: EntityKind
@@ -231,6 +248,7 @@ class EntityDetails:
     note: EntityNote | None = None
     tags: tuple[Tag, ...] = ()
     verdict: EntityVerdict | None = None
+    finances: FinanceLines | None = None
 
     @property
     def kind_label(self) -> str:
@@ -261,6 +279,15 @@ def written_day(text: object) -> str:
 
 def written_moment(moment: datetime) -> str:
     return moment.astimezone().strftime("%d/%m/%Y à %H:%M")
+
+
+def written_amount(amount: int | None) -> str:
+    if amount is None:
+        return UNPUBLISHED_AMOUNT_TEXT
+    digits = f"{abs(amount):,}".replace(",", THOUSANDS_SEPARATOR)
+    sign = MINUS_SIGN if amount < 0 else ""
+
+    return f"{sign}{digits}\u00a0€"
 
 
 def written_month(text: object) -> str:
@@ -521,6 +548,21 @@ def source_line(summary: ResponseSummary) -> SourceLine:
     )
 
 
+def finance_lines(finances: CompanyFinances | None) -> FinanceLines | None:
+    if finances is None:
+        return None
+
+    return FinanceLines(
+        tuple(
+            FinancialYearLine(
+                item.year, written_amount(item.revenue), written_amount(item.net_income)
+            )
+            for item in finances.years
+        ),
+        source_line(finances.response),
+    )
+
+
 def notice_lines(connection: sqlite3.Connection, identifier: str) -> list[NoticeLine]:
     by_family = NoticeStore(connection).notices_of_company(identifier)
     lines = [
@@ -599,6 +641,7 @@ def entity_details(
         note=NoteStore(connection).note(identifier),
         tags=TagStore(connection).tags_of(identifier),
         verdict=VerdictStore(connection).verdict(identifier),
+        finances=finance_lines(FinanceStore(connection).finances_of(identifier)),
     )
 
 
