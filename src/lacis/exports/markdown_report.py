@@ -29,6 +29,10 @@ SOURCE_DESCRIPTIONS = {
         "le Bulletin officiel des annonces civiles et commerciales\u00a0: créations, "
         "modifications, procédures collectives et radiations"
     ),
+    ResponseSource.ASSET_FREEZES: (
+        "le registre national des gels de la Direction générale du Trésor\u00a0: les personnes, "
+        "entités et navires visés par une mesure de gel des avoirs en vigueur en France"
+    ),
 }
 EVIDENCE_ANCHOR = "preuve-"
 NO_EVIDENCE = "aucune réponse enregistrée"

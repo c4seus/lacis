@@ -35,6 +35,7 @@ CANCELLED_MESSAGE = "Collecte annulée\u00a0: les données déjà collectées so
 SOURCE_NAMES = {
     ResponseSource.COMPANY_REGISTER: "Recherche d'entreprises",
     ResponseSource.BODACC: "BODACC",
+    ResponseSource.ASSET_FREEZES: "Registre national des gels",
 }
 
 
