@@ -11,6 +11,7 @@ from lacis.storage.errors import TamperedResponseError
 class ResponseSource(StrEnum):
     COMPANY_REGISTER = "company_register"
     BODACC = "bodacc"
+    ASSET_FREEZES = "asset_freezes"
 
 
 RESPONSE_SUMMARY_COLUMNS = "identifier, source, url, parameters, collected_at, fingerprint"
