@@ -254,3 +254,28 @@ def test_the_liquidation_of_dupont_services_is_described_by_its_judgments(
         "Jugement de clôture pour insuffisance d'actif",
         "Jugement d'ouverture de liquidation judiciaire",
     ]
+
+
+def test_the_plumbers_publish_figures_and_the_other_company_publishes_none(
+    client: httpx.Client,
+) -> None:
+    # WHEN
+    finances = {
+        siren: search(client, q=siren)[0]["finances"]
+        for siren in ("111111111", "222222222", "333333333", "444444444")
+    }
+
+    # THEN
+    assert finances == {
+        "111111111": {
+            "2024": {"ca": 412000, "resultat_net": 18500},
+            "2023": {"ca": 236000, "resultat_net": 4200},
+        },
+        "222222222": {
+            "2021": {"ca": 198000, "resultat_net": -36000},
+            "2020": {"ca": 254000, "resultat_net": -8100},
+            "2019": {"ca": 171000, "resultat_net": 2300},
+        },
+        "333333333": {"2024": {"ca": 60000, "resultat_net": None}},
+        "444444444": None,
+    }

@@ -2,6 +2,7 @@ from lacis.collectors.fictional_records import (
     FictionalAddress,
     FictionalCompany,
     FictionalEstablishment,
+    FictionalFinancialYear,
     FictionalLegalPerson,
     FictionalNaturalPerson,
     FictionalNotice,
@@ -62,6 +63,10 @@ ACME_PLOMBERIE = FictionalCompany(
         FictionalNaturalPerson("LEROUX", "Camille", "1988-03", "Associé", diffusible=False),
     ),
     creation_date="2022-11-10",
+    finances=(
+        FictionalFinancialYear(2024, 412000, 18500),
+        FictionalFinancialYear(2023, 236000, 4200),
+    ),
 )
 DUPONT_SERVICES = FictionalCompany(
     siren="222222222",
@@ -72,6 +77,11 @@ DUPONT_SERVICES = FictionalCompany(
     directors=(FictionalNaturalPerson("Dupont", "Jean", "1980-05", "Président"),),
     creation_date="2019-04-02",
     closing_date="2023-01-15",
+    finances=(
+        FictionalFinancialYear(2021, 198000, -36000),
+        FictionalFinancialYear(2020, 254000, -8100),
+        FictionalFinancialYear(2019, 171000, 2300),
+    ),
 )
 HOLDING_DUPONT = FictionalCompany(
     siren="333333333",
@@ -83,6 +93,7 @@ HOLDING_DUPONT = FictionalCompany(
     creation_date="2018-09-03",
     activity="70.10Z",
     activity_section="M",
+    finances=(FictionalFinancialYear(2024, 60000, None),),
 )
 AUTRE_SOCIETE = FictionalCompany(
     siren="444444444",
