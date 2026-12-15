@@ -67,3 +67,8 @@ excluded_roles = [
 enabled = true
 severity = "low"
 weight = 1.0
+
+[rules.repeated_losses]
+enabled = true
+severity = "low"
+weight = 1.0
