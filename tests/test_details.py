@@ -24,7 +24,6 @@ from lacis.details import (
     Reference,
     entity_details,
     raw_response,
-    written_amount,
     written_day,
     written_month,
 )
@@ -900,24 +899,6 @@ def test_every_family_of_notice_has_its_label() -> None:
         "Radiation",
         "Divers",
     }
-
-
-@pytest.mark.parametrize(
-    ("amount", "written"),
-    [
-        (380000, "380\u202f000\u00a0€"),
-        (1250000, "1\u202f250\u202f000\u00a0€"),
-        (-25000, "\u221225\u202f000\u00a0€"),
-        (0, "0\u00a0€"),
-        (None, "Non publié"),
-    ],
-)
-def test_an_amount_is_written_in_euros_with_thin_spaces(amount: int | None, written: str) -> None:
-    # WHEN
-    text = written_amount(amount)
-
-    # THEN
-    assert text == written
 
 
 def test_a_company_shows_its_figures_newest_year_first_with_their_source(

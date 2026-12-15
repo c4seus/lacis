@@ -8,6 +8,8 @@ from lacis.signals.facts import (
     creation_date,
     french_date,
     parsed_date,
+    written_amount,
+    written_share,
     years_before,
 )
 from lacis.storage.entities import Entity, EntityKind
@@ -102,3 +104,32 @@ def test_a_company_gives_its_creation_date_and_activity(
 
     # THEN
     assert facts == (created_on, found_activity)
+
+
+@pytest.mark.parametrize(
+    ("amount", "written"),
+    [
+        (380000, "380\u202f000\u00a0€"),
+        (1250000, "1\u202f250\u202f000\u00a0€"),
+        (-25000, "\u221225\u202f000\u00a0€"),
+        (0, "0\u00a0€"),
+        (None, "Non publié"),
+    ],
+)
+def test_an_amount_is_written_in_euros_with_thin_spaces(amount: int | None, written: str) -> None:
+    # WHEN
+    text = written_amount(amount)
+
+    # THEN
+    assert text == written
+
+
+@pytest.mark.parametrize(
+    ("share", "written"), [(0.5, "50\u00a0%"), (0.614, "61\u00a0%"), (1.0, "100\u00a0%")]
+)
+def test_a_share_is_written_as_a_whole_percentage(share: float, written: str) -> None:
+    # WHEN
+    text = written_share(share)
+
+    # THEN
+    assert text == written
