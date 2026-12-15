@@ -2,12 +2,12 @@ from dataclasses import dataclass
 
 from lacis.signals.context import InvestigationContext
 from lacis.signals.facts import written_share
-from lacis.signals.rule_settings import RuleSettings, Threshold
+from lacis.signals.rule_settings import RuleSettings, Threshold, ThresholdKind
 from lacis.signals.signal import Finding
 from lacis.storage.entities import EntityKind
 from lacis.storage.finances import FinancialYear
 
-MINIMUM_DROP_SHARE = 0.5
+MINIMUM_DROP = Threshold("minimum_drop", ThresholdKind.NUMBER, minimum=0.01, maximum=1)
 
 
 @dataclass(frozen=True)
@@ -39,16 +39,17 @@ def drops_in(years: tuple[FinancialYear, ...]) -> list[RevenueDrop]:
 class RevenueDropRule:
     name: str = "revenue_drop"
     title: str = "Chute du chiffre d'affaires"
-    thresholds: tuple[Threshold, ...] = ()
+    thresholds: tuple[Threshold, ...] = (MINIMUM_DROP,)
 
     def evaluate(self, context: InvestigationContext, settings: RuleSettings) -> list[Finding]:
+        minimum = settings.number(MINIMUM_DROP.name)
         findings = []
 
         for company in context.entities_of(EntityKind.COMPANY):
             drops = [
                 drop
                 for drop in drops_in(context.financial_years(company.identifier))
-                if drop.share >= MINIMUM_DROP_SHARE
+                if drop.share >= minimum
             ]
 
             if not drops:

@@ -1,9 +1,12 @@
 import sqlite3
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from investigation_builder import InvestigationBuilder
 from lacis.signals.configuration import load_configuration
+from lacis.signals.engine import SignalEngine
 from lacis.signals.rule_settings import RuleSettings
 from lacis.signals.rules import RULES
 from lacis.signals.rules.revenue_drop import RevenueDropRule
@@ -34,7 +37,7 @@ def company_with(builder: InvestigationBuilder, *years: FinancialYear) -> str:
     return company
 
 
-def test_the_rule_ships_enabled_with_a_low_severity() -> None:
+def test_the_rule_ships_with_its_default_thresholds() -> None:
     # WHEN
     defaults = load_configuration(RULES)[RULE.name]
 
@@ -42,6 +45,7 @@ def test_the_rule_ships_enabled_with_a_low_severity() -> None:
     assert RULE in RULES
     assert defaults.enabled
     assert defaults.severity is Severity.LOW
+    assert dict(defaults.thresholds) == {"minimum_drop": 0.5}
 
 
 def test_a_revenue_halved_in_a_year_is_flagged(
@@ -130,3 +134,35 @@ def test_a_revenue_falling_to_nothing_has_the_full_strength(
 
     # THEN
     assert finding.strength == 1.0
+
+
+@pytest.mark.parametrize(("minimum_drop", "flagged"), [(0.29, True), (0.3, True), (0.31, False)])
+def test_the_minimum_drop_can_be_tuned(
+    builder: InvestigationBuilder, settings: RuleSettings, minimum_drop: float, flagged: bool
+) -> None:
+    # GIVEN
+    company_with(builder, FinancialYear(2024, 70000, None), FinancialYear(2023, 100000, None))
+    tuned = replace(settings, thresholds={"minimum_drop": minimum_drop})
+
+    # WHEN
+    found = findings(builder, tuned)
+
+    # THEN
+    assert bool(found) is flagged
+
+
+def test_a_threshold_set_in_the_file_of_the_user_changes_the_signals(
+    builder: InvestigationBuilder, tmp_path: Path
+) -> None:
+    # GIVEN
+    company_with(builder, FinancialYear(2024, 70000, None), FinancialYear(2023, 100000, None))
+    user_file = tmp_path / "signals.toml"
+    before = SignalEngine.configured(user_path=user_file).signals(builder.context())
+    user_file.write_text("[rules.revenue_drop]\nminimum_drop = 0.3\n", encoding="utf-8")
+
+    # WHEN
+    after = SignalEngine.configured(user_path=user_file).signals(builder.context())
+
+    # THEN
+    assert [signal.rule for signal in before] == []
+    assert [signal.rule for signal in after] == [RULE.name]
