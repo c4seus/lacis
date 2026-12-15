@@ -7,12 +7,13 @@ Lacis fonctionne entièrement sur votre ordinateur. Il n'a pas de compte, pas de
 
 ## Ce que Lacis envoie sur le réseau
 
-Lacis n'interroge que deux services publics, et seulement quand vous le lui demandez :
+Lacis n'interroge que trois services publics, et seulement quand vous le lui demandez :
 
 - l'[API Recherche d'entreprises](https://recherche-entreprises.api.gouv.fr/), pour chaque recherche et chaque extension ;
-- l'API du [BODACC](https://www.bodacc.fr/), pour les annonces d'une entreprise.
+- l'API du [BODACC](https://www.bodacc.fr/), pour les annonces d'une entreprise ;
+- l'API du [registre national des gels](https://www.data.gouv.fr/datasets/registre-national-des-gels) de la DG Trésor, quand vous [mettez le registre à jour](/lacis/guide/registre-des-gels/).
 
-Ces requêtes contiennent ce que vous cherchez : une dénomination, un numéro SIREN, une adresse, ou le nom et les prénoms d'un dirigeant que vous étendez. Elles se présentent comme venant de Lacis, avec son numéro de version, et ne contiennent rien d'autre sur vous ni sur votre enquête. Comme toute requête sur Internet, elles font connaître votre adresse IP au service interrogé.
+Les requêtes aux deux premiers services contiennent ce que vous cherchez : une dénomination, un numéro SIREN, une adresse, ou le nom et les prénoms d'un dirigeant que vous étendez. Elles se présentent comme venant de Lacis, avec son numéro de version, et ne contiennent rien d'autre sur vous ni sur votre enquête. Celles au registre des gels ne contiennent rien du tout : Lacis télécharge le registre entier. Comme toute requête sur Internet, elles font connaître votre adresse IP au service interrogé.
 
 Le mode démo n'envoie aucune requête.
 
@@ -23,6 +24,7 @@ Ce site, lui, mesure son audience sans cookie ni donnée personnelle : la page 
 Sous Linux :
 
 - les enquêtes : `~/.local/share/Lacis/Lacis/investigations/` ;
+- la copie du registre des gels : `~/.local/share/Lacis/Lacis/asset-freezes.sqlite` ;
 - les réglages de l'interface : `~/.config/Lacis/Lacis.ini` ;
 - les seuils des signaux : `~/.config/Lacis/Lacis/signals.toml` ;
 - le journal de l'application : `~/.local/state/Lacis/Lacis/logs/`.
@@ -30,6 +32,7 @@ Sous Linux :
 Sous Windows :
 
 - les enquêtes : `%LOCALAPPDATA%\Lacis\Lacis\investigations\` ;
+- la copie du registre des gels : `%LOCALAPPDATA%\Lacis\Lacis\asset-freezes.sqlite` ;
 - les réglages de l'interface : `%APPDATA%\Lacis\Lacis.ini` ;
 - les seuils des signaux : `%LOCALAPPDATA%\Lacis\Lacis\signals.toml` ;
 - le journal de l'application : `%LOCALAPPDATA%\Lacis\Lacis\State\logs\`.
@@ -37,6 +40,8 @@ Sous Windows :
 Sous Linux, ces dossiers suivent les variables `XDG_DATA_HOME`, `XDG_CONFIG_HOME` et `XDG_STATE_HOME` quand elles sont définies. Sous Windows, collez le chemin dans la barre d'adresse de l'Explorateur de fichiers : `%LOCALAPPDATA%` et `%APPDATA%` y sont remplacés par vos dossiers.
 
 Les **enquêtes** ont chacune leur dossier, au nom de l'enquête, avec un seul fichier : `investigation.sqlite3`. Ce fichier contient tout : la question, les entités et les liens, les réponses brutes et leurs empreintes, les annonces BODACC, le journal de collecte, les décisions sur les homonymes, vos verdicts, vos notes et vos tags, les signaux calculés et la place des entités dans le graphe.
+
+La **copie du registre des gels** est commune à toutes les enquêtes. Elle garde la dernière publication téléchargée, avec la réponse brute de la DG Trésor et son empreinte. Supprimer ce fichier efface la copie, sans toucher aux enquêtes : la prochaine mise à jour la télécharge à nouveau.
 
 Les **réglages de l'interface** retiennent le thème, la taille et la position de la fenêtre, la largeur des colonnes et l'état de la colonne « À examiner ». Supprimer ce fichier rend à Lacis son apparence par défaut, sans toucher aux enquêtes.
 
