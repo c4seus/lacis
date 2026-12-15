@@ -109,6 +109,7 @@ def test_every_section_is_chosen_at_first_and_the_reserves_always_stay(
         "&Synthèse",
         "&Méthode",
         "&Constats",
+        "C&hiffres clés",
         "Si&gnaux",
         "&Notes",
         "&Annexe\u00a0: preuves",

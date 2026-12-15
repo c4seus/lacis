@@ -11,8 +11,9 @@ from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
 from lacis.signals.signal import Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.collection_log import CollectionLog, RequestStatus
-from lacis.storage.entities import Entity, EntityKind
+from lacis.storage.entities import Entity, EntityKind, kind_of
 from lacis.storage.expansion_log import ExpansionLog, RecordedExpansion
+from lacis.storage.finances import FinanceStore, FinancialYear
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.investigations import Investigation
@@ -65,6 +66,13 @@ class SourceUse:
 
 
 @dataclass(frozen=True)
+class ReportedFinances:
+    entity: ReportedEntity
+    years: tuple[FinancialYear, ...]
+    response: ResponseSummary
+
+
+@dataclass(frozen=True)
 class GraphSize:
     total_entities: int
     entities: int
@@ -88,6 +96,8 @@ class ReportContent:
     signals: tuple[ReportedSignal, ...]
     notes: tuple[ReportedNote, ...]
     same_person_decisions: int
+    finances: tuple[ReportedFinances, ...] = ()
+    unread_companies: tuple[ReportedEntity, ...] = ()
     version: str = __version__
     sections: frozenset[ReportSection] = ALL_REPORT_SECTIONS
 
@@ -99,9 +109,11 @@ class ReportContent:
         if not self.shows(ReportSection.EVIDENCE):
             return ()
         findings = self.findings if self.shows(ReportSection.FINDINGS) else ()
+        finances = self.finances if self.shows(ReportSection.FINANCES) else ()
         signals = self.signals if self.shows(ReportSection.SIGNALS) else ()
         cited = [
             *(source for finding in findings for source in finding.entity.sources),
+            *(reported.response for reported in finances),
             *(source for reported in signals for source in reported.sources),
         ]
 
@@ -172,6 +184,8 @@ class ReportBuilder:
             signals=self.signals(),
             notes=self.notes(reported),
             same_person_decisions=self.same_person_decisions(),
+            finances=self.finances(reported),
+            unread_companies=self.unread_companies(reported),
             sections=self.scope.report_sections,
         )
 
@@ -267,6 +281,25 @@ class ReportBuilder:
         ]
 
         return distinct_responses(found)
+
+    def finances(self, reported: list[ReportedEntity]) -> tuple[ReportedFinances, ...]:
+        store = FinanceStore(self.connection)
+
+        return tuple(
+            ReportedFinances(entity, finances.years, finances.response)
+            for entity in reported
+            if (finances := store.finances_of(entity.identifier)) is not None
+        )
+
+    def unread_companies(self, reported: list[ReportedEntity]) -> tuple[ReportedEntity, ...]:
+        store = FinanceStore(self.connection)
+
+        return tuple(
+            entity
+            for entity in reported
+            if kind_of(entity.identifier) is EntityKind.COMPANY
+            and store.finances_of(entity.identifier) is None
+        )
 
     def notes(self, reported: list[ReportedEntity]) -> tuple[ReportedNote, ...]:
         store = NoteStore(self.connection)

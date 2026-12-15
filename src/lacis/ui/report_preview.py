@@ -35,6 +35,7 @@ SECTION_TEXTS = {
     ReportSection.SUMMARY: "&Synthèse",
     ReportSection.METHOD: "&Méthode",
     ReportSection.FINDINGS: "&Constats",
+    ReportSection.FINANCES: "C&hiffres clés",
     ReportSection.SIGNALS: "Si&gnaux",
     ReportSection.NOTES: "&Notes",
     ReportSection.EVIDENCE: "&Annexe\u00a0: preuves",
