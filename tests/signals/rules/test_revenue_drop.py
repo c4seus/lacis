@@ -120,7 +120,10 @@ def test_the_sharpest_drop_of_a_company_is_explained(
 
     # THEN
     assert finding.strength == 0.8
-    assert finding.explanation.endswith(" en 2024.")
+    assert finding.explanation == (
+        "Chiffre d'affaires en baisse de 80\u00a0%\u00a0: 100\u202f000\u00a0€ en 2023, "
+        "puis 20\u202f000\u00a0€ en 2024, selon le registre national."
+    )
 
 
 def test_a_revenue_falling_to_nothing_has_the_full_strength(
