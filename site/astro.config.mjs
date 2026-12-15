@@ -66,6 +66,7 @@ export default defineConfig({
                                 "guide/recherche",
                                 "guide/extension",
                                 "guide/annonces-bodacc",
+                                "guide/chiffres-cles",
                                 "guide/homonymes",
                                 "guide/entites-etrangeres",
                                 "guide/signaux",

@@ -37,12 +37,13 @@ Le rapport raconte ce que l'enquête a trouvé, comment, et avec quelles réserv
 - **une synthèse** : le nombre de constats par verdict, de signaux et de notes ;
 - **la méthode** : les sources interrogées, avec le nombre de requêtes, d'échecs et de réponses conservées, et la période de collecte ; les entités ajoutées depuis la recherche et chaque extension, avec sa date, sa profondeur et le nombre d'entités qu'elle a ajoutées ; combien d'entités ont été étendues, combien restent des pistes et combien ne peuvent pas l'être, avec la raison ; la date du calcul des signaux ;
 - **les constats** : les entités qui ont un [verdict](/lacis/guide/notes/), rangées de « Confirmé » à « Écarté », avec la raison du verdict et les tags ;
+- **les chiffres clés** : le chiffre d'affaires et le résultat net de chaque entreprise, par exercice, tels que le registre les publie, puis les entreprises qui n'en publient aucun et celles qui n'ont pas encore été lues ; voir [Lire les chiffres clés](/lacis/guide/chiffres-cles/) ;
 - **les signaux**, du plus grave au moins grave, avec leur explication et les entités en cause ;
 - **les notes**, citées sous le nom de leur entité ;
 - **les réserves** : ce que le rapport ne peut pas garantir, comme les requêtes qui ont échoué ou les entités qui n'ont pas été étendues ;
-- **l'annexe de preuves** : chaque réponse des sources sur laquelle repose un constat ou un signal, avec sa source, son adresse, sa date de collecte et son empreinte SHA-256.
+- **l'annexe de preuves** : chaque réponse des sources sur laquelle repose un constat, un chiffre clé ou un signal, avec sa source, son adresse, sa date de collecte et son empreinte SHA-256.
 
-Chaque constat et chaque signal renvoie à ses preuves par des références comme [R1], qui mènent à l'annexe. Un lecteur peut ainsi retrouver la réponse d'origine, et l'empreinte lui permet de vérifier, depuis l'enquête, qu'elle n'a pas été modifiée depuis sa collecte.
+Chaque constat, chaque tableau de chiffres clés et chaque signal renvoie à ses preuves par des références comme [R1], qui mènent à l'annexe. Un lecteur peut ainsi retrouver la réponse d'origine, et l'empreinte lui permet de vérifier, depuis l'enquête, qu'elle n'a pas été modifiée depuis sa collecte.
 
 Lacis enregistre les extensions depuis la version 1.0.0. Pour une enquête plus ancienne, la méthode ne liste pas les extensions : elle indique seulement combien d'entités ont été étendues, combien restent des pistes et combien ne peuvent pas l'être.
 
@@ -60,7 +61,7 @@ Pour relire le rapport avant de l'envoyer, choisissez **Fichier › Aperçu du r
 
 À côté du rapport, choisissez :
 
-- **les sections** à garder : synthèse, méthode, constats, signaux, notes et annexe de preuves. Les réserves figurent toujours dans le rapport, pour que le lecteur sache ce qu'il ne garantit pas. La synthèse ne compte que les sections gardées, et sans l'annexe, les constats et les signaux ne renvoient plus à leurs preuves ;
+- **les sections** à garder : synthèse, méthode, constats, chiffres clés, signaux, notes et annexe de preuves. Les réserves figurent toujours dans le rapport, pour que le lecteur sache ce qu'il ne garantit pas. La synthèse ne compte que les sections gardées, et sans l'annexe, les constats, les chiffres clés et les signaux ne renvoient plus à leurs preuves ;
 - **le contenu** : toute l'enquête, ou seulement la vue filtrée.
 
 Les boutons **Exporter en Markdown…** et **Exporter en PDF…** ouvrent la fenêtre d'export avec ces choix : le fichier écrit est celui que montre l'aperçu. Un export lancé depuis **Fichier › Exporter** garde toujours toutes les sections.
