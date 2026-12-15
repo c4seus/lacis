@@ -1,6 +1,5 @@
 import sqlite3
 from collections.abc import Iterator
-from dataclasses import replace
 from datetime import UTC, datetime
 
 import httpx
@@ -12,11 +11,11 @@ from lacis.collectors.company_register import CompanyRegister
 from lacis.collectors.fake_api import FakeApi
 from lacis.collectors.fake_plumbers import (
     ACME_PLOMBERIE,
+    AUTRE_SOCIETE,
     DUPONT_SERVICES,
     FAKE_PLUMBERS_SCENARIO,
     HOLDING_DUPONT,
 )
-from lacis.collectors.fictional_records import FictionalFinancialYear
 from lacis.collectors.http_client import CollectorHttpClient, CollectorTiming
 from lacis.collectors.rate_limiting import RateLimiters
 from lacis.graph.expansion import GraphExpander
@@ -32,22 +31,8 @@ SERVICES = company_identifier(DUPONT_SERVICES.siren)
 HOLDING = company_identifier(HOLDING_DUPONT.siren)
 JEAN_DUPONT = person_identifier("DUPONT", "Jean", "1980-05", DUPONT_SERVICES.siren)
 SHARED_ADDRESS = address_identifier("12 RUE DES LILAS 31000 TOULOUSE")
-ACME_YEARS = (FictionalFinancialYear(2024, 640000, 31000),)
-SERVICES_YEARS = (
-    FictionalFinancialYear(2022, 85000, -12000),
-    FictionalFinancialYear(2021, 120000, 2000),
-)
-SCENARIO = replace(
-    FAKE_PLUMBERS_SCENARIO,
-    companies=tuple(
-        replace(company, finances=ACME_YEARS)
-        if company is ACME_PLOMBERIE
-        else replace(company, finances=SERVICES_YEARS)
-        if company is DUPONT_SERVICES
-        else company
-        for company in FAKE_PLUMBERS_SCENARIO.companies
-    ),
-)
+OTHER = company_identifier(AUTRE_SOCIETE.siren)
+ACME_YEARS = (FinancialYear(2024, 412000, 18500), FinancialYear(2023, 236000, 4200))
 
 
 @pytest.fixture
@@ -58,7 +43,7 @@ def http_client(
     client = CollectorHttpClient(
         response_store,
         collection_log,
-        httpx.MockTransport(FakeApi(SCENARIO)),
+        httpx.MockTransport(FakeApi(FAKE_PLUMBERS_SCENARIO)),
         CollectorTiming(
             rate_limiters=RateLimiters(clock=fake_time.clock, sleep=fake_time.sleep),
             now=FakeWallClock(EXPANDED_AT).now,
@@ -103,8 +88,9 @@ def test_a_company_added_from_a_search_keeps_the_figures_of_that_search(
     finances = finance_store.finances_of(SERVICES)
     assert finances is not None
     assert finances.years == (
-        FinancialYear(2022, 85000, -12000),
-        FinancialYear(2021, 120000, 2000),
+        FinancialYear(2021, 198000, -36000),
+        FinancialYear(2020, 254000, -8100),
+        FinancialYear(2019, 171000, 2300),
     )
     assert finances.response == search_page.response
 
@@ -118,7 +104,7 @@ def test_an_expanded_company_keeps_the_figures_of_the_response_it_was_read_from(
     # THEN
     finances = finance_store.finances_of(ACME)
     assert finances is not None
-    assert finances.years == (FinancialYear(2024, 640000, 31000),)
+    assert finances.years == ACME_YEARS
     assert finances.response == graph_store.sources_of_entity(ACME)[-1]
 
 
@@ -126,10 +112,10 @@ def test_a_company_without_figures_is_known_to_publish_none(
     expander: GraphExpander, finance_store: FinanceStore
 ) -> None:
     # WHEN
-    expander.expand_company(HOLDING_DUPONT.siren)
+    expander.expand_company(AUTRE_SOCIETE.siren)
 
     # THEN
-    finances = finance_store.finances_of(HOLDING)
+    finances = finance_store.finances_of(OTHER)
     assert finances is not None
     assert finances.years == ()
 
@@ -159,9 +145,9 @@ def test_companies_found_from_a_person_or_an_address_keep_their_figures(
     holding = finance_store.finances_of(HOLDING)
     acme = finance_store.finances_of(ACME)
     assert holding is not None
-    assert holding.years == ()
+    assert holding.years == (FinancialYear(2024, 60000, None),)
     assert acme is not None
-    assert acme.years == (FinancialYear(2024, 640000, 31000),)
+    assert acme.years == ACME_YEARS
 
 
 def test_a_company_left_out_by_the_cap_keeps_no_figures(
