@@ -6,6 +6,7 @@ from typing import Any
 
 from lacis.collectors.endpoints import COMPANY_SEARCH_URL, MAXIMUM_COMPANIES_PER_PAGE
 from lacis.collectors.http_client import SOURCE_NAMES, CollectionError, CollectorHttpClient
+from lacis.storage.finances import FinancialYear
 from lacis.storage.responses import ResponseSource, ResponseSummary, StoredResponse
 
 SIREN_LENGTH = 9
@@ -153,6 +154,7 @@ class Company:
     establishment_count: int
     open_establishment_count: int
     directors: tuple[Director, ...]
+    financial_years: tuple[FinancialYear, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -222,6 +224,30 @@ def director_from(record: dict[str, Any]) -> Director:
     )
 
 
+def amount(value: object) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+
+    return round(value)
+
+
+def financial_years_from(finances: object) -> tuple[FinancialYear, ...]:
+    if not isinstance(finances, dict):
+        return ()
+    years = []
+
+    for year, figures in finances.items():
+        if not str(year).isdigit() or not isinstance(figures, dict):
+            continue
+        revenue = amount(figures.get("ca"))
+        net_income = amount(figures.get("resultat_net"))
+
+        if revenue is not None or net_income is not None:
+            years.append(FinancialYear(int(year), revenue, net_income))
+
+    return tuple(sorted(years, key=lambda financial_year: financial_year.year, reverse=True))
+
+
 def company_from(record: dict[str, Any]) -> Company:
     head_office = record.get("siege")
 
@@ -242,6 +268,7 @@ def company_from(record: dict[str, Any]) -> Company:
         establishment_count=int(record.get("nombre_etablissements") or 0),
         open_establishment_count=int(record.get("nombre_etablissements_ouverts") or 0),
         directors=tuple(director_from(item) for item in record.get("dirigeants") or []),
+        financial_years=financial_years_from(record.get("finances")),
     )
 
 
