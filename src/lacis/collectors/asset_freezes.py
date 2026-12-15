@@ -1,10 +1,11 @@
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from lacis.collectors.endpoints import PUBLICATION_DATE_URL, REGISTER_FILE_URL
 from lacis.collectors.http_client import SOURCE_NAMES, CollectionError, CollectorHttpClient
+from lacis.signals.facts import counted, french_date
 from lacis.storage.asset_freezes import AssetFreezeStore, LocalCopy
 from lacis.storage.responses import ResponseSource, ResponseSummary
 
@@ -90,20 +91,53 @@ class AssetFreezeRegister:
 class UpdateOutcome(StrEnum):
     UPDATED = "updated"
     UNCHANGED = "unchanged"
+    FAILED = "failed"
 
 
 @dataclass(frozen=True)
 class RegisterUpdate:
     outcome: UpdateOutcome
-    local_copy: LocalCopy
+    local_copy: LocalCopy | None
+    failure: str = ""
+
+
+def copy_age(local_copy: LocalCopy, today: date) -> str:
+    published_on = local_copy.published_at.astimezone().date()
+    days = (today - published_on).days
+    since = "aujourd'hui" if days <= 0 else f"il y a {counted(days, 'jour', 'jours')}"
+
+    return f"publiée le {french_date(published_on)}, {since}"
+
+
+def failure_message(failure: str, local_copy: LocalCopy | None, today: date) -> str:
+    if local_copy is None:
+        return f"{failure} Aucune copie locale du registre n'est encore disponible."
+
+    age = copy_age(local_copy, today)
+
+    return f"{failure} La copie locale du registre est conservée\u00a0: {age}."
 
 
 def is_not_newer(published_at: datetime | None, local_copy: LocalCopy) -> bool:
     return published_at is not None and published_at <= local_copy.published_at
 
 
-def update_register(register: AssetFreezeRegister, store: AssetFreezeStore) -> RegisterUpdate:
+def update_register(
+    register: AssetFreezeRegister, store: AssetFreezeStore, today: date
+) -> RegisterUpdate:
     local_copy = store.local_copy()
+
+    try:
+        return checked_update(register, store, local_copy)
+    except CollectionError as failure:
+        message = failure_message(str(failure), local_copy, today)
+
+        return RegisterUpdate(UpdateOutcome.FAILED, local_copy, message)
+
+
+def checked_update(
+    register: AssetFreezeRegister, store: AssetFreezeStore, local_copy: LocalCopy | None
+) -> RegisterUpdate:
     announced = register.latest_publication()
 
     if local_copy is not None and is_not_newer(announced, local_copy):
