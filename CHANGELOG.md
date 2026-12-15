@@ -2,6 +2,12 @@
 
 All notable changes to Lacis are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow the [versioning policy](docs/versioning.md).
 
+## [Unreleased]
+
+### Added
+
+- The details of a company show its revenue and net income for each year published by the company register, newest year first, with the response they come from, or say that the company publishes none. Investigations created before read them again from the responses they kept. The report has a « Chiffres clés » section, with its evidence, and the demonstration companies have fictitious figures.
+
 ## [1.0.1] - 2026-12-08
 
 This version makes the report clearer: it no longer shows empty or misleading parts, and its method accounts for every entity of the investigation.
