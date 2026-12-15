@@ -1137,3 +1137,33 @@ def test_a_company_never_read_from_the_register_shows_no_figures(
     # THEN
     assert sheet.finance_table is None
     assert all(title.title != "Chiffres clés" for title in sheet.section_titles)
+
+
+def test_a_company_without_published_figures_says_so_with_its_source(
+    sheet: EntitySheet, builder: InvestigationBuilder
+) -> None:
+    # WHEN
+    shown_with_figures(sheet, builder, ())
+
+    # THEN
+    table = sheet.finance_table
+    assert table is not None
+    assert table.empty_label.text() == "Aucun chiffre publié dans le registre national."
+    assert table.empty_label.isVisibleTo(sheet)
+    assert table.cells == []
+    assert not any(label.isVisibleTo(sheet) for label in table.header_labels)
+    assert table.provenance_button.isVisibleTo(sheet)
+    assert "Chiffres clés, aucun" in [title.accessibleName() for title in sheet.section_titles]
+
+
+def test_a_company_with_figures_shows_no_empty_message(
+    sheet: EntitySheet, builder: InvestigationBuilder
+) -> None:
+    # WHEN
+    shown_with_figures(sheet, builder, (FinancialYear(2024, 98000, 4100),))
+
+    # THEN
+    table = sheet.finance_table
+    assert table is not None
+    assert not table.empty_label.isVisibleTo(sheet)
+    assert all(label.isVisibleTo(sheet) for label in table.header_labels)

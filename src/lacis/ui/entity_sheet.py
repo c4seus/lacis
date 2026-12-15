@@ -79,6 +79,8 @@ REVENUE_HEADER = "Chiffre d'affaires"
 NET_INCOME_HEADER = "Résultat net"
 FINANCE_HEADERS = (YEAR_HEADER, REVENUE_HEADER, NET_INCOME_HEADER)
 ONE_RESPONSE = "1 réponse"
+NO_FIGURES_TEXT = "Aucun chiffre publié dans le registre national."
+NO_YEAR_COUNT_TEXT = "aucun"
 LINK_INDENT = LINK_ROLE_WIDTH + 8
 
 
@@ -372,6 +374,11 @@ class FinanceTable(QWidget):
                 grid.addWidget(cell, row, column, finance_alignment(column))
             self.cells.append(cells)
         grid.setColumnStretch(len(FINANCE_HEADERS), 1)
+        self.empty_label = wrapped_label(NO_FIGURES_TEXT, "faint", self)
+        self.empty_label.setVisible(not lines.years)
+
+        for label in self.header_labels:
+            label.setVisible(bool(lines.years))
         self.provenance_button = DisclosureToggle(f"{PROVENANCE_TEXT} · {ONE_RESPONSE}", self)
         self.provenance_button.setAccessibleName(
             f"{PROVENANCE_TEXT} des chiffres clés\u00a0: {ONE_RESPONSE}"
@@ -384,6 +391,7 @@ class FinanceTable(QWidget):
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(2)
         layout.addLayout(grid)
+        layout.addWidget(self.empty_label)
         layout.addLayout(self.provenance.toggle_row)
         layout.addWidget(self.provenance)
 
@@ -746,10 +754,11 @@ class EntitySheet(QScrollArea):
             title.show_count(note_count(note))
 
     def add_finances(self, details: EntityDetails) -> None:
-        if details.finances is None or not details.finances.years:
+        if details.finances is None:
             return
         years = details.finances.years
-        self.add_section_title(FINANCES_TITLE, counted(len(years), "exercice", "exercices"))
+        count = counted(len(years), "exercice", "exercices") if years else NO_YEAR_COUNT_TEXT
+        self.add_section_title(FINANCES_TITLE, count)
         self.finance_table = FinanceTable(details.finances, self)
         self.content_layout.addWidget(self.finance_table)
 
