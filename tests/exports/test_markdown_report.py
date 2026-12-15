@@ -295,7 +295,9 @@ def test_the_expansions_table_keeps_each_date_on_one_line(
     # THEN
     rows = [line for line in method.splitlines() if "| ACME PLOMBERIE |" in line]
     dates = [row.split(" | ")[0].removeprefix("| ") for row in rows]
-    assert dates == ["10/11/2026\u00a0à\u00a009:00", "10/11/2026\u00a0à\u00a009:05"]
+    moments = [STARTED_AT, STARTED_AT + timedelta(minutes=5)]
+    assert dates == [written_moment(moment).replace(" ", "\u00a0") for moment in moments]
+    assert all(" " not in date for date in dates)
 
 
 def test_the_method_says_when_no_expansion_was_recorded(
