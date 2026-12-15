@@ -19,10 +19,12 @@ from lacis.details import (
     Badge,
     BadgeTone,
     EntityDetails,
+    FinancialYearLine,
     NoticeLine,
     Reference,
     entity_details,
     raw_response,
+    written_amount,
     written_day,
     written_month,
 )
@@ -36,6 +38,7 @@ from lacis.storage.entities import (
     mandate_link,
 )
 from lacis.storage.errors import TamperedResponseError
+from lacis.storage.finances import FinancialYear
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.notices import NoticeFamily, NoticeRole
@@ -897,3 +900,56 @@ def test_every_family_of_notice_has_its_label() -> None:
         "Radiation",
         "Divers",
     }
+
+
+@pytest.mark.parametrize(
+    ("amount", "written"),
+    [
+        (380000, "380\u202f000\u00a0€"),
+        (1250000, "1\u202f250\u202f000\u00a0€"),
+        (-25000, "\u221225\u202f000\u00a0€"),
+        (0, "0\u00a0€"),
+        (None, "Non publié"),
+    ],
+)
+def test_an_amount_is_written_in_euros_with_thin_spaces(amount: int | None, written: str) -> None:
+    # WHEN
+    text = written_amount(amount)
+
+    # THEN
+    assert text == written
+
+
+def test_a_company_shows_its_figures_newest_year_first_with_their_source(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    company = builder.company("CHAUFFAGE DES TILLEULS")
+    builder.finances(
+        company, (FinancialYear(2023, 395000, None), FinancialYear(2024, 380000, -25000))
+    )
+
+    # WHEN
+    details = details_of(builder, company)
+
+    # THEN
+    assert details.finances is not None
+    assert details.finances.years == (
+        FinancialYearLine(2024, "380\u202f000\u00a0€", "\u221225\u202f000\u00a0€"),
+        FinancialYearLine(2023, "395\u202f000\u00a0€", "Non publié"),
+    )
+    assert details.finances.source.response_identifier == builder.response.identifier
+    assert details.finances.source.source_name == "Recherche d'entreprises"
+
+
+def test_a_company_never_read_from_the_register_shows_no_figures(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    company = builder.company("HOLDING DES TILLEULS")
+
+    # WHEN
+    details = details_of(builder, company)
+
+    # THEN
+    assert details.finances is None
