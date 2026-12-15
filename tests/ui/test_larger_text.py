@@ -128,7 +128,12 @@ def settle() -> None:
 
 def open_the_plumbers(main_window: MainWindow) -> None:
     main_window.open_investigation(INVESTIGATION_NAME)
+    layout_job = main_window.layout_job
+
+    if layout_job is not None:
+        layout_job.wait()
     settle()
+    assert main_window.layout_job is None
 
 
 def select(main_window: MainWindow, label: str) -> None:
