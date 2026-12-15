@@ -3,12 +3,13 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from lacis.collectors.http_client import SOURCE_NAMES
-from lacis.details import written_moment
+from lacis.details import written_amount, written_moment
 from lacis.exports.report import (
     VERDICT_ORDER,
     Finding,
     ReportContent,
     ReportedEntity,
+    ReportedFinances,
     ReportedNote,
     ReportedSignal,
 )
@@ -22,7 +23,7 @@ MARKDOWN_SPECIAL = re.compile(r"([\\`*_\[\]<>|#~])")
 SOURCE_DESCRIPTIONS = {
     ResponseSource.COMPANY_REGISTER: (
         "l'API Recherche d'entreprises de l'État, qui publie le registre national des "
-        "entreprises\u00a0: identité, établissements, dirigeants"
+        "entreprises\u00a0: identité, établissements, dirigeants, chiffres clés"
     ),
     ResponseSource.BODACC: (
         "le Bulletin officiel des annonces civiles et commerciales\u00a0: créations, "
@@ -32,19 +33,28 @@ SOURCE_DESCRIPTIONS = {
 EVIDENCE_ANCHOR = "preuve-"
 NO_EVIDENCE = "aucune réponse enregistrée"
 NO_EVIDENCE_TO_APPEND = (
-    "Aucun constat ni signal de ce rapport ne cite de réponse des sources\u00a0: il n'y a "
-    "pas de preuve à annexer."
+    "Aucun constat, chiffre clé ni signal de ce rapport ne cite de réponse des sources\u00a0: "
+    "il n'y a pas de preuve à annexer."
 )
 SIGNALS_COMPUTATION_HEADING = "### Calcul des signaux"
 APPENDIX_INTRODUCTION = (
-    "Chaque constat et chaque signal de ce rapport renvoie aux réponses des sources sur "
-    "lesquelles il repose. L'empreinte SHA-256 permet de vérifier qu'une réponse conservée "
-    "par Lacis n'a pas été modifiée."
+    "Chaque constat, chaque chiffre clé et chaque signal de ce rapport renvoie aux réponses "
+    "des sources sur lesquelles il repose. L'empreinte SHA-256 permet de vérifier qu'une "
+    "réponse conservée par Lacis n'a pas été modifiée."
 )
 SIGNALS_INTRODUCTION = (
     "Les signaux sont calculés par des règles explicables. Un signal est une piste qui "
     "mérite un examen, pas une accusation\u00a0: il ne prouve aucune fraude."
 )
+FINANCES_INTRODUCTION = (
+    "Les chiffres clés sont ceux que le registre national publie pour les entreprises de ce "
+    "rapport, tels qu'il les donne, du dernier exercice au plus ancien."
+)
+FINANCES_TABLE_HEAD = (
+    "| Exercice | Chiffre d'affaires | Résultat net |",
+    "| --- | ---: | ---: |",
+)
+NO_COMPANY_TEXT = "Aucune entreprise ne figure dans ce rapport."
 FINDINGS_INTRODUCTION = (
     "Les constats sont les verdicts posés par l'enquêteur sur les entités, avec leurs raisons."
 )
@@ -177,6 +187,7 @@ class MarkdownReport:
             *(self.summary() if shows(ReportSection.SUMMARY) else []),
             *(self.method() if shows(ReportSection.METHOD) else []),
             *(self.findings() if shows(ReportSection.FINDINGS) else []),
+            *(self.finances() if shows(ReportSection.FINANCES) else []),
             *(self.signals() if shows(ReportSection.SIGNALS) else []),
             *(self.notes() if shows(ReportSection.NOTES) else []),
             *self.reserves(),
@@ -387,6 +398,50 @@ class MarkdownReport:
 
         if self.content.shows(ReportSection.EVIDENCE):
             lines.append(f"{SUB_ITEM}Preuves\u00a0: {self.references(finding.entity.sources)}")
+
+        return lines
+
+    def finances(self) -> list[str]:
+        content = self.content
+        lines = ["## Chiffres clés", "", FINANCES_INTRODUCTION, ""]
+        published = [reported for reported in content.finances if reported.years]
+        unpublished = [reported.entity for reported in content.finances if not reported.years]
+
+        if not content.finances and not content.unread_companies:
+            return [*lines, NO_COMPANY_TEXT, ""]
+
+        for reported in published:
+            lines += self.company_finances(reported)
+
+        if unpublished:
+            names = ", ".join(escaped(entity.label) for entity in unpublished)
+            lines += [f"Aucun chiffre publié au registre national\u00a0: {names}.", ""]
+
+        if content.unread_companies:
+            names = ", ".join(escaped(entity.label) for entity in content.unread_companies)
+            lines += [
+                "Pas encore lues dans le registre national, leurs chiffres ne sont pas "
+                f"connus\u00a0: {names}.",
+                "",
+            ]
+
+        return lines
+
+    def company_finances(self, reported: ReportedFinances) -> list[str]:
+        lines = [
+            f"### {escaped(reported.entity.label)}",
+            "",
+            *FINANCES_TABLE_HEAD,
+            *(
+                f"| {item.year} | {written_amount(item.revenue)} | "
+                f"{written_amount(item.net_income)} |"
+                for item in reported.years
+            ),
+            "",
+        ]
+
+        if self.content.shows(ReportSection.EVIDENCE):
+            lines += [f"Preuve\u00a0: {self.references((reported.response,))}.", ""]
 
         return lines
 

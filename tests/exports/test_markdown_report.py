@@ -18,6 +18,7 @@ from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.collection_log import CollectionLog, LoggedRequest
 from lacis.storage.expansion_log import ExpansionLog, ExpansionOperation, RecordedExpansion
+from lacis.storage.finances import FinancialYear
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
 from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
@@ -191,6 +192,7 @@ def test_the_report_has_every_section_in_order(
         "Synthèse",
         "Méthode",
         "Constats",
+        "Chiffres clés",
         "Signaux",
         "Notes",
         "Réserves",
@@ -383,6 +385,7 @@ def test_a_report_without_data_or_signals_says_so(
     assert "Aucune note." in found["Notes"]
     assert "0 rapprochement a été décidé." in found["Réserves"]
     assert NO_EVIDENCE_TEXT in found["Annexe\u00a0: preuves"]
+    assert "Aucune entreprise ne figure dans ce rapport." in found["Chiffres clés"]
 
 
 def test_the_findings_are_grouped_by_verdict(
@@ -554,8 +557,8 @@ def test_a_report_where_every_entity_has_a_verdict_counts_none_left(
 
 
 NO_EVIDENCE_TEXT = (
-    "Aucun constat ni signal de ce rapport ne cite de réponse des sources\u00a0: il n'y a pas "
-    "de preuve à annexer."
+    "Aucun constat, chiffre clé ni signal de ce rapport ne cite de réponse des sources\u00a0: "
+    "il n'y a pas de preuve à annexer."
 )
 REFERENCE = re.compile(r"\[R(\d+)\]\(#preuve-(\d+)\)")
 ANCHOR = re.compile(r'<a id="preuve-(\d+)"></a>\*\*R(\d+)\*\*')
@@ -745,3 +748,109 @@ def test_the_appendix_cites_only_the_responses_of_the_sections_kept(
     assert "BODACC" not in found["Annexe\u00a0: preuves"]
     references = {number for _label, number in REFERENCE.findall(found["Signaux"])}
     assert references == anchors_of(found["Annexe\u00a0: preuves"])
+
+
+def figures_of_plumbers(builder: InvestigationBuilder, scenario: PlumbersScenario) -> None:
+    response = ResponseStore(builder.connection).save(
+        CollectedResponse(
+            ResponseSource.COMPANY_REGISTER,
+            "https://recherche-entreprises.api.gouv.fr/search",
+            b'{"results": []}',
+            COLLECTED_AT + timedelta(hours=1),
+            {"q": "111111111"},
+        )
+    )
+    builder.finances(
+        scenario.acme,
+        (FinancialYear(2023, 480000, -12000), FinancialYear(2024, 640000, 31000)),
+        response,
+    )
+    builder.finances(scenario.holding, (), response)
+
+
+def test_the_key_figures_of_each_company_are_cited_with_their_response(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    figures_of_plumbers(builder, scenario)
+
+    # WHEN
+    found = sections(report_text(builder, scenario))
+
+    # THEN
+    figures = found["Chiffres clés"]
+    assert (
+        "### ACME PLOMBERIE\n\n"
+        "| Exercice | Chiffre d'affaires | Résultat net |\n"
+        "| --- | ---: | ---: |\n"
+        "| 2024 | 640\u202f000\u00a0€ | 31\u202f000\u00a0€ |\n"
+        "| 2023 | 480\u202f000\u00a0€ | \u221212\u202f000\u00a0€ |\n"
+    ) in figures
+    [number] = re.findall(r"Preuve\u00a0: \[R(\d+)\]\(#preuve-\1\)\.", figures)
+    appendix = found["Annexe\u00a0: preuves"]
+    assert re.search(rf"\*\*R{number}\*\* : .*paramètres `q=111111111`", appendix)
+
+
+def test_the_key_figures_name_the_companies_without_published_or_known_figures(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    figures_of_plumbers(builder, scenario)
+
+    # WHEN
+    figures = sections(report_text(builder, scenario))["Chiffres clés"]
+
+    # THEN
+    assert "Aucun chiffre publié au registre national\u00a0: HOLDING DUPONT.\n" in figures
+    assert (
+        "Pas encore lues dans le registre national, leurs chiffres ne sont pas "
+        "connus\u00a0: DUPONT SERVICES.\n"
+    ) in figures
+    assert "DUPONT INVEST LTD" not in figures
+
+
+def test_the_key_figures_cite_no_response_without_the_evidence_appendix(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    figures_of_plumbers(builder, scenario)
+    chosen = ALL_REPORT_SECTIONS - {ReportSection.EVIDENCE}
+
+    # WHEN
+    figures = sections(report_text(builder, scenario, chosen=chosen))["Chiffres clés"]
+
+    # THEN
+    assert "| 2024 | 640\u202f000\u00a0€ | 31\u202f000\u00a0€ |" in figures
+    assert "Preuve" not in figures
+
+
+def test_the_evidence_leaves_out_the_figures_when_they_are_not_chosen(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    figures_of_plumbers(builder, scenario)
+    chosen = ALL_REPORT_SECTIONS - {ReportSection.FINANCES}
+
+    # WHEN
+    found = sections(report_text(builder, scenario, chosen=chosen))
+
+    # THEN
+    assert "Chiffres clés" not in found
+    assert "q=111111111" not in found["Annexe\u00a0: preuves"]
+
+
+def test_the_key_figures_of_a_filtered_view_keep_its_companies_only(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    figures_of_plumbers(builder, scenario)
+
+    # WHEN
+    figures = sections(report_text(builder, scenario, frozenset({scenario.holding})))[
+        "Chiffres clés"
+    ]
+
+    # THEN
+    assert "ACME PLOMBERIE" not in figures
+    assert "DUPONT SERVICES" not in figures
+    assert "Aucun chiffre publié au registre national\u00a0: HOLDING DUPONT." in figures

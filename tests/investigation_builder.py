@@ -191,8 +191,15 @@ class InvestigationBuilder:
 
         return identifier
 
-    def finances(self, company: str, years: tuple[FinancialYear, ...]) -> None:
-        FinanceStore(self.connection).save(CollectedFinances(company, years), self.response)
+    def finances(
+        self,
+        company: str,
+        years: tuple[FinancialYear, ...],
+        response: ResponseSummary | None = None,
+    ) -> None:
+        FinanceStore(self.connection).save(
+            CollectedFinances(company, years), response or self.response
+        )
 
     def context(self, today: date = TODAY) -> InvestigationContext:
         return InvestigationContext(self.connection, today)
