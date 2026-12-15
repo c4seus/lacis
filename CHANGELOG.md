@@ -7,6 +7,7 @@ All notable changes to Lacis are listed here, newest first. The format follows [
 ### Added
 
 - The details of a company show its revenue and net income for each year published by the company register, newest year first, with the response they come from, or say that the company publishes none. Investigations created before read them again from the responses they kept. The report has a « Chiffres clés » section, with its evidence, and the demonstration companies have fictitious figures.
+- Two warning signals read the yearly figures: « Chute du chiffre d'affaires », when revenue falls by at least half from one year to the next, and « Pertes répétées », after net losses three years in a row. Both thresholds are set in the rules file, and each signal explains the years and the amounts it relies on.
 
 ## [1.0.1] - 2026-12-08
 
