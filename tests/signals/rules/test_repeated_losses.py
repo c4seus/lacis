@@ -1,9 +1,12 @@
 import sqlite3
+from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
 from investigation_builder import InvestigationBuilder
-from lacis.signals.configuration import load_configuration
+from lacis.signals.configuration import SignalConfigurationError, load_configuration
+from lacis.signals.engine import SignalEngine
 from lacis.signals.rule_settings import RuleSettings
 from lacis.signals.rules import RULES
 from lacis.signals.rules.repeated_losses import RepeatedLossesRule
@@ -36,7 +39,7 @@ def company_with(builder: InvestigationBuilder, *net_incomes: tuple[int, int | N
     return company
 
 
-def test_the_rule_ships_enabled_with_a_low_severity() -> None:
+def test_the_rule_ships_with_its_default_thresholds() -> None:
     # WHEN
     defaults = load_configuration(RULES)[RULE.name]
 
@@ -44,6 +47,7 @@ def test_the_rule_ships_enabled_with_a_low_severity() -> None:
     assert RULE in RULES
     assert defaults.enabled
     assert defaults.severity is Severity.LOW
+    assert dict(defaults.thresholds) == {"minimum_years": 3}
 
 
 def test_three_losses_in_a_row_are_flagged(
@@ -111,3 +115,47 @@ def test_the_longest_run_of_losses_is_explained(
 
     # THEN
     assert finding.explanation.startswith("Pertes sur 4 exercices de suite, de 2017 à 2020")
+
+
+@pytest.mark.parametrize(("minimum_years", "flagged"), [(3, True), (4, True), (5, False)])
+def test_the_minimum_number_of_losses_can_be_tuned(
+    builder: InvestigationBuilder, settings: RuleSettings, minimum_years: int, flagged: bool
+) -> None:
+    # GIVEN
+    company_with(builder, (2024, -1000), (2023, -1000), (2022, -1000), (2021, -1000))
+    tuned = replace(settings, thresholds={"minimum_years": minimum_years})
+
+    # WHEN
+    found = findings(builder, tuned)
+
+    # THEN
+    assert bool(found) is flagged
+
+
+def test_two_losses_in_a_row_are_flagged_when_the_minimum_is_two(
+    builder: InvestigationBuilder, settings: RuleSettings, tmp_path: Path
+) -> None:
+    # GIVEN
+    company_with(builder, (2024, -1000), (2023, -1000))
+    user_file = tmp_path / "signals.toml"
+    user_file.write_text("[rules.repeated_losses]\nminimum_years = 2\n", encoding="utf-8")
+
+    # WHEN
+    signals = SignalEngine.configured(user_path=user_file).signals(builder.context())
+
+    # THEN
+    assert [signal.rule for signal in signals] == [RULE.name]
+
+
+def test_a_single_loss_is_refused_as_a_minimum(tmp_path: Path) -> None:
+    # GIVEN
+    user_file = tmp_path / "signals.toml"
+    user_file.write_text("[rules.repeated_losses]\nminimum_years = 1\n", encoding="utf-8")
+
+    # WHEN
+    with pytest.raises(SignalConfigurationError) as refusal:
+        load_configuration(RULES, user_file)
+
+    # THEN
+    assert "minimum_years" in str(refusal.value)
+    assert "d'au moins 2" in str(refusal.value)

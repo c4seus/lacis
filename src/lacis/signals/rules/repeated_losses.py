@@ -1,12 +1,12 @@
 from dataclasses import dataclass
 
 from lacis.signals.context import InvestigationContext
-from lacis.signals.rule_settings import RuleSettings, Threshold
+from lacis.signals.rule_settings import RuleSettings, Threshold, ThresholdKind
 from lacis.signals.signal import Finding
 from lacis.storage.entities import EntityKind
 from lacis.storage.finances import FinancialYear
 
-MINIMUM_LOSS_YEARS = 3
+MINIMUM_YEARS = Threshold("minimum_years", ThresholdKind.WHOLE_NUMBER, minimum=2)
 
 
 @dataclass(frozen=True)
@@ -41,16 +41,17 @@ def loss_runs(years: tuple[FinancialYear, ...]) -> list[LossRun]:
 class RepeatedLossesRule:
     name: str = "repeated_losses"
     title: str = "Pertes répétées"
-    thresholds: tuple[Threshold, ...] = ()
+    thresholds: tuple[Threshold, ...] = (MINIMUM_YEARS,)
 
     def evaluate(self, context: InvestigationContext, settings: RuleSettings) -> list[Finding]:
+        minimum = settings.whole_number(MINIMUM_YEARS.name)
         findings = []
 
         for company in context.entities_of(EntityKind.COMPANY):
             runs = [
                 run
                 for run in loss_runs(context.financial_years(company.identifier))
-                if len(run.losses) >= MINIMUM_LOSS_YEARS
+                if len(run.losses) >= minimum
             ]
 
             if not runs:
