@@ -2,7 +2,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from workflows import workflow_jobs
+from workflows import WORKFLOWS, workflow_jobs
 
 PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
 PYTHON_CLASSIFIER = "Programming Language :: Python :: "
@@ -84,3 +84,24 @@ def test_a_pull_request_builds_the_windows_installer_only_when_its_inputs_change
         in (jobs["windows-installer-inputs"])
     )
     assert gate in jobs["windows-installer"]
+
+
+def test_every_apt_update_on_a_runner_first_drops_the_microsoft_sources() -> None:
+    # GIVEN
+    lines = [
+        line.strip()
+        for path in sorted(WORKFLOWS.glob("*.yml"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+
+    # WHEN
+    preceding = [
+        lines[index - 1] for index, line in enumerate(lines) if line == "sudo apt-get update"
+    ]
+
+    # THEN
+    assert len(preceding) == 3
+    assert set(preceding) == {
+        "grep -rl packages.microsoft.com /etc/apt/sources.list.d "
+        "| xargs --no-run-if-empty sudo rm --"
+    }
