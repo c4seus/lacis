@@ -44,6 +44,7 @@ from lacis.ui.raw_response_dialog import RawResponseDialog
 from lacis.ui.register_search_list import RegisterSearch, RegisterSearchPopup
 from lacis.ui.review_actions import ReviewActions
 from lacis.ui.shortcuts_dialog import ShortcutsDialog, shortcut_groups
+from lacis.ui.sources_dialog import SourcesController
 
 WINDOW_TITLE = "Lacis"
 DEMO_WINDOW_TITLE = "Lacis — démonstration"
@@ -78,10 +79,9 @@ class MainWindow(QMainWindow):
         self.main_menu_bar.new_investigation_action.triggered.connect(self.start_new_investigation)
         self.main_menu_bar.close_investigation_action.triggered.connect(self.show_home)
         self.header_bar.breadcrumb.step_activated.connect(self.follow_breadcrumb)
-        self.header_bar.help_menu.about_action.triggered.connect(self.show_about_dialog)
         self.about_dialog: AboutDialog | None = None
-        self.header_bar.help_menu.shortcuts_action.triggered.connect(self.show_shortcuts_dialog)
         self.shortcuts_dialog: ShortcutsDialog | None = None
+        self.sources = self.dialogs_connected()
         self.setMenuBar(self.main_menu_bar)
         self.library = library or InvestigationLibrary(investigations_directory())
         self.content_area = QWidget()
@@ -131,6 +131,15 @@ class MainWindow(QMainWindow):
         central_layout.addWidget(self.content_area, 1)
 
         return central_widget
+
+    def dialogs_connected(self) -> SourcesController:
+        help_menu = self.header_bar.help_menu
+        help_menu.about_action.triggered.connect(self.show_about_dialog)
+        help_menu.shortcuts_action.triggered.connect(self.show_shortcuts_dialog)
+        sources = SourcesController(self.collection_environment, parent=self)
+        self.main_menu_bar.sources_action.triggered.connect(lambda: sources.open(self))
+
+        return sources
 
     def export_controller(self) -> ExportController:
         exports = ExportController(
@@ -482,5 +491,6 @@ class MainWindow(QMainWindow):
         self.stop_layout()
         self.stop_moves()
         self.register_search.stop()
+        self.sources.stop()
         self.save_geometry()
         super().closeEvent(event)

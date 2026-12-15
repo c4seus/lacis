@@ -306,7 +306,8 @@ def test_the_edit_menu_offers_undo_and_redo_with_their_shortcuts(
     menu_bar = create_menu_bar(qtbot, theme_controller)
 
     # THEN
-    assert menu_bar.edit_menu.actions() == [menu_bar.undo_action, menu_bar.redo_action]
+    actions = [action for action in menu_bar.edit_menu.actions() if not action.isSeparator()]
+    assert actions == [menu_bar.undo_action, menu_bar.redo_action, menu_bar.sources_action]
     assert menu_bar.edit_menu.menuAction().isEnabled()
     assert menu_bar.undo_action.shortcut() == QKeySequence("Ctrl+Z")
     assert menu_bar.redo_action.shortcut() == QKeySequence("Ctrl+Shift+Z")
@@ -585,3 +586,16 @@ def test_the_file_menu_offers_a_preview_of_the_report(
     assert preview_action is menu_bar.preview_report_action
     assert preview_action.text() == "&Aperçu du rapport…"
     assert not preview_action.isEnabled()
+
+
+def test_the_edit_menu_opens_the_sources_at_any_time(
+    qtbot: QtBot, theme_controller: ThemeController
+) -> None:
+    # WHEN
+    menu_bar = create_menu_bar(qtbot, theme_controller)
+
+    # THEN
+    assert menu_bar.sources_action.text() == "&Sources…"
+    assert menu_bar.sources_action.isEnabled()
+    texts = [action.text() for action in menu_bar.edit_menu.actions() if action.text()]
+    assert len({mnemonic(text) for text in texts}) == len(texts)

@@ -46,6 +46,7 @@ UNDO_PREFIX = "&Annuler"
 REDO_PREFIX = "&Rétablir"
 UNDO_SHORTCUT = QKeySequence("Ctrl+Z")
 REDO_SHORTCUT = QKeySequence("Ctrl+Shift+Z")
+SOURCES_ACTION_TEXT = "&Sources…"
 
 
 class MainMenuBar(QMenuBar):
@@ -86,6 +87,9 @@ class MainMenuBar(QMenuBar):
         self.redo_action = self.histories.createRedoAction(self, REDO_PREFIX)
         self.redo_action.setShortcut(REDO_SHORTCUT)
         self.edit_menu.addActions([self.undo_action, self.redo_action])
+        self.edit_menu.addSeparator()
+        self.sources_action = QAction(SOURCES_ACTION_TEXT, self)
+        self.edit_menu.addAction(self.sources_action)
         self.create_view_menu(theme_menu)
         self.create_investigation_menu()
         self.show_investigation_actions(False)
