@@ -2,7 +2,7 @@ import json
 import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -12,13 +12,14 @@ from fake_time import FakeTime, FakeWallClock
 from lacis.collectors.asset_freezes import (
     AssetFreezeRegister,
     UpdateOutcome,
+    copy_age,
     publication_date_in,
     update_register,
 )
 from lacis.collectors.fake_api import FakeApi
 from lacis.collectors.fake_plumbers import FAKE_PLUMBERS_SCENARIO
 from lacis.collectors.fictional_records import FictionalFreeze, FictionalRegister
-from lacis.collectors.http_client import CollectionError, CollectorHttpClient, CollectorTiming
+from lacis.collectors.http_client import CollectorHttpClient, CollectorTiming
 from lacis.collectors.rate_limiting import RateLimiters
 from lacis.storage.asset_freezes import AssetFreezeStore, open_asset_freezes
 from lacis.storage.collection_log import CollectionLog
@@ -27,6 +28,7 @@ from lacis.storage.responses import ResponseStore
 Handler = Callable[[httpx.Request], httpx.Response]
 ClientFactory = Callable[[Handler], CollectorHttpClient]
 COLLECTED_AT = datetime(2026, 12, 15, 9, 0, tzinfo=UTC)
+TODAY = date(2026, 12, 15)
 FIRST_PUBLICATION = datetime(2026, 11, 28, 10, 15, tzinfo=UTC)
 NEWER_REGISTER = FictionalRegister(
     "2026-12-14T13:37:56",
@@ -81,7 +83,7 @@ def updated(
 ) -> UpdateOutcome:
     register = AssetFreezeRegister(client_of(handler))
 
-    return update_register(register, AssetFreezeStore(connection)).outcome
+    return update_register(register, AssetFreezeStore(connection), TODAY).outcome
 
 
 def answering(date_body: bytes, file_body: bytes) -> Handler:
@@ -218,13 +220,17 @@ def test_an_unreadable_register_is_refused_with_a_french_message(
     connection: sqlite3.Connection,
     body: bytes,
 ) -> None:
+    # GIVEN
+    register = AssetFreezeRegister(client_of(answering(b"", body)))
+
     # WHEN
-    with pytest.raises(CollectionError) as failure:
-        updated(client_of, connection, answering(b"", body))
+    update = update_register(register, AssetFreezeStore(connection), TODAY)
 
     # THEN
-    assert str(failure.value) == (
-        "La réponse du service Registre national des gels est illisible. Réessayez plus tard."
+    assert update.outcome is UpdateOutcome.FAILED
+    assert update.failure == (
+        "La réponse du service Registre national des gels est illisible. Réessayez plus tard. "
+        "Aucune copie locale du registre n'est encore disponible."
     )
     assert AssetFreezeStore(connection).local_copy() is None
 
@@ -262,3 +268,70 @@ def test_a_scenario_without_register_answers_that_it_is_unknown() -> None:
 
     # THEN
     assert response.status_code == 404
+
+
+def unavailable(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(503, request=request)
+
+
+def unreachable(request: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectTimeout("délai dépassé", request=request)
+
+
+@pytest.mark.parametrize(
+    ("handler", "reason"),
+    [
+        (
+            unavailable,
+            "Le service Registre national des gels est momentanément indisponible "
+            "(erreur 503). Réessayez plus tard.",
+        ),
+        (
+            unreachable,
+            "Le service Registre national des gels ne répond pas. Vérifiez votre connexion "
+            "à Internet, puis réessayez.",
+        ),
+    ],
+    ids=["unavailable", "unreachable"],
+)
+def test_a_failed_update_keeps_the_local_copy_and_says_how_old_it_is(
+    client_of: ClientFactory, connection: sqlite3.Connection, handler: Handler, reason: str
+) -> None:
+    # GIVEN
+    updated(client_of, connection, FakeApi(FAKE_PLUMBERS_SCENARIO))
+    store = AssetFreezeStore(connection)
+    before = store.local_copy()
+
+    # WHEN
+    update = update_register(AssetFreezeRegister(client_of(handler)), store, TODAY)
+
+    # THEN
+    assert update.outcome is UpdateOutcome.FAILED
+    assert update.local_copy == before == store.local_copy()
+    assert update.failure == (
+        f"{reason} La copie locale du registre est conservée\u00a0: publiée le 28/11/2026, "
+        "il y a 17 jours."
+    )
+
+
+@pytest.mark.parametrize(
+    ("today", "age"),
+    [
+        (date(2026, 11, 28), "publiée le 28/11/2026, aujourd'hui"),
+        (date(2026, 11, 29), "publiée le 28/11/2026, il y a 1 jour"),
+        (date(2026, 12, 28), "publiée le 28/11/2026, il y a 30 jours"),
+    ],
+)
+def test_the_age_of_the_local_copy_counts_the_days_since_its_publication(
+    client_of: ClientFactory, connection: sqlite3.Connection, today: date, age: str
+) -> None:
+    # GIVEN
+    updated(client_of, connection, FakeApi(FAKE_PLUMBERS_SCENARIO))
+    local_copy = AssetFreezeStore(connection).local_copy()
+    assert local_copy is not None
+
+    # WHEN
+    text = copy_age(local_copy, today)
+
+    # THEN
+    assert text == age
