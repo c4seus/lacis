@@ -23,6 +23,10 @@ Une entreprise lue dans le registre sans aucun chiffre affiche « Aucun chiffre
 
 Une entreprise connue seulement comme dirigeante d'une autre n'a pas encore été lue dans le registre : sa fiche n'a pas de section « Chiffres clés ». [Étendez-la](/lacis/guide/extension/) pour lire ses chiffres.
 
+## Les signaux tirés des chiffres
+
+Deux [règles de signaux](/lacis/guide/signaux/#les-sept-règles) lisent ces chiffres : la chute du chiffre d'affaires d'un exercice au suivant et les pertes répétées. Elles ne se déclenchent qu'à partir de deux exercices consécutifs publiés.
+
 ## Les chiffres changent avec le registre
 
 Les chiffres d'une entreprise sont ceux de la réponse la plus récente du registre qui la décrit. Une nouvelle extension, ou une recherche qui la retrouve, les remplace par ceux du registre à cette date. Un exercice n'apparaît qu'une fois ses comptes déposés et repris par la source, souvent plusieurs mois après sa clôture.
