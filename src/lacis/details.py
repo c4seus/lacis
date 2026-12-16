@@ -6,6 +6,7 @@ from enum import StrEnum
 from urllib.parse import quote
 
 from lacis.collectors.bodacc import NOTICE_URL
+from lacis.collectors.freeze_records import FrozenRecord
 from lacis.collectors.http_client import SOURCE_NAMES
 from lacis.graph.drawing import KIND_LABELS, is_closed
 from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
@@ -16,6 +17,7 @@ from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.entities import Attributes, Entity, EntityKind, Link, LinkKind
 from lacis.storage.finances import CompanyFinances, FinanceStore
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.notes import EntityNote, NoteStore
@@ -35,6 +37,7 @@ DIRECTOR_ONLY_TEXT = "Connue comme dirigeante seulement"
 DECIDED_LINK_TEXT = "Décision de l'enquêteur"
 DECIDED_LINK_SHORT_TEXT = "Décision"
 FOREIGN_LAW_TEXT = "Droit étranger"
+FROZEN_TEXT = "Gel des avoirs"
 
 
 class BadgeTone(StrEnum):
@@ -80,6 +83,61 @@ class DecisionLine:
     @property
     def spoken(self) -> str:
         return f"{self.text.lower()} {self.other.label}, décision prise {self.written_date}"
+
+
+FREEZE_DECISION_TEXTS = {
+    FreezeDecision.CONFIRMED: "Visée par une mesure de gel",
+    FreezeDecision.SET_ASIDE: "Correspondance écartée",
+}
+
+
+@dataclass(frozen=True)
+class FreezeLine:
+    entity: Reference
+    record: FrozenRecord
+    decision: FreezeDecision
+    decided_at: datetime
+    published_at: datetime
+
+    @property
+    def text(self) -> str:
+        return FREEZE_DECISION_TEXTS[self.decision]
+
+    @property
+    def is_confirmed(self) -> bool:
+        return self.decision is FreezeDecision.CONFIRMED
+
+    @property
+    def listed_name(self) -> str:
+        return self.record.full_name or f"Fiche {self.record.identifier}"
+
+    @property
+    def regime(self) -> str:
+        return " / ".join(self.record.regimes) or "Régime non précisé"
+
+    @property
+    def measure(self) -> str:
+        basis = self.record.first_basis
+        source = (
+            f"fiche {self.record.identifier} du registre publié le "
+            f"{self.published_at.astimezone():%d/%m/%Y}"
+        )
+
+        if basis is None or basis.adopted_on is None:
+            return f"Date de la mesure non précisée · {source}"
+
+        return f"Mesure {basis.act} du {basis.adopted_on:%d/%m/%Y} · {source}"
+
+    @property
+    def written_date(self) -> str:
+        return f"Décision prise le {written_moment(self.decided_at)}"
+
+    @property
+    def spoken(self) -> str:
+        return (
+            f"{self.text}\u00a0: {self.listed_name}, {self.regime}, {self.measure}, "
+            f"{self.written_date.lower()}"
+        )
 
 
 @dataclass(frozen=True)
@@ -246,6 +304,7 @@ class EntityDetails:
     tags: tuple[Tag, ...] = ()
     verdict: EntityVerdict | None = None
     finances: FinanceLines | None = None
+    freezes: tuple[FreezeLine, ...] = ()
 
     @property
     def kind_label(self) -> str:
@@ -594,6 +653,30 @@ def decision_lines(connection: sqlite3.Connection, identifier: str) -> list[Deci
     return sorted(lines, key=lambda line: line.decided_at, reverse=True)
 
 
+def freeze_lines(connection: sqlite3.Connection, identifier: str) -> list[FreezeLine]:
+    references = References(GraphStore(connection))
+    lines = [
+        FreezeLine(
+            references.of(identifier),
+            recorded.record,
+            recorded.decision,
+            recorded.decided_at,
+            recorded.published_at,
+        )
+        for recorded in FreezeDecisionStore(connection).decisions()
+        if recorded.entity == identifier
+    ]
+
+    return sorted(lines, key=lambda line: (not line.is_confirmed, line.record.identifier))
+
+
+def freeze_badges(lines: list[FreezeLine]) -> list[Badge]:
+    if any(line.is_confirmed for line in lines):
+        return [Badge(FROZEN_TEXT, BadgeTone.CLOSED)]
+
+    return []
+
+
 def entity_details(
     connection: sqlite3.Connection, identifier: str, report: SignalReport | None
 ) -> EntityDetails | None:
@@ -610,12 +693,13 @@ def entity_details(
         else ""
     )
     sources = [source_line(summary) for summary in graph_store.sources_of_entity(identifier)]
+    freezes = freeze_lines(connection, identifier)
 
     return EntityDetails(
         identifier=identifier,
         kind=entity.kind,
         name=entity.label,
-        badges=tuple(status_badges(graph_store, entity)),
+        badges=(*freeze_badges(freezes), *status_badges(graph_store, entity)),
         facts=tuple(FACTS[entity.kind](entity.attributes)),
         expanded_on=expanded_on,
         copy_label=copy_label,
@@ -630,6 +714,7 @@ def entity_details(
         tags=TagStore(connection).tags_of(identifier),
         verdict=VerdictStore(connection).verdict(identifier),
         finances=finance_lines(FinanceStore(connection).finances_of(identifier)),
+        freezes=tuple(freezes),
     )
 
 

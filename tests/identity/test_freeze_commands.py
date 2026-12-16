@@ -4,7 +4,10 @@ from PySide6.QtWidgets import QApplication
 from freeze_registers import PUBLISHED_AT, listed_person
 from investigation_builder import InvestigationBuilder
 from lacis.collectors.freeze_records import FrozenRecord, frozen_record
-from lacis.identity.freeze_commands import RecordFreezeDecisionCommand
+from lacis.identity.freeze_commands import (
+    RecordFreezeDecisionCommand,
+    WithdrawFreezeDecisionCommand,
+)
 from lacis.identity.library_decisions import LibraryFreezeDecisions
 from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionNotFoundError
 from lacis.storage.investigations import InvestigationLibrary
@@ -109,3 +112,33 @@ def test_undoing_a_decision_withdrawn_elsewhere_is_refused(
 
     # THEN
     assert decision_of(decisions, paul) is None
+
+
+def test_a_withdrawn_freeze_decision_can_be_brought_back(
+    qapp: QApplication, decisions: LibraryFreezeDecisions, paul: str
+) -> None:
+    # GIVEN
+    recorded = decisions.record(paul, PAUL, PUBLISHED_AT, FreezeDecision.CONFIRMED)
+    command = WithdrawFreezeDecisionCommand(decisions, paul, 90001)
+    command.redo()
+    command.redo()
+    withdrawn = decisions.decision_on(paul, 90001)
+
+    # WHEN
+    command.undo()
+
+    # THEN
+    assert command.text() == "le retrait de la décision sur le registre des gels"
+    assert withdrawn is None
+    assert decisions.decision_on(paul, 90001) == recorded
+
+
+def test_a_freeze_decision_that_was_never_taken_cannot_be_withdrawn(
+    decisions: LibraryFreezeDecisions, paul: str
+) -> None:
+    # WHEN
+    with pytest.raises(FreezeDecisionNotFoundError) as refused:
+        WithdrawFreezeDecisionCommand(decisions, paul, 90001)
+
+    # THEN
+    assert "registre des gels" in str(refused.value)

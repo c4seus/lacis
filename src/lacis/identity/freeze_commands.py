@@ -4,9 +4,14 @@ from typing import Protocol
 from PySide6.QtGui import QUndoCommand
 
 from lacis.collectors.freeze_records import FrozenRecord
-from lacis.storage.freeze_decisions import FreezeDecision, RecordedFreezeDecision
+from lacis.storage.freeze_decisions import (
+    FreezeDecision,
+    FreezeDecisionNotFoundError,
+    RecordedFreezeDecision,
+)
 
 FREEZE_DECISION_ACTION_NAME = "la décision sur le registre des gels"
+FREEZE_WITHDRAWAL_ACTION_NAME = "le retrait de la décision sur le registre des gels"
 
 
 class FreezeDecisions(Protocol):
@@ -57,3 +62,25 @@ class RecordFreezeDecisionCommand(QUndoCommand):
 
             return
         self.store.withdraw(entity, record.identifier)
+
+
+class WithdrawFreezeDecisionCommand(QUndoCommand):
+    def __init__(self, store: FreezeDecisions, entity: str, record_identifier: int) -> None:
+        super().__init__(FREEZE_WITHDRAWAL_ACTION_NAME)
+        withdrawn = store.decision_on(entity, record_identifier)
+
+        if withdrawn is None:
+            raise FreezeDecisionNotFoundError
+        self.store = store
+        self.withdrawn = withdrawn
+        self.withdrawal_done = False
+
+    def redo(self) -> None:
+        if self.withdrawal_done:
+            return
+        self.store.withdraw(*self.withdrawn.key)
+        self.withdrawal_done = True
+
+    def undo(self) -> None:
+        self.store.restore(self.withdrawn)
+        self.withdrawal_done = False

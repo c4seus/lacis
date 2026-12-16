@@ -204,6 +204,9 @@ class MainWindow(QMainWindow):
             self.review_actions.decide_freeze
         )
         self.investigation_page.decision_withdrawal_requested.connect(self.review_actions.withdraw)
+        self.investigation_page.freeze_withdrawal_requested.connect(
+            self.review_actions.withdraw_freeze
+        )
         self.investigation_page.expansion_requested.connect(self.review_actions.expand)
         self.investigation_page.entity_selected.connect(self.show_details)
         self.investigation_page.notices_refresh_requested.connect(

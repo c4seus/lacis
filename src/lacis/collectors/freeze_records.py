@@ -81,10 +81,16 @@ class FrozenRecord:
         return tuple(dict.fromkeys(basis.regime for basis in self.legal_bases))
 
     @property
-    def listed_on(self) -> date | None:
-        dates = [basis.adopted_on for basis in self.legal_bases if basis.adopted_on is not None]
+    def first_basis(self) -> LegalBasis | None:
+        dated = [basis for basis in self.legal_bases if basis.adopted_on is not None]
 
-        return min(dates, default=None)
+        return min(dated, key=lambda basis: basis.adopted_on or date.max, default=None)
+
+    @property
+    def listed_on(self) -> date | None:
+        basis = self.first_basis
+
+        return None if basis is None else basis.adopted_on
 
     @property
     def sirens(self) -> frozenset[str]:

@@ -121,6 +121,7 @@ class InvestigationPage(QWidget):
     entity_selected = Signal(str)
     notices_refresh_requested = Signal(str, str)
     decision_withdrawal_requested = Signal(object, object)
+    freeze_withdrawal_requested = Signal(str, int, str)
 
     def __init__(
         self, settings: QSettings, icon_factory: IconFactory, parent: QWidget | None = None
@@ -260,6 +261,7 @@ class InvestigationPage(QWidget):
         sheet.expansion_requested.connect(self.expansion_requested)
         sheet.notices_refresh_requested.connect(self.notices_refresh_requested)
         sheet.decision_withdrawal_requested.connect(self.decision_withdrawal_requested)
+        sheet.freeze_withdrawal_requested.connect(self.freeze_withdrawal_requested)
 
     def connect_annotation_filters(self) -> None:
         self.graph_area.filter_chip.filter_changed.connect(

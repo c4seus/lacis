@@ -648,3 +648,57 @@ def test_no_freeze_decision_is_taken_once_stopped(
 
     # THEN
     assert freeze_decision_of(library, paul_entry) is None
+
+
+def test_a_freeze_decision_can_be_withdrawn_and_brought_back(
+    qtbot: QtBot,
+    actions: ReviewActions,
+    library: InvestigationLibrary,
+    paul_entry: FreezeEntry,
+    notified: Notified,
+) -> None:
+    # GIVEN
+    actions.decide_freeze(paul_entry, FreezeDecision.CONFIRMED)
+
+    # WHEN
+    with qtbot.waitSignal(actions.changed):
+        actions.withdraw_freeze(paul_entry.entity.identifier, 90001, "Paul MARTIN")
+    withdrawn = freeze_decision_of(library, paul_entry)
+    actions.menu_bar.undo_action.trigger()
+
+    # THEN
+    assert withdrawn is None
+    assert freeze_decision_of(library, paul_entry) is FreezeDecision.CONFIRMED
+    assert notified[-1] == (
+        "Décision retirée\u00a0: Paul MARTIN et la fiche 90001 du registre des gels reviennent "
+        "parmi les gels à vérifier. Ctrl+Z pour annuler.",
+        NotificationKind.SUCCESS,
+    )
+
+
+def test_withdrawing_a_freeze_decision_never_taken_is_reported(
+    actions: ReviewActions, paul_entry: FreezeEntry, notified: Notified
+) -> None:
+    # WHEN
+    actions.withdraw_freeze(paul_entry.entity.identifier, 90001, "Paul MARTIN")
+
+    # THEN
+    assert notified == [
+        (
+            "Aucune décision n'a été prise sur cette fiche du registre des gels.",
+            NotificationKind.ERROR,
+        )
+    ]
+
+
+def test_no_freeze_decision_is_withdrawn_once_stopped(
+    menu_bar: MainMenuBar, paul_entry: FreezeEntry
+) -> None:
+    # GIVEN
+    actions = stopped_actions(menu_bar)
+
+    # WHEN
+    actions.withdraw_freeze(paul_entry.entity.identifier, 90001, "Paul MARTIN")
+
+    # THEN
+    assert actions.history.count() == 0

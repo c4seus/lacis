@@ -289,3 +289,20 @@ def test_a_decision_on_the_register_leaves_the_queue_and_can_be_undone(
 
     # THEN
     qtbot.waitUntil(lambda: len(freeze_rows(window)) == 1)
+
+
+def test_a_freeze_decision_withdrawn_from_the_sheet_returns_to_the_queue(
+    qtbot: QtBot, window: MainWindow, library: InvestigationLibrary
+) -> None:
+    # GIVEN
+    paul = listed_paul(qtbot, window, library)
+    window.investigation_page.queue_column.review_list.decision_buttons[-2].click()
+    qtbot.waitUntil(lambda: freeze_rows(window) == [])
+    window.show_details(paul)
+    sheet = window.investigation_page.details_panel.entity_sheet
+
+    # WHEN
+    sheet.freeze_rows[0].withdraw_button.click()
+
+    # THEN
+    qtbot.waitUntil(lambda: len(freeze_rows(window)) == 1)
