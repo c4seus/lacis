@@ -13,6 +13,7 @@ from lacis.exports.obsidian_vault import ObsidianVault
 from lacis.exports.pdf_report import write_pdf_report
 from lacis.exports.report import ReportBuilder
 from lacis.signals.store import SignalReport
+from lacis.storage.asset_freezes import asset_freezes_path
 from lacis.storage.investigations import OpenInvestigation
 
 type Writer = Callable[[OpenInvestigation, SignalReport | None, ExportScope, Path, datetime], None]
@@ -36,7 +37,7 @@ def export_markdown_report(
     destination: Path,
     exported_at: datetime,
 ) -> None:
-    builder = ReportBuilder(opened.connection, report, scope)
+    builder = ReportBuilder(opened.connection, report, scope, asset_freezes_path())
     write_markdown(markdown_text(builder.content(opened.investigation, exported_at)), destination)
 
 
@@ -47,7 +48,7 @@ def export_pdf_report(
     destination: Path,
     exported_at: datetime,
 ) -> None:
-    builder = ReportBuilder(opened.connection, report, scope)
+    builder = ReportBuilder(opened.connection, report, scope, asset_freezes_path())
     write_pdf_report(builder.content(opened.investigation, exported_at), destination)
 
 

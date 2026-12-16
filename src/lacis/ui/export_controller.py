@@ -9,6 +9,7 @@ from lacis.exports.json_export import ExportScope
 from lacis.exports.report import ReportBuilder, ReportContent
 from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.overview import current_report
+from lacis.storage.asset_freezes import asset_freezes_path
 from lacis.storage.investigations import OpenInvestigation
 from lacis.storage.locations import documents_directory
 from lacis.ui.export_dialog import ExportDialog, ExportOffer, ExportRequest
@@ -129,7 +130,9 @@ class ExportController(QObject):
         scope = ExportScope(shown if filtered else None, preview.chosen_sections())
 
         def build(opened: OpenInvestigation) -> ReportContent:
-            builder = ReportBuilder(opened.connection, current_report(opened.connection), scope)
+            builder = ReportBuilder(
+                opened.connection, current_report(opened.connection), scope, asset_freezes_path()
+            )
 
             return builder.content(opened.investigation, datetime.now(UTC))
 

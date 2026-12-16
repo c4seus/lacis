@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from freeze_registers import kept_register, listed_company
 from graph_scenario import plumbers_scenario
 from investigation_builder import InvestigationBuilder
 from lacis.exports.formats import (
@@ -20,6 +21,7 @@ from lacis.exports.formats import (
 )
 from lacis.exports.json_export import FORMAT_NAME, ExportScope
 from lacis.exports.sections import ReportSection
+from lacis.storage.asset_freezes import asset_freezes_path
 from lacis.storage.investigations import InvestigationLibrary
 from sample_investigation import INVESTIGATION_NAME, QUESTION
 
@@ -165,3 +167,21 @@ def test_the_graph_formats_write_the_graph_of_the_investigation(
     text = destination.read_text(encoding="utf-8")
     assert expected in text
     assert "ACME PLOMBERIE" in text
+
+
+def test_the_report_is_compared_with_the_register_kept_in_the_data_directory(
+    tmp_path: Path, library: InvestigationLibrary
+) -> None:
+    # GIVEN
+    kept_register(asset_freezes_path(), listed_company(90003, "ACME PLOMBERIE"))
+    destination = tmp_path / "rapport.md"
+
+    # WHEN
+    with library.open(INVESTIGATION_NAME) as opened:
+        plumbers_scenario(InvestigationBuilder(opened.connection))
+        MARKDOWN_REPORT_FORMAT.write(opened, None, ExportScope(), destination, EXPORTED_AT)
+
+    # THEN
+    text = destination.read_text(encoding="utf-8")
+    assert "Le registre comparé est la publication du 28/11/2026" in text
+    assert "- **ACME PLOMBERIE**, entreprise\u00a0: fiche 90003 du registre" in text

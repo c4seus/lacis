@@ -6,9 +6,18 @@ from pathlib import Path
 
 import pytest
 
+from freeze_registers import (
+    DOWNLOADED_AT,
+    PUBLISHED_AT,
+    kept_register,
+    listed_company,
+    listed_person,
+)
 from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
 from investigation_builder import COLLECTED_AT, InvestigationBuilder
 from lacis import __version__
+from lacis.collectors.fictional_records import FictionalFreeze
+from lacis.collectors.freeze_records import frozen_record
 from lacis.details import written_moment
 from lacis.exports.json_export import ExportScope
 from lacis.exports.markdown_report import escaped, markdown_text, unbroken, write_markdown
@@ -16,9 +25,11 @@ from lacis.exports.report import ReportBuilder, ReportContent
 from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
+from lacis.storage.asset_freezes import AssetFreezeStore, open_asset_freezes
 from lacis.storage.collection_log import CollectionLog, LoggedRequest
 from lacis.storage.expansion_log import ExpansionLog, ExpansionOperation, RecordedExpansion
 from lacis.storage.finances import FinancialYear
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
 from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
@@ -193,6 +204,7 @@ def test_the_report_has_every_section_in_order(
         "Méthode",
         "Constats",
         "Chiffres clés",
+        "Gels des avoirs",
         "Signaux",
         "Notes",
         "Réserves",
@@ -200,7 +212,7 @@ def test_the_report_has_every_section_in_order(
     ]
 
 
-def test_the_summary_counts_findings_signals_and_notes(
+def test_the_summary_counts_findings_freezes_signals_and_notes(
     builder: InvestigationBuilder, scenario: PlumbersScenario
 ) -> None:
     # WHEN
@@ -210,6 +222,7 @@ def test_the_summary_counts_findings_signals_and_notes(
     verdicts = "Confirmé\u00a0: 1, Suspect\u00a0: 1, À vérifier\u00a0: 1, Écarté\u00a0: 1"
     assert summary.strip().splitlines() == [
         f"- Constats\u00a0: {verdicts}",
+        "- Gels des avoirs\u00a0: registre non téléchargé",
         "- 2 signaux",
         "- 1 note",
     ]
@@ -856,3 +869,182 @@ def test_the_key_figures_of_a_filtered_view_keep_its_companies_only(
     assert "ACME PLOMBERIE" not in figures
     assert "DUPONT SERVICES" not in figures
     assert "Aucun chiffre publié au registre national\u00a0: HOLDING DUPONT." in figures
+
+
+def freezes_text(
+    builder: InvestigationBuilder,
+    scenario: PlumbersScenario,
+    register_path: Path | None,
+    shown: frozenset[str] | None = None,
+) -> dict[str, str]:
+    report_builder = ReportBuilder(
+        builder.connection, signal_report(scenario), ExportScope(shown), register_path
+    )
+
+    return sections(markdown_text(report_builder.content(INVESTIGATION, PRODUCED_AT)))
+
+
+def decided(
+    builder: InvestigationBuilder, entity: str, freeze: FictionalFreeze, decision: FreezeDecision
+) -> None:
+    record = frozen_record(freeze.record())
+
+    assert record is not None
+
+    FreezeDecisionStore(builder.connection, now=lambda: DECIDED_AT).record(
+        entity, record, PUBLISHED_AT, decision
+    )
+
+
+def test_a_report_without_register_says_that_nothing_was_compared(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    section = freezes_text(builder, scenario, None)["Gels des avoirs"]
+
+    # THEN
+    assert section.strip().splitlines() == [
+        "Les personnes et les entreprises de ce rapport sont comparées au registre national des "
+        "gels de la Direction générale du Trésor, sur leurs noms, leurs dates de naissance, leurs "
+        "nationalités et leurs SIREN. Une correspondance n'est retenue ou écartée que par une "
+        "décision de l'enquêteur.",
+        "",
+        "Le registre national des gels n'a pas été téléchargé\u00a0: aucune personne ni "
+        "entreprise de ce rapport n'a été comparée à ses mesures.",
+    ]
+
+
+def test_the_report_lists_the_confirmed_set_aside_and_pending_matches(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    paul = builder.person("Paul", "MARTIN")
+    anne = builder.person("Anne", "LEFÈVRE")
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite",
+        listed_person(90001, "MARTIN", "Paul"),
+        listed_person(90002, "LEFÈVRE", "Anne"),
+        listed_company(90003, "ACME PLOMBERIE"),
+    )
+    decided(builder, anne, listed_person(90002, "LEFÈVRE", "Anne"), FreezeDecision.CONFIRMED)
+    decided(builder, paul, listed_person(90001, "MARTIN", "Paul"), FreezeDecision.SET_ASIDE)
+
+    # WHEN
+    found = freezes_text(builder, scenario, path)
+
+    # THEN
+    with open_asset_freezes(path) as connection:
+        local_copy = AssetFreezeStore(connection).local_copy()
+    assert local_copy is not None
+    measure = "UE Régime fictif - R (UE) 2026/9000\u00a0; mesure (UE) 2026/9001 du 12/03/2026"
+    decided_on = (
+        f"Décision prise le {written_moment(DECIDED_AT)}, sur la publication du 28/11/2026."
+    )
+    assert found["Gels des avoirs"].strip().split("\n\n")[1:] == [
+        "Le registre comparé est la publication du 28/11/2026, téléchargée le "
+        f"{written_moment(DOWNLOADED_AT)}, empreinte SHA-256 "
+        f"`{local_copy.response.fingerprint}`\u00a0: 8 personnes et entreprises comparées.",
+        "### Correspondances confirmées (1)",
+        "- **Anne LEFÈVRE**, personne\u00a0: fiche 90002 du registre (LEFÈVRE Anne), "
+        f"{measure}. {decided_on}",
+        "### Correspondances écartées (1)",
+        "- **Paul MARTIN**, personne\u00a0: fiche 90001 du registre (MARTIN Paul), "
+        f"{measure}. {decided_on}",
+        "### Correspondances en attente de décision (1)",
+        f"- **ACME PLOMBERIE**, entreprise\u00a0: fiche 90003 du registre, {measure}. Confiance "
+        "faible\u00a0: même dénomination\u00a0; SIREN absent de la fiche du registre.",
+    ]
+    assert found["Synthèse"].strip().splitlines()[1] == (
+        "- Gels des avoirs\u00a0: 1 correspondance confirmée, 1 en attente de décision"
+    )
+
+
+def test_a_register_without_match_does_not_vouch_for_the_entities(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    path = kept_register(tmp_path / "asset-freezes.sqlite", listed_person(90001, "MARTIN", "Paul"))
+
+    # WHEN
+    found = freezes_text(builder, scenario, path)
+
+    # THEN
+    assert found["Gels des avoirs"].strip().split("\n\n")[-1] == (
+        "Aucune correspondance n'a été trouvée pour les entités comparées. Ce n'est pas la preuve "
+        "qu'aucune n'est visée par une mesure de gel\u00a0: la comparaison s'arrête aux noms, aux "
+        "dates de naissance, aux nationalités et aux SIREN publiés."
+    )
+    assert found["Synthèse"].strip().splitlines()[1] == (
+        "- Gels des avoirs\u00a0: 0 correspondance confirmée, 0 en attente de décision"
+    )
+
+
+def test_decisions_stay_in_the_report_when_the_register_is_no_longer_kept(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    record = FictionalFreeze(90004, "Personne morale", "ACME PLOMBERIE")
+    decided(builder, scenario.acme, record, FreezeDecision.CONFIRMED)
+
+    # WHEN
+    found = freezes_text(builder, scenario, None)
+
+    # THEN
+    assert "### Correspondances confirmées (1)" in found["Gels des avoirs"]
+    assert (
+        "- **ACME PLOMBERIE**, entreprise\u00a0: fiche 90004 du registre, régime non précisé. "
+        in found["Gels des avoirs"]
+    )
+    assert found["Synthèse"].strip().splitlines()[1] == (
+        "- Gels des avoirs\u00a0: 1 correspondance confirmée, 0 en attente de décision"
+    )
+
+
+def test_the_matches_of_a_filtered_view_keep_its_entities_only(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    paul = builder.person("Paul", "MARTIN")
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite",
+        listed_person(90001, "MARTIN", "Paul"),
+        listed_company(90003, "ACME PLOMBERIE"),
+    )
+    decided(builder, paul, listed_person(90001, "MARTIN", "Paul"), FreezeDecision.CONFIRMED)
+
+    # WHEN
+    section = freezes_text(builder, scenario, path, frozenset({scenario.acme}))["Gels des avoirs"]
+
+    # THEN
+    assert "1 personne ou entreprise comparée." in section
+    assert "ACME PLOMBERIE" in section
+    assert "Paul MARTIN" not in section
+
+
+def test_a_measure_without_date_gives_its_regime_alone(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    freeze = FictionalFreeze(
+        90003, "Personne morale", "ACME PLOMBERIE", legal_bases=("Mesure nationale fictive",)
+    )
+    path = kept_register(tmp_path / "asset-freezes.sqlite", freeze)
+
+    # WHEN
+    section = freezes_text(builder, scenario, path)["Gels des avoirs"]
+
+    # THEN
+    assert "fiche 90003 du registre, Mesure nationale fictive. Confiance faible" in section
+
+
+def test_the_report_leaves_out_the_freezes_when_they_are_not_chosen(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    found = sections(
+        report_text(builder, scenario, chosen=ALL_REPORT_SECTIONS - {ReportSection.ASSET_FREEZES})
+    )
+
+    # THEN
+    assert "Gels des avoirs" not in found
+    assert "Gels des avoirs" not in found["Synthèse"]
