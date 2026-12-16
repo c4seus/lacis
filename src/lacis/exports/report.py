@@ -1,6 +1,7 @@
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 
 from lacis import __version__
 from lacis.details import FACTS
@@ -8,12 +9,19 @@ from lacis.exports.json_export import ExportScope
 from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
 from lacis.graph.drawing import KIND_LABELS
 from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
+from lacis.identity.freeze_matches import FreezeMatch, checked_against, freeze_check
 from lacis.signals.signal import Signal
 from lacis.signals.store import SignalReport
+from lacis.storage.asset_freezes import LocalCopy
 from lacis.storage.collection_log import CollectionLog, RequestStatus
 from lacis.storage.entities import Entity, EntityKind, kind_of
 from lacis.storage.expansion_log import ExpansionLog, RecordedExpansion
 from lacis.storage.finances import FinanceStore, FinancialYear
+from lacis.storage.freeze_decisions import (
+    FreezeDecision,
+    FreezeDecisionStore,
+    RecordedFreezeDecision,
+)
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.investigations import Investigation
@@ -73,6 +81,31 @@ class ReportedFinances:
 
 
 @dataclass(frozen=True)
+class ReportedFreezeDecision:
+    entity: ReportedEntity
+    decision: RecordedFreezeDecision
+
+
+@dataclass(frozen=True)
+class ReportedFreezeMatch:
+    entity: ReportedEntity
+    match: FreezeMatch
+
+
+@dataclass(frozen=True)
+class FreezeChecks:
+    local_copy: LocalCopy | None = None
+    compared: tuple[ReportedEntity, ...] = ()
+    confirmed: tuple[ReportedFreezeDecision, ...] = ()
+    set_aside: tuple[ReportedFreezeDecision, ...] = ()
+    pending: tuple[ReportedFreezeMatch, ...] = ()
+
+    @property
+    def matched(self) -> bool:
+        return bool(self.confirmed or self.set_aside or self.pending)
+
+
+@dataclass(frozen=True)
 class GraphSize:
     total_entities: int
     entities: int
@@ -98,6 +131,7 @@ class ReportContent:
     same_person_decisions: int
     finances: tuple[ReportedFinances, ...] = ()
     unread_companies: tuple[ReportedEntity, ...] = ()
+    freezes: FreezeChecks = field(default_factory=FreezeChecks)
     version: str = __version__
     sections: frozenset[ReportSection] = ALL_REPORT_SECTIONS
 
@@ -159,10 +193,12 @@ class ReportBuilder:
         connection: sqlite3.Connection,
         report: SignalReport | None,
         scope: ExportScope,
+        register_path: Path | None = None,
     ) -> None:
         self.connection = connection
         self.report = report
         self.scope = scope
+        self.register_path = register_path
         self.graph_store = GraphStore(connection)
         self.labels = {entity.identifier: entity.label for entity in self.graph_store.entities()}
 
@@ -186,6 +222,7 @@ class ReportBuilder:
             same_person_decisions=self.same_person_decisions(),
             finances=self.finances(reported),
             unread_companies=self.unread_companies(reported),
+            freezes=self.freezes(entities, reported),
             sections=self.scope.report_sections,
         )
 
@@ -299,6 +336,33 @@ class ReportBuilder:
             for entity in reported
             if kind_of(entity.identifier) is EntityKind.COMPANY
             and store.finances_of(entity.identifier) is None
+        )
+
+    def freezes(self, entities: list[Entity], reported: list[ReportedEntity]) -> FreezeChecks:
+        path = self.register_path
+        check = freeze_check(entities, None) if path is None else checked_against(path, entities)
+        by_identifier = {entity.identifier: entity for entity in reported}
+        decisions = [
+            ReportedFreezeDecision(by_identifier[recorded.entity], recorded)
+            for recorded in FreezeDecisionStore(self.connection).decisions()
+            if recorded.entity in by_identifier
+        ]
+        decided = {reported_decision.decision.key for reported_decision in decisions}
+
+        return FreezeChecks(
+            check.local_copy,
+            tuple(entity for entity in reported if entity.identifier in check.compared),
+            tuple(
+                item for item in decisions if item.decision.decision is FreezeDecision.CONFIRMED
+            ),
+            tuple(
+                item for item in decisions if item.decision.decision is FreezeDecision.SET_ASIDE
+            ),
+            tuple(
+                ReportedFreezeMatch(by_identifier[match.entity], match)
+                for match in check.matches
+                if match.key not in decided
+            ),
         )
 
     def notes(self, reported: list[ReportedEntity]) -> tuple[ReportedNote, ...]:
