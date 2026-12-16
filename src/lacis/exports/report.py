@@ -99,6 +99,8 @@ class FreezeChecks:
     confirmed: tuple[ReportedFreezeDecision, ...] = ()
     set_aside: tuple[ReportedFreezeDecision, ...] = ()
     pending: tuple[ReportedFreezeMatch, ...] = ()
+    unchecked: tuple[ReportedEntity, ...] = ()
+    siren_only: tuple[ReportedEntity, ...] = ()
 
     @property
     def matched(self) -> bool:
@@ -363,6 +365,8 @@ class ReportBuilder:
                 for match in check.matches
                 if match.key not in decided
             ),
+            tuple(entity for entity in reported if entity.identifier in check.unchecked),
+            tuple(entity for entity in reported if entity.identifier in check.siren_only),
         )
 
     def notes(self, reported: list[ReportedEntity]) -> tuple[ReportedNote, ...]:
