@@ -79,6 +79,18 @@ NO_FREEZE_MATCH_TEXT = (
     "qu'aucune n'est visée par une mesure de gel\u00a0: la comparaison s'arrête aux noms, aux "
     "dates de naissance, aux nationalités et aux SIREN publiés."
 )
+NO_REGISTER_RESERVE = (
+    "Faute de copie locale du registre national des gels, ces personnes et entreprises n'ont "
+    "pas été comparées à ses mesures\u00a0: "
+)
+UNCHECKED_RESERVE = (
+    "Faute de nom ou de SIREN à comparer, ces entités n'ont pas été comparées au registre des "
+    "gels\u00a0: "
+)
+SIREN_ONLY_RESERVE = (
+    "Leur nom n'étant pas diffusé, ces entreprises n'ont été comparées au registre des gels que "
+    "sur leur SIREN\u00a0: "
+)
 CONFIDENCE_WORDS = {
     Confidence.CERTAIN: "certaine",
     Confidence.PROBABLE: "probable",
@@ -229,6 +241,10 @@ def freeze_match_line(reported: ReportedFreezeMatch) -> str:
         f"{listed_entity(reported.entity, match.record)}, {written_measure(match.record)}. "
         f"Confiance {CONFIDENCE_WORDS[match.confidence]}\u00a0: {reasons}."
     )
+
+
+def names_of(entities: tuple[ReportedEntity, ...]) -> str:
+    return ", ".join(escaped(entity.label) for entity in entities)
 
 
 def written_tags(tags: tuple[str, ...]) -> str:
@@ -658,10 +674,47 @@ class MarkdownReport:
         if content.size.leads:
             items.append(f"{counted(content.size.leads, UNEXPANDED_SINGULAR, UNEXPANDED_PLURAL)}.")
 
+        if content.shows(ReportSection.ASSET_FREEZES):
+            items += self.freeze_reserves()
+
         if content.filtered:
             items.append(FILTERED_RESERVE)
 
         return ["## Réserves", "", *(f"- {item}" for item in items), ""]
+
+    def freeze_reserves(self) -> list[str]:
+        freezes = self.content.freezes
+        local_copy = freezes.local_copy
+        reserves = []
+
+        if local_copy is None and freezes.unchecked:
+            reserves.append(f"{NO_REGISTER_RESERVE}{names_of(freezes.unchecked)}.")
+
+        if local_copy is not None:
+            published_on = local_copy.published_at.astimezone()
+            reserves.append(
+                "La comparaison avec le registre des gels porte sur sa publication du "
+                f"{published_on:%d/%m/%Y}\u00a0: les mesures publiées depuis n'y figurent pas."
+            )
+
+        if local_copy is not None and freezes.unchecked:
+            reserves.append(f"{UNCHECKED_RESERVE}{names_of(freezes.unchecked)}.")
+
+        if freezes.siren_only:
+            reserves.append(f"{SIREN_ONLY_RESERVE}{names_of(freezes.siren_only)}.")
+
+        if freezes.pending:
+            pending = counted(
+                len(freezes.pending),
+                "correspondance avec le registre des gels attend",
+                "correspondances avec le registre des gels attendent",
+            )
+            reserves.append(
+                f"{pending} une décision de l'enquêteur\u00a0: ces entités ne sont ni retenues "
+                "ni écartées."
+            )
+
+        return reserves
 
     def appendix(self) -> list[str]:
         lines = ["## Annexe\u00a0: preuves", "", APPENDIX_INTRODUCTION, ""]

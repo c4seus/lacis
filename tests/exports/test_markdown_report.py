@@ -27,9 +27,11 @@ from lacis.signals.signal import Severity, Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.asset_freezes import AssetFreezeStore, open_asset_freezes
 from lacis.storage.collection_log import CollectionLog, LoggedRequest
+from lacis.storage.entities import CollectedEntity
 from lacis.storage.expansion_log import ExpansionLog, ExpansionOperation, RecordedExpansion
 from lacis.storage.finances import FinancialYear
 from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
+from lacis.storage.graph_store import GraphStore
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
 from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
@@ -480,7 +482,8 @@ def test_the_reserves_name_the_limits_of_the_report(
     assert reserves[4] == (
         "- 6 entités n'ont pas été étendues\u00a0: leurs autres liens restent inconnus."
     )
-    assert len(reserves) == 5
+    assert reserves[5].startswith("- Faute de copie locale du registre national des gels, ")
+    assert len(reserves) == 6
 
 
 def test_the_filtered_view_reports_only_the_entities_shown(
@@ -1048,3 +1051,79 @@ def test_the_report_leaves_out_the_freezes_when_they_are_not_chosen(
     # THEN
     assert "Gels des avoirs" not in found
     assert "Gels des avoirs" not in found["Synthèse"]
+
+
+def reserves_of(found: dict[str, str]) -> list[str]:
+    return found["Réserves"].strip().splitlines()
+
+
+def test_without_register_every_person_and_company_is_named_in_the_reserves(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    reserves = reserves_of(freezes_text(builder, scenario, None))
+
+    # THEN
+    assert reserves[-1] == (
+        "- Faute de copie locale du registre national des gels, ces personnes et entreprises "
+        "n'ont pas été comparées à ses mesures\u00a0: ACME PLOMBERIE, DUPONT INVEST LTD, "
+        "DUPONT SERVICES, HOLDING DUPONT, Jean DUPONT, Jean Pierre DUPONT."
+    )
+
+
+def test_the_reserves_give_the_publication_compared_and_the_pending_matches(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite", listed_company(90003, "ACME PLOMBERIE")
+    )
+
+    # WHEN
+    reserves = reserves_of(freezes_text(builder, scenario, path))
+
+    # THEN
+    assert reserves[-2:] == [
+        "- La comparaison avec le registre des gels porte sur sa publication du "
+        "28/11/2026\u00a0: les mesures publiées depuis n'y figurent pas.",
+        "- 1 correspondance avec le registre des gels attend une décision de l'enquêteur\u00a0: "
+        "ces entités ne sont ni retenues ni écartées.",
+    ]
+
+
+def test_entities_compared_partly_or_not_at_all_are_named_in_the_reserves(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    withheld = builder.company("Entreprise non diffusible")
+    nameless = "foreign_company:0000000000000000"
+    graph_store = GraphStore(builder.connection)
+    graph_store.save_entity(
+        CollectedEntity(withheld, "Entreprise non diffusible", {"diffusible": False}),
+        builder.response,
+    )
+    graph_store.save_entity(CollectedEntity(nameless, "…"), builder.response)
+    path = kept_register(tmp_path / "asset-freezes.sqlite", listed_person(90001, "MARTIN", "Paul"))
+
+    # WHEN
+    reserves = reserves_of(freezes_text(builder, scenario, path))
+
+    # THEN
+    assert reserves[-2:] == [
+        "- Faute de nom ou de SIREN à comparer, ces entités n'ont pas été comparées au registre "
+        "des gels\u00a0: ….",
+        "- Leur nom n'étant pas diffusé, ces entreprises n'ont été comparées au registre des gels "
+        "que sur leur SIREN\u00a0: Entreprise non diffusible.",
+    ]
+
+
+def test_the_reserves_say_nothing_of_the_register_when_its_section_is_left_out(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    reserves = sections(
+        report_text(builder, scenario, chosen=ALL_REPORT_SECTIONS - {ReportSection.ASSET_FREEZES})
+    )["Réserves"]
+
+    # THEN
+    assert "gels" not in reserves
