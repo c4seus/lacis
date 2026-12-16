@@ -2,7 +2,14 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 
-from lacis.collectors.freeze_records import PERSON_KEY_PREFIX, FreezeNature, FrozenRecord
+from lacis.collectors.freeze_records import (
+    COMPANY_KEY_PREFIX,
+    PERSON_KEY_PREFIX,
+    SIREN_KEY_PREFIX,
+    FreezeNature,
+    FrozenRecord,
+)
+from lacis.graph.mapping import spaced_siren
 from lacis.identity.homonyms import (
     CONFIDENCE_ORDER,
     Confidence,
@@ -13,10 +20,10 @@ from lacis.identity.homonyms import (
 )
 from lacis.identity.nationalities import NationalityAgreement, nationality_agreement
 from lacis.storage.asset_freezes import AssetFreezeStore, LocalCopy, open_asset_freezes
-from lacis.storage.comparison_keys import person_name_key
+from lacis.storage.comparison_keys import company_name_key, person_name_key
 from lacis.storage.entities import Entity, EntityKind
 
-CHECKED_KINDS = frozenset({EntityKind.PERSON})
+CHECKED_KINDS = frozenset({EntityKind.PERSON, EntityKind.COMPANY, EntityKind.FOREIGN_COMPANY})
 SHORTEST_SEARCHED_WORD = 3
 RELATION_ORDER = (FirstNameRelation.SAME, FirstNameRelation.COMPOUND, FirstNameRelation.UNKNOWN)
 
@@ -47,6 +54,7 @@ class FreezeCheck:
     compared: tuple[str, ...] = ()
     unchecked: tuple[str, ...] = ()
     matches: tuple[FreezeMatch, ...] = ()
+    siren_only: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -193,6 +201,94 @@ def person_match(person: Entity, record: FrozenRecord) -> FreezeMatch | None:
     )
 
 
+def company_name(company: Entity) -> str:
+    if company.attributes.get("diffusible") is False:
+        return ""
+
+    return company_name_key(company.label)
+
+
+def company_siren(company: Entity) -> str:
+    siren = company.attributes.get("siren")
+
+    return siren if company.kind is EntityKind.COMPANY and isinstance(siren, str) else ""
+
+
+def company_name_reason(company: Entity, record: FrozenRecord) -> str:
+    name = company_name(company)
+
+    if not name:
+        return ""
+
+    if company_name_key(record.name) == name:
+        return "Même dénomination"
+
+    for alias in record.aliases:
+        if company_name_key(alias) == name:
+            return f"Alias du registre\u00a0: {alias}"
+
+    return ""
+
+
+def other_name_reason(company: Entity, record: FrozenRecord) -> str:
+    if not company_name(company):
+        return "Dénomination non diffusée"
+
+    return f"Dénominations différentes\u00a0: {company.label} / {record.name}"
+
+
+def company_match(company: Entity, record: FrozenRecord) -> FreezeMatch | None:
+    if record.nature != FreezeNature.ORGANISATION:
+        return None
+    named = company_name_reason(company, record)
+    siren = company_siren(company)
+
+    if siren and record.sirens:
+        if siren not in record.sirens:
+            return None
+        confidence = Confidence.CERTAIN if named else Confidence.PROBABLE
+        reasons = (
+            f"Même SIREN ({spaced_siren(siren)})",
+            named or other_name_reason(company, record),
+        )
+    elif named:
+        confidence = Confidence.WEAK
+        reasons = (
+            named,
+            "SIREN absent de la fiche du registre" if siren else "Pas de SIREN à comparer",
+        )
+    else:
+        return None
+
+    return FreezeMatch(
+        company.identifier, company.label, company.kind, record, confidence, reasons
+    )
+
+
+def entity_match(entity: Entity, record: FrozenRecord) -> FreezeMatch | None:
+    if entity.kind is EntityKind.PERSON:
+        return person_match(entity, record)
+
+    return company_match(entity, record)
+
+
+def company_search_keys(company: Entity) -> frozenset[str]:
+    name, siren = company_name(company), company_siren(company)
+    keys = {
+        f"{COMPANY_KEY_PREFIX}{name}" if name else "",
+        f"{SIREN_KEY_PREFIX}{siren}" if siren else "",
+    }
+
+    return frozenset(keys - {""})
+
+
+def search_keys_of(entity: Entity) -> frozenset[str]:
+    if entity.kind is EntityKind.PERSON:
+        return person_search_keys(entity)
+
+    return company_search_keys(entity)
+
+
 def person_search_keys(person: Entity) -> frozenset[str]:
     words = words_of(PersonIdentity.of(person).last_name)
     searched = [word for word in words if len(word) >= SHORTEST_SEARCHED_WORD] or words
@@ -215,7 +311,7 @@ def freeze_check(entities: list[Entity], store: AssetFreezeStore | None) -> Free
 
     if store is None or local_copy is None:
         return FreezeCheck(unchecked=tuple(entity.identifier for entity in checked))
-    keys = {entity.identifier: person_search_keys(entity) for entity in checked}
+    keys = {entity.identifier: search_keys_of(entity) for entity in checked}
     found = store.records_found(key for searched in keys.values() for key in searched)
     matches: list[FreezeMatch] = []
 
@@ -228,7 +324,7 @@ def freeze_check(entities: list[Entity], store: AssetFreezeStore | None) -> Free
         matches.extend(
             match
             for record in records.values()
-            if (match := person_match(entity, record)) is not None
+            if (match := entity_match(entity, record)) is not None
         )
 
     return FreezeCheck(
@@ -236,6 +332,11 @@ def freeze_check(entities: list[Entity], store: AssetFreezeStore | None) -> Free
         tuple(entity.identifier for entity in checked if keys[entity.identifier]),
         tuple(entity.identifier for entity in checked if not keys[entity.identifier]),
         tuple(sorted(matches, key=match_order)),
+        tuple(
+            entity.identifier
+            for entity in checked
+            if company_siren(entity) and not company_name(entity)
+        ),
     )
 
 

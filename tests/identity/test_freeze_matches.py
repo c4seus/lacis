@@ -13,13 +13,22 @@ from lacis.collectors.freeze_records import FrozenRecord, frozen_record
 from lacis.identity.freeze_matches import (
     FreezeCheck,
     checked_against,
+    company_match,
+    company_search_keys,
     freeze_check,
     person_match,
     person_search_keys,
 )
 from lacis.identity.homonyms import Confidence
 from lacis.storage.asset_freezes import AssetFreezeStore, open_asset_freezes
-from lacis.storage.entities import Attributes, Entity, EntityKind, person_identifier
+from lacis.storage.entities import (
+    Attributes,
+    Entity,
+    EntityKind,
+    company_identifier,
+    foreign_company_identifier,
+    person_identifier,
+)
 from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseStore
 
 NOW = datetime(2026, 12, 15, 9, 0, tzinfo=UTC)
@@ -358,3 +367,169 @@ def test_the_register_file_is_opened_to_compare_the_people(tmp_path: Path) -> No
 
     # THEN
     assert [match.key for match in check.matches] == [(JEAN.identifier, 90001)]
+
+
+def company(name: str, siren: str = "987654321", *, diffusible: bool = True) -> Entity:
+    attributes: Attributes = {"siren": siren, "diffusible": diffusible}
+
+    return Entity(company_identifier(siren), EntityKind.COMPANY, name, attributes, NOW, NOW)
+
+
+def foreign_company(name: str) -> Entity:
+    identifier = foreign_company_identifier(name, "Royaume-Uni")
+
+    return Entity(
+        identifier, EntityKind.FOREIGN_COMPANY, name, {"country": "Royaume-Uni"}, NOW, NOW
+    )
+
+
+def listed_company(
+    name: str = "NÉGOCE FICTIF SAS",
+    identifications: tuple[tuple[str, str], ...] = (("Numéro SIREN", "987 654 321"),),
+    aliases: tuple[str, ...] = (),
+) -> FrozenRecord:
+    return listed(
+        nature="Personne morale",
+        name=name,
+        first_names="",
+        birth_dates=(),
+        nationalities=(),
+        identifications=identifications,
+        aliases=aliases,
+    )
+
+
+NEGOCE = company("Négoce fictif")
+
+
+def test_a_company_with_the_same_siren_and_name_is_certain() -> None:
+    # WHEN
+    match = company_match(NEGOCE, listed_company())
+
+    # THEN
+    assert match is not None
+    assert match.confidence is Confidence.CERTAIN
+    assert match.reasons == ("Même SIREN (987 654 321)", "Même dénomination")
+    assert match.kind is EntityKind.COMPANY
+
+
+def test_the_same_siren_under_another_name_is_probable() -> None:
+    # WHEN
+    match = company_match(NEGOCE, listed_company(name="COMPTOIR FICTIF"))
+
+    # THEN
+    assert match is not None
+    assert match.confidence is Confidence.PROBABLE
+    assert match.reasons[1] == "Dénominations différentes\u00a0: Négoce fictif / COMPTOIR FICTIF"
+
+
+def test_a_company_whose_name_is_withheld_is_compared_on_its_siren() -> None:
+    # GIVEN
+    withheld = company("Entreprise non diffusible (987 654 321)", diffusible=False)
+
+    # WHEN
+    match = company_match(withheld, listed_company())
+
+    # THEN
+    assert match is not None
+    assert match.confidence is Confidence.PROBABLE
+    assert match.reasons[1] == "Dénomination non diffusée"
+    assert company_search_keys(withheld) == {"siren:987654321"}
+
+
+def test_a_register_company_with_another_siren_is_not_a_match() -> None:
+    # WHEN
+    match = company_match(NEGOCE, listed_company(identifications=(("SIREN", "123456789"),)))
+
+    # THEN
+    assert match is None
+
+
+@pytest.mark.parametrize(
+    ("entity", "record", "reasons"),
+    [
+        (
+            NEGOCE,
+            listed_company(identifications=()),
+            ("Même dénomination", "SIREN absent de la fiche du registre"),
+        ),
+        (
+            foreign_company("Négoce fictif Ltd"),
+            listed_company(),
+            ("Même dénomination", "Pas de SIREN à comparer"),
+        ),
+        (
+            NEGOCE,
+            listed_company(name="COMPTOIR FICTIF", identifications=(), aliases=("Négoce fictif",)),
+            ("Alias du registre\u00a0: Négoce fictif", "SIREN absent de la fiche du registre"),
+        ),
+    ],
+)
+def test_a_company_matched_on_its_name_alone_is_weak(
+    entity: Entity, record: FrozenRecord, reasons: tuple[str, ...]
+) -> None:
+    # WHEN
+    match = company_match(entity, record)
+
+    # THEN
+    assert match is not None
+    assert match.confidence is Confidence.WEAK
+    assert match.reasons == reasons
+
+
+@pytest.mark.parametrize(
+    ("entity", "record"),
+    [
+        (NEGOCE, listed_company(name="COMPTOIR FICTIF", identifications=())),
+        (
+            company("Entreprise non diffusible", diffusible=False),
+            listed_company(identifications=()),
+        ),
+        (NEGOCE, listed(name="NÉGOCE FICTIF", first_names="")),
+    ],
+)
+def test_other_companies_and_people_are_not_company_matches(
+    entity: Entity, record: FrozenRecord
+) -> None:
+    # WHEN
+    match = company_match(entity, record)
+
+    # THEN
+    assert match is None
+
+
+def test_the_companies_are_compared_with_the_kept_register(
+    register_connection: sqlite3.Connection,
+) -> None:
+    # GIVEN
+    keep(
+        register_connection,
+        listed_freeze(
+            90010,
+            nature="Personne morale",
+            name="NÉGOCE FICTIF",
+            first_names="",
+            identifications=(("SIREN", "987654321"),),
+        ),
+        listed_freeze(90011, nature="Personne morale", name="COMPTOIR FICTIF LTD", first_names=""),
+        listed_freeze(90012, nature="Navire", name="NÉGOCE FICTIF", first_names=""),
+    )
+    withheld = company("Entreprise non diffusible", "123456789", diffusible=False)
+    comptoir = foreign_company("Comptoir fictif Limited")
+    nameless = replace(comptoir, identifier="foreign_company:0000000000000000", label="…")
+
+    # WHEN
+    check = freeze_check(
+        [NEGOCE, withheld, comptoir, nameless], AssetFreezeStore(register_connection)
+    )
+
+    # THEN
+    assert [
+        (match.label, match.record.identifier, match.confidence) for match in check.matches
+    ] == [
+        ("Négoce fictif", 90010, Confidence.CERTAIN),
+        ("Comptoir fictif Limited", 90011, Confidence.WEAK),
+    ]
+    assert check.compared == (NEGOCE.identifier, withheld.identifier, comptoir.identifier)
+    assert check.unchecked == (nameless.identifier,)
+    assert check.siren_only == (withheld.identifier,)
