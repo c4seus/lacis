@@ -24,6 +24,7 @@ from lacis.details import (
     DecisionLine,
     EntityDetails,
     FinanceLines,
+    FreezeLine,
     LinkLine,
     Reference,
     SignalCard,
@@ -66,6 +67,9 @@ LINKS_TITLE = "Liens"
 DECISIONS_TITLE = "Décisions d'homonymie"
 WITHDRAW_TEXT = "Retirer"
 WITHDRAW_ACCESSIBLE_PREFIX = "Retirer la décision\u00a0: "
+FREEZES_TITLE = "Gel des avoirs"
+RECORD_TEXT = "Fiche du registre"
+RECORD_TOOLTIP = "Ouvrir la fiche sur le site du registre national des gels"
 SOURCES_TITLE = "Provenance"
 PROVENANCE_TEXT = "Provenance"
 RAW_RESPONSE_TEXT = "Réponse brute"
@@ -437,6 +441,57 @@ class DecisionRow(QWidget):
         )
 
 
+class FreezeRow(QWidget):
+    withdrawal_requested = Signal(str, int, str)
+    record_requested = Signal(str)
+
+    def __init__(self, line: FreezeLine, sheet: "EntitySheet") -> None:
+        super().__init__(sheet.content)
+        self.line = line
+        self.text_label = QLabel(line.text, self)
+        self.text_label.setProperty("tone", "muted")
+        self.name_label = QLabel(line.listed_name, self)
+        self.name_label.setProperty("tone", "card-heading")
+        self.name_label.setWordWrap(True)
+        self.regime_label = wrapped_label(line.regime, "muted", self)
+        self.measure_label = wrapped_label(line.measure, "faint", self)
+        self.date_label = wrapped_label(line.written_date, "faint", self)
+        self.record_button = QPushButton(sheet.icon_factory.icon("external"), RECORD_TEXT, self)
+        self.record_button.setProperty("compact", True)
+        self.record_button.setToolTip(RECORD_TOOLTIP)
+        self.record_button.setAccessibleName(
+            f"{RECORD_TEXT} {line.record.identifier}\u00a0: {line.listed_name}"
+        )
+        self.record_button.clicked.connect(lambda: self.record_requested.emit(line.record.url))
+        self.withdraw_button = QPushButton(WITHDRAW_TEXT, self)
+        self.withdraw_button.setProperty("compact", True)
+        self.withdraw_button.setAccessibleName(f"{WITHDRAW_ACCESSIBLE_PREFIX}{line.spoken}")
+        self.withdraw_button.clicked.connect(self.withdraw)
+        head = FlowLayout(horizontal_spacing=8, vertical_spacing=4)
+
+        for widget in (self.text_label, self.name_label):
+            head.addWidget(widget)
+        actions = FlowLayout(horizontal_spacing=6, vertical_spacing=4)
+        actions.setContentsMargins(0, 2, 0, 0)
+
+        for button in (self.record_button, self.withdraw_button):
+            actions.addWidget(button)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 2, 0, 6)
+        layout.setSpacing(2)
+        layout.addLayout(head)
+
+        for label in (self.regime_label, self.measure_label, self.date_label):
+            layout.addWidget(label)
+        layout.addLayout(actions)
+        self.setAccessibleName(line.spoken)
+
+    def withdraw(self) -> None:
+        self.withdrawal_requested.emit(
+            self.line.entity.identifier, self.line.record.identifier, self.line.entity.label
+        )
+
+
 class SourceRow(QFrame):
     raw_requested = Signal(int)
 
@@ -480,6 +535,7 @@ class EntitySheet(QScrollArea):
     copied = Signal(str)
     notices_refresh_requested = Signal(str, str)
     decision_withdrawal_requested = Signal(object, object)
+    freeze_withdrawal_requested = Signal(str, int, str)
     expandable_changed = Signal(bool)
     note_edited = Signal(str, str)
     tag_added = Signal(str, str)
@@ -510,6 +566,7 @@ class EntitySheet(QScrollArea):
         self.signal_cards: list[SignalCardView] = []
         self.link_rows: list[LinkRow] = []
         self.decision_rows: list[DecisionRow] = []
+        self.freeze_rows: list[FreezeRow] = []
         self.source_rows: list[SourceRow] = []
         self.finance_table: FinanceTable | None = None
         self.section_titles: list[SectionTitle] = []
@@ -558,6 +615,7 @@ class EntitySheet(QScrollArea):
         self.signal_cards = []
         self.link_rows = []
         self.decision_rows = []
+        self.freeze_rows = []
         self.source_rows = []
         self.finance_table = None
         self.section_titles = []
@@ -572,6 +630,7 @@ class EntitySheet(QScrollArea):
             self.content_layout.addWidget(self.empty_label)
         else:
             self.add_head(details)
+            self.add_freezes(details)
             self.add_signals(details)
             self.add_verdict(details)
             self.add_note(details, kept_text)
@@ -665,6 +724,18 @@ class EntitySheet(QScrollArea):
         section_title = SectionTitle(title, count, self.content)
         self.section_titles.append(section_title)
         self.content_layout.addWidget(section_title)
+
+    def add_freezes(self, details: EntityDetails) -> None:
+        if not details.freezes:
+            return
+        self.add_section_title(FREEZES_TITLE, str(len(details.freezes)))
+
+        for line in details.freezes:
+            row = FreezeRow(line, self)
+            row.withdrawal_requested.connect(self.freeze_withdrawal_requested)
+            row.record_requested.connect(lambda url: self.open_url(QUrl(url)))
+            self.freeze_rows.append(row)
+            self.content_layout.addWidget(row)
 
     def add_signals(self, details: EntityDetails) -> None:
         if not details.signals:

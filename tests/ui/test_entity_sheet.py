@@ -9,12 +9,15 @@ from PySide6.QtWidgets import QLabel, QWidget
 from pytestqt.qtbot import QtBot
 
 from accessibility_checks import interactive_widgets_without_accessible_name, interface_of, press
+from freeze_registers import PUBLISHED_AT, listed_company
 from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
 from investigation_builder import InvestigationBuilder
+from lacis.collectors.freeze_records import frozen_record
 from lacis.design.icons import IconFactory
 from lacis.details import EntityDetails, entity_details
 from lacis.signals.signal import Severity
 from lacis.storage.finances import FinancialYear
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
 from lacis.storage.notes import NoteStore
 from lacis.ui.entity_sheet import (
     DEPTH_MENU_HINT,
@@ -1167,3 +1170,88 @@ def test_a_company_with_figures_shows_no_empty_message(
     assert table is not None
     assert not table.empty_label.isVisibleTo(sheet)
     assert all(label.isVisibleTo(sheet) for label in table.header_labels)
+
+
+def frozen_acme(builder: InvestigationBuilder, scenario: PlumbersScenario) -> None:
+    record = frozen_record(listed_company(90002, "ACME PLOMBERIE").record())
+
+    assert record is not None
+
+    FreezeDecisionStore(builder.connection).record(
+        scenario.acme, record, PUBLISHED_AT, FreezeDecision.CONFIRMED
+    )
+
+
+def test_a_confirmed_freeze_comes_first_with_its_regime_and_its_measure(
+    sheet: EntitySheet, builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    frozen_acme(builder, scenario)
+
+    # WHEN
+    shown(sheet, builder, scenario, scenario.acme)
+
+    # THEN
+    assert sheet.section_titles[0].title_label.text() == "GEL DES AVOIRS"
+    assert sheet.badge_labels[0].text() == "Gel des avoirs"
+    assert sheet.badge_labels[0].property("tone") == "badge-closed"
+    [row] = sheet.freeze_rows
+    assert row.text_label.text() == "Visée par une mesure de gel"
+    assert row.name_label.text() == "ACME PLOMBERIE"
+    assert row.regime_label.text() == "UE Régime fictif - R (UE) 2026/9000"
+    assert row.measure_label.text() == (
+        "Mesure (UE) 2026/9001 du 12/03/2026 · fiche 90002 du registre publié le 28/11/2026"
+    )
+    assert row.date_label.text().startswith("Décision prise le ")
+    assert row.record_button.accessibleName() == "Fiche du registre 90002\u00a0: ACME PLOMBERIE"
+    assert row.withdraw_button.accessibleName().startswith(
+        "Retirer la décision\u00a0: Visée par une mesure de gel\u00a0: ACME PLOMBERIE, "
+    )
+    assert interactive_widgets_without_accessible_name(sheet) == []
+
+
+def test_the_record_of_a_freeze_opens_on_the_site_of_the_register(
+    sheet: EntitySheet,
+    builder: InvestigationBuilder,
+    scenario: PlumbersScenario,
+    opened_urls: list[QUrl],
+) -> None:
+    # GIVEN
+    frozen_acme(builder, scenario)
+    shown(sheet, builder, scenario, scenario.acme)
+
+    # WHEN
+    sheet.freeze_rows[0].record_button.click()
+
+    # THEN
+    assert opened_urls == [
+        QUrl("https://gels-avoirs.dgtresor.gouv.fr/Gels/RegistreDetail?idRegistre=90002")
+    ]
+
+
+def test_a_freeze_decision_is_withdrawn_with_the_keyboard(
+    qtbot: QtBot, sheet: EntitySheet, builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    frozen_acme(builder, scenario)
+    shown(sheet, builder, scenario, scenario.acme)
+    [row] = sheet.freeze_rows
+    row.withdraw_button.setFocus()
+
+    # WHEN
+    with qtbot.waitSignal(sheet.freeze_withdrawal_requested) as withdrawal:
+        QTest.keyClick(row.withdraw_button, Qt.Key.Key_Space)
+
+    # THEN
+    assert withdrawal.args == [scenario.acme, 90002, "ACME PLOMBERIE"]
+
+
+def test_an_entity_without_freeze_decision_has_no_freeze_section(
+    sheet: EntitySheet, builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    shown(sheet, builder, scenario, scenario.acme)
+
+    # THEN
+    assert sheet.freeze_rows == []
+    assert "GEL DES AVOIRS" not in [title.title_label.text() for title in sheet.section_titles]

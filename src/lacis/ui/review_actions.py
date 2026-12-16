@@ -19,7 +19,10 @@ from lacis.identity.decision_commands import (
     ReportedCommand,
     WithdrawDecisionCommand,
 )
-from lacis.identity.freeze_commands import RecordFreezeDecisionCommand
+from lacis.identity.freeze_commands import (
+    RecordFreezeDecisionCommand,
+    WithdrawFreezeDecisionCommand,
+)
 from lacis.identity.library_decisions import LibraryDecisionStore, LibraryFreezeDecisions
 from lacis.review import (
     FreezeEntry,
@@ -74,6 +77,13 @@ def freeze_decision_message(entry: FreezeEntry, decision: FreezeDecision) -> str
     return (
         f"{entry.entity.label}\u00a0: {FREEZE_DECISION_TEXTS[decision]} avec la fiche "
         f"{entry.record.identifier} du registre des gels. {UNDO_HINT}"
+    )
+
+
+def freeze_withdrawal_message(label: str, record_identifier: int) -> str:
+    return (
+        f"Décision retirée\u00a0: {label} et la fiche {record_identifier} du registre des gels "
+        f"reviennent parmi les gels à vérifier. {UNDO_HINT}"
     )
 
 
@@ -169,6 +179,15 @@ class ReviewActions(QObject):
                 store, entry.entity.identifier, entry.record, entry.published_at, decision
             ),
             freeze_decision_message(entry, decision),
+        )
+
+    def withdraw_freeze(self, entity: str, record_identifier: int, label: str) -> None:
+        if self.settings is None:
+            return
+        store = LibraryFreezeDecisions(self.settings.library, self.settings.investigation_name)
+        self.apply(
+            lambda: WithdrawFreezeDecisionCommand(store, entity, record_identifier),
+            freeze_withdrawal_message(label, record_identifier),
         )
 
     def expand(self, identifier: str, label: str, depth: int = 1, refresh: bool = False) -> None:
