@@ -13,3 +13,4 @@ PUBLICATION_DATE_PATH = "/ApiPublic/api/v1/publication/derniere-publication-date
 PUBLICATION_DATE_URL = f"https://{ASSET_FREEZES_HOST}{PUBLICATION_DATE_PATH}"
 REGISTER_FILE_PATH = "/ApiPublic/api/v1/publication/derniere-publication-fichier-json"
 REGISTER_FILE_URL = f"https://{ASSET_FREEZES_HOST}{REGISTER_FILE_PATH}"
+FROZEN_RECORD_URL = f"https://{ASSET_FREEZES_HOST}/Gels/RegistreDetail?idRegistre={{identifier}}"

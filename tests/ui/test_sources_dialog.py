@@ -20,7 +20,7 @@ from lacis.ui.sources_dialog import SourcesController, SourcesDialog
 
 TODAY = date(2026, 12, 15)
 Handler = Callable[[httpx.Request], httpx.Response]
-FIRST_COPY_TEXT = "Copie locale publiée le 28/11/2026, il y a 17 jours\u00a0: 3 fiches."
+FIRST_COPY_TEXT = "Copie locale publiée le 28/11/2026, il y a 17 jours\u00a0: 7 fiches."
 
 
 def unavailable(request: httpx.Request) -> httpx.Response:

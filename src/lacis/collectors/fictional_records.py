@@ -545,25 +545,62 @@ class FictionalNotice:
         }
 
 
+def freeze_birth_date(written: str) -> JsonObject:
+    year, month, day = [*written.split("-"), "", ""][:3]
+
+    return {"Jour": day, "Mois": month, "Annee": year, "Commentaire": ""}
+
+
 @dataclass(frozen=True)
 class FictionalFreeze:
     identifier: int
     nature: str
     name: str
     first_names: str = ""
+    aliases: tuple[str, ...] = ()
+    birth_dates: tuple[str, ...] = ()
+    nationalities: tuple[str, ...] = ()
+    identifications: tuple[tuple[str, str], ...] = ()
+    legal_bases: tuple[str, ...] = ()
+
+    def details(self) -> list[tuple[str, list[JsonObject]]]:
+        return [
+            ("PRENOM", [{"Prenom": self.first_names}] if self.first_names else []),
+            ("ALIAS", [{"Alias": alias, "Commentaire": ""} for alias in self.aliases]),
+            ("DATE_DE_NAISSANCE", [freeze_birth_date(born) for born in self.birth_dates]),
+            (
+                "NATIONALITE",
+                [{"Pays": country, "Commentaire": ""} for country in self.nationalities],
+            ),
+            (
+                "IDENTIFICATION",
+                [
+                    {"Identification": value, "Commentaire": comment}
+                    for comment, value in self.identifications
+                ],
+            ),
+            (
+                "FONDEMENT_JURIDIQUE",
+                [
+                    {
+                        "FondementJuridique": self.identifier * 10 + position,
+                        "FondementJuridiqueLabel": label,
+                    }
+                    for position, label in enumerate(self.legal_bases)
+                ],
+            ),
+        ]
 
     def record(self) -> JsonObject:
-        details = (
-            [{"TypeChamp": "PRENOM", "Valeur": [{"Prenom": self.first_names}]}]
-            if self.first_names
-            else []
-        )
-
         return {
             "IdRegistre": self.identifier,
             "Nature": self.nature,
             "Nom": self.name,
-            "RegistreDetail": details,
+            "RegistreDetail": [
+                {"TypeChamp": field_type, "Valeur": values}
+                for field_type, values in self.details()
+                if values
+            ],
         }
 
 
