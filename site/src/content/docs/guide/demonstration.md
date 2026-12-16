@@ -1,6 +1,6 @@
 ---
 title: Découvrir Lacis avec le mode démo
-description: "Essayer Lacis sur des entreprises fictives, sans réseau et sans toucher à vos enquêtes : lancer le mode démo et parcourir son enquête d'exemple."
+description: "Essayer Lacis sur des entreprises fictives, sans réseau et sans toucher à vos enquêtes : lancer le mode démo et parcourir son enquête d'exemple."
 ---
 
 Le mode démo lance Lacis sur une fausse API qui imite le registre national des entreprises et le BODACC. Les entreprises et les personnes qu'il montre sont toutes fictives. Vous pouvez y essayer chaque fonctionnalité sans connexion, sans toucher à vos enquêtes et sans interroger les vraies API.
@@ -36,5 +36,7 @@ Les liens vers l'Annuaire des entreprises et vers bodacc.fr s'ouvrent quand mêm
 Le registre fictif contient deux plomberies toulousaines domiciliées au 12 rue des Lilas. Cherchez cette adresse : Lacis trouve ACME PLOMBERIE et DUPONT SERVICES, ainsi qu'une boulangerie de Lyon, située dans une autre rue des Lilas. Ajoutez les deux plomberies à une enquête, puis étendez-les.
 
 Lacis signale alors un schéma phénix : DUPONT SERVICES a fermé après une liquidation judiciaire, et ACME PLOMBERIE, qui a le même dirigeant et la même activité, a été créée deux mois plus tôt. Les chiffres clés de DUPONT SERVICES montrent aussi des pertes trois exercices de suite et un chiffre d'affaires divisé par plus de deux avant la liquidation : deux signaux s'ajoutent. Il vous demande aussi si Jean DUPONT et Jean Pierre DUPONT, nés le même mois, sont une seule et même personne.
+
+Le registre des gels de la démonstration est fictif lui aussi : mettez-le à jour dans **Édition › Sources…**, et Lacis propose de vérifier Marie DUPONT et AUTRE SOCIETE dès qu'elles entrent dans l'enquête, mais pas le Paul MARTIN du registre, né à une autre date que celui de la boulangerie. Voir [Vérifier les gels des avoirs](/lacis/guide/gels-des-avoirs/).
 
 [Mener une première enquête](/lacis/guide/premiere-enquete/) suit cette enquête pas à pas.
