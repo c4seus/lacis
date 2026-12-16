@@ -283,3 +283,45 @@ def test_a_fictional_register_gives_its_publication_and_its_records() -> None:
             ],
         }
     }
+
+
+def test_a_fictional_freeze_gives_every_published_detail() -> None:
+    # GIVEN
+    freeze = FictionalFreeze(
+        90001,
+        "Personne physique",
+        "EXEMPLE",
+        "Jean",
+        aliases=("Jean EXEMPLE",),
+        birth_dates=("1970-04-02", "1971"),
+        nationalities=("FRANCE",),
+        identifications=(("Numéro SIREN", "987654321"),),
+        legal_bases=("Mesure fictive",),
+    )
+
+    # WHEN
+    record = freeze.record()
+
+    # THEN
+    assert record["RegistreDetail"] == [
+        {"TypeChamp": "PRENOM", "Valeur": [{"Prenom": "Jean"}]},
+        {"TypeChamp": "ALIAS", "Valeur": [{"Alias": "Jean EXEMPLE", "Commentaire": ""}]},
+        {
+            "TypeChamp": "DATE_DE_NAISSANCE",
+            "Valeur": [
+                {"Jour": "02", "Mois": "04", "Annee": "1970", "Commentaire": ""},
+                {"Jour": "", "Mois": "", "Annee": "1971", "Commentaire": ""},
+            ],
+        },
+        {"TypeChamp": "NATIONALITE", "Valeur": [{"Pays": "FRANCE", "Commentaire": ""}]},
+        {
+            "TypeChamp": "IDENTIFICATION",
+            "Valeur": [{"Identification": "987654321", "Commentaire": "Numéro SIREN"}],
+        },
+        {
+            "TypeChamp": "FONDEMENT_JURIDIQUE",
+            "Valeur": [
+                {"FondementJuridique": 900010, "FondementJuridiqueLabel": "Mesure fictive"}
+            ],
+        },
+    ]

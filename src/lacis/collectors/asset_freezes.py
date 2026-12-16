@@ -4,15 +4,13 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from lacis.collectors.endpoints import PUBLICATION_DATE_URL, REGISTER_FILE_URL
+from lacis.collectors.freeze_records import published_register
 from lacis.collectors.http_client import SOURCE_NAMES, CollectionError, CollectorHttpClient
 from lacis.signals.facts import counted, french_date
 from lacis.storage.asset_freezes import AssetFreezeStore, LocalCopy
 from lacis.storage.responses import ResponseSource, ResponseSummary
 
 SOURCE = ResponseSource.ASSET_FREEZES
-PUBLICATIONS_KEY = "Publications"
-PUBLICATION_DATE_KEY = "DatePublication"
-RECORDS_KEY = "PublicationDetail"
 
 
 def unreadable_register_message() -> str:
@@ -47,24 +45,20 @@ def publication_date_in(body: bytes) -> datetime | None:
     return None
 
 
-def register_in(body: bytes) -> tuple[datetime | None, int]:
-    try:
-        publications = json.loads(body)[PUBLICATIONS_KEY]
-        records = publications[RECORDS_KEY]
-    except (KeyError, TypeError, ValueError) as unreadable:
-        raise CollectionError(unreadable_register_message(), SOURCE, None) from unreadable
+def register_in(body: bytes) -> tuple[datetime | None, tuple[object, ...]]:
+    register = published_register(body)
 
-    if not isinstance(records, list):
+    if register is None:
         raise CollectionError(unreadable_register_message(), SOURCE, None)
-    published_at = publications.get(PUBLICATION_DATE_KEY)
+    published_at = register.published_at
 
-    return parsed_moment(published_at) if isinstance(published_at, str) else None, len(records)
+    return (parsed_moment(published_at) if published_at else None), register.records
 
 
 @dataclass(frozen=True)
 class DownloadedRegister:
     published_at: datetime
-    record_count: int
+    records: tuple[object, ...]
     response: ResponseSummary
 
 
@@ -79,12 +73,10 @@ class AssetFreezeRegister:
 
     def download(self, announced: datetime | None) -> DownloadedRegister:
         stored = self.http_client.get(SOURCE, REGISTER_FILE_URL, {}, refresh=True)
-        published_at, record_count = register_in(stored.body)
+        published_at, records = register_in(stored.body)
 
         return DownloadedRegister(
-            published_at or announced or stored.summary.collected_at,
-            record_count,
-            stored.summary,
+            published_at or announced or stored.summary.collected_at, records, stored.summary
         )
 
 
@@ -146,6 +138,6 @@ def checked_update(
 
     if local_copy is not None and is_not_newer(downloaded.published_at, local_copy):
         return RegisterUpdate(UpdateOutcome.UNCHANGED, local_copy)
-    kept = store.keep(downloaded.published_at, downloaded.record_count, downloaded.response)
+    kept = store.keep(downloaded.published_at, downloaded.records, downloaded.response)
 
     return RegisterUpdate(UpdateOutcome.UPDATED, kept)

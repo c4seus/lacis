@@ -1,10 +1,18 @@
+import json
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from lacis.collectors.freeze_records import (
+    FrozenRecord,
+    frozen_record,
+    published_record,
+    published_register,
+    search_keys,
+)
 from lacis.storage.investigations import connect
 from lacis.storage.locations import data_directory
 from lacis.storage.responses import (
@@ -43,10 +51,72 @@ def create_publication_table(connection: sqlite3.Connection) -> None:
     )
 
 
+def index_records(connection: sqlite3.Connection, records: Sequence[object]) -> None:
+    connection.execute("DELETE FROM asset_freeze_search_key")
+    connection.execute("DELETE FROM asset_freeze_record")
+
+    for data in records:
+        record = frozen_record(data)
+
+        if record is None:
+            continue
+        connection.execute(
+            "INSERT OR REPLACE INTO asset_freeze_record (identifier, record) VALUES (?, ?)",
+            (record.identifier, record.published),
+        )
+        connection.executemany(
+            """
+            INSERT OR IGNORE INTO asset_freeze_search_key (search_key, record_identifier)
+            VALUES (?, ?)
+            """,
+            [(key, record.identifier) for key in sorted(search_keys(record))],
+        )
+
+
+def kept_records(connection: sqlite3.Connection) -> tuple[object, ...]:
+    row = connection.execute(
+        """
+        SELECT body FROM response
+        JOIN asset_freeze_publication ON asset_freeze_publication.response_identifier = (
+            response.identifier
+        )
+        """
+    ).fetchone()
+
+    if row is None:
+        return ()
+    (body,) = row
+    register = published_register(body.encode("utf-8") if isinstance(body, str) else bytes(body))
+
+    return () if register is None else register.records
+
+
+def create_record_tables(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE asset_freeze_record (
+            identifier INTEGER PRIMARY KEY,
+            record TEXT NOT NULL
+        )
+        """
+    )
+    connection.execute(
+        """
+        CREATE TABLE asset_freeze_search_key (
+            search_key TEXT NOT NULL,
+            record_identifier INTEGER NOT NULL REFERENCES asset_freeze_record (identifier),
+            PRIMARY KEY (search_key, record_identifier)
+        )
+        """
+    )
+    index_records(connection, kept_records(connection))
+
+
 ASSET_FREEZE_MIGRATIONS: tuple[Migration, ...] = (
     create_response_table,
     create_collection_log_table,
     create_publication_table,
+    create_record_tables,
 )
 
 
@@ -91,7 +161,7 @@ class AssetFreezeStore:
         )
 
     def keep(
-        self, published_at: datetime, record_count: int, response: ResponseSummary
+        self, published_at: datetime, records: Sequence[object], response: ResponseSummary
     ) -> LocalCopy:
         if response.source is not ResponseSource.ASSET_FREEZES:
             raise NotARegisterResponseError(response.source)
@@ -105,13 +175,14 @@ class AssetFreezeStore:
                     (published_at, record_count, response_identifier)
                 VALUES (?, ?, ?)
                 """,
-                (published_at.isoformat(), record_count, response.identifier),
+                (published_at.isoformat(), len(records), response.identifier),
             )
 
             if previous is not None and previous.response.identifier != response.identifier:
                 self.forget_response(previous.response.identifier)
+            index_records(self.connection, records)
 
-        return LocalCopy(published_at, record_count, response)
+        return LocalCopy(published_at, len(records), response)
 
     def forget_response(self, identifier: int) -> None:
         self.connection.execute(
@@ -119,3 +190,26 @@ class AssetFreezeStore:
             (identifier,),
         )
         self.connection.execute("DELETE FROM response WHERE identifier = ?", (identifier,))
+
+    def records_found(self, keys: Iterable[str]) -> dict[str, tuple[FrozenRecord, ...]]:
+        rows = self.connection.execute(
+            """
+            SELECT search_key, identifier, record FROM asset_freeze_search_key
+            JOIN asset_freeze_record ON asset_freeze_record.identifier = record_identifier
+            WHERE search_key IN (SELECT value FROM json_each(?))
+            ORDER BY search_key, identifier
+            """,
+            (json.dumps(sorted(set(keys))),),
+        ).fetchall()
+        parsed: dict[int, FrozenRecord | None] = {}
+        found: dict[str, list[FrozenRecord]] = {}
+
+        for key, identifier, text in rows:
+            if identifier not in parsed:
+                parsed[identifier] = published_record(text)
+            record = parsed[identifier]
+
+            if record is not None:
+                found.setdefault(key, []).append(record)
+
+        return {key: tuple(records) for key, records in found.items()}
