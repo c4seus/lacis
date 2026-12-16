@@ -1,9 +1,11 @@
 import sqlite3
 from dataclasses import replace
 from datetime import UTC, date, datetime
+from pathlib import Path
 
 import pytest
 
+from freeze_registers import PUBLISHED_AT, kept_register, listed_company, listed_person
 from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
 from investigation_builder import InvestigationBuilder
 from lacis.graph.expansion import ExpansionReport, GraphChanges, TruncatedSearch
@@ -460,3 +462,71 @@ def test_signals_that_become_available_again_are_not_news(
 
     # THEN
     assert news.signals == frozenset()
+
+
+def test_news_name_the_new_matches_with_the_register_of_freezes() -> None:
+    # GIVEN
+    news = ReviewNews(NEW_SIGNALS, freezes=frozenset({("person:1", 90001)}))
+    gathered = news | ReviewNews(freezes=frozenset({("company:1", 90002)}))
+
+    # WHEN
+    message = gathered.message
+
+    # THEN
+    assert message == (
+        "À examiner\u00a0: 2 nouveaux signaux d'alerte et 2 nouvelles correspondances au "
+        "registre des gels."
+    )
+
+
+def test_a_kept_register_brings_its_matches_to_the_queue_and_the_news(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    paul = builder.person("Paul", "MARTIN")
+    path = kept_register(tmp_path / "asset-freezes.sqlite", listed_person(90001, "MARTIN", "Paul"))
+    before = overview_of(builder.connection, None)
+
+    # WHEN
+    after = overview_of(builder.connection, None, register_path=path)
+    queue = review_queue(after)
+
+    # THEN
+    [entry] = queue.freezes
+    assert queue.freezes_available
+    assert entry.entity.identifier == paul
+    assert entry.published_at == PUBLISHED_AT
+    assert entry.confidence is Confidence.PROBABLE
+    assert entry.is_person
+    assert entry.title == "Paul MARTIN (1980-05) ↔ MARTIN Paul"
+    assert review_news(before, after).freezes == frozenset({(paul, 90001)})
+
+
+def test_filtering_the_queue_keeps_the_matches_of_the_shown_entities(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    paul = builder.person("Paul", "MARTIN")
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite",
+        listed_person(90001, "MARTIN", "Paul"),
+        listed_company(90002, "ACME PLOMBERIE"),
+    )
+    queue = review_queue(overview_of(builder.connection, None, register_path=path))
+
+    # WHEN
+    kept = queue.keeping(frozenset({scenario.acme}))
+
+    # THEN
+    assert [entry.entity.identifier for entry in queue.freezes] == [paul, scenario.acme]
+    assert [entry.entity.identifier for entry in kept.freezes] == [scenario.acme]
+    assert not kept.freezes[0].is_person
+
+
+def test_without_register_the_queue_has_no_match_to_offer(builder: InvestigationBuilder) -> None:
+    # WHEN
+    queue = review_queue(overview_of(builder.connection, None))
+
+    # THEN
+    assert queue.freezes == ()
+    assert not queue.freezes_available

@@ -21,6 +21,7 @@ from lacis.graph.expansion import MINIMUM_DEPTH
 from lacis.overview import InvestigationOverview, read_overview
 from lacis.review import review_news
 from lacis.signals.store import SignalReport
+from lacis.storage.asset_freezes import asset_freezes_path
 from lacis.storage.investigations import (
     STORAGE_PROBLEMS,
     InvestigationLibrary,
@@ -138,6 +139,7 @@ class MainWindow(QMainWindow):
         help_menu.shortcuts_action.triggered.connect(self.show_shortcuts_dialog)
         sources = SourcesController(self.collection_environment, parent=self)
         self.main_menu_bar.sources_action.triggered.connect(lambda: sources.open(self))
+        sources.register_updated.connect(self.refresh_overview)
 
         return sources
 
@@ -198,6 +200,9 @@ class MainWindow(QMainWindow):
             self.investigation_page.details_panel.entity_sheet.show_running
         )
         self.investigation_page.decision_requested.connect(self.review_actions.decide)
+        self.investigation_page.freeze_decision_requested.connect(
+            self.review_actions.decide_freeze
+        )
         self.investigation_page.decision_withdrawal_requested.connect(self.review_actions.withdraw)
         self.investigation_page.expansion_requested.connect(self.review_actions.expand)
         self.investigation_page.entity_selected.connect(self.show_details)
@@ -335,7 +340,9 @@ class MainWindow(QMainWindow):
             return
 
         try:
-            overview = read_overview(self.library, self.current_investigation)
+            overview = read_overview(
+                self.library, self.current_investigation, register_path=asset_freezes_path()
+            )
         except STORAGE_PROBLEMS as problem:
             self.show_failure(storage_problem_message(problem))
 

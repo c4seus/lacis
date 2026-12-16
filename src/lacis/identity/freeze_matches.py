@@ -340,6 +340,20 @@ def freeze_check(entities: list[Entity], store: AssetFreezeStore | None) -> Free
     )
 
 
+def measure_of(record: FrozenRecord) -> str:
+    regimes = " / ".join(record.regimes) or "Régime non précisé"
+    listed_on = record.listed_on
+
+    if listed_on is None:
+        return regimes
+
+    return f"{regimes}, depuis le {listed_on:%d/%m/%Y}"
+
+
+def pending_matches(check: FreezeCheck, decided: set[tuple[str, int]]) -> tuple[FreezeMatch, ...]:
+    return tuple(match for match in check.matches if match.key not in decided)
+
+
 def checked_against(path: Path, entities: list[Entity]) -> FreezeCheck:
     if not path.exists():
         return freeze_check(entities, None)

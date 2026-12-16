@@ -1,10 +1,12 @@
 import sqlite3
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 from pytestqt.qtbot import QtBot
 
 from fake_time import FakeTime
+from freeze_registers import kept_register, listed_person
 from investigation_builder import InvestigationBuilder
 from lacis.collectors.company_register import CompanySearchPage
 from lacis.collectors.environment import demo_collection_environment
@@ -18,7 +20,9 @@ from lacis.graph.background import (
     search_job,
 )
 from lacis.graph.progress import ExpansionProgress
-from lacis.review import RunningCollection
+from lacis.overview import read_overview
+from lacis.review import FreezeEntry, RunningCollection, review_queue
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.investigations import InvestigationLibrary
@@ -564,3 +568,83 @@ def test_a_cancelled_refresh_is_reported_as_such(
         "Rafraîchissement des annonces de ACME PLOMBERIE annulé",
         NotificationKind.INFORMATION,
     )
+
+
+@pytest.fixture
+def paul_entry(library: InvestigationLibrary, tmp_path: Path) -> FreezeEntry:
+    with library.open(INVESTIGATION_NAME) as opened:
+        InvestigationBuilder(opened.connection).person("Paul", "MARTIN")
+    path = kept_register(tmp_path / "asset-freezes.sqlite", listed_person(90001, "MARTIN", "Paul"))
+    [entry] = review_queue(read_overview(library, INVESTIGATION_NAME, register_path=path)).freezes
+
+    return entry
+
+
+def freeze_decision_of(library: InvestigationLibrary, entry: FreezeEntry) -> FreezeDecision | None:
+    with library.open(INVESTIGATION_NAME) as opened:
+        store = FreezeDecisionStore(opened.connection)
+        recorded = store.decision_on(entry.entity.identifier, entry.record.identifier)
+
+    return None if recorded is None else recorded.decision
+
+
+@pytest.mark.parametrize(
+    "decided",
+    [
+        (FreezeDecision.CONFIRMED, "correspondance confirmée"),
+        (FreezeDecision.SET_ASIDE, "correspondance écartée"),
+    ],
+)
+def test_a_freeze_decision_is_recorded_and_announced(
+    qtbot: QtBot,
+    actions: ReviewActions,
+    paul_entry: FreezeEntry,
+    notified: Notified,
+    decided: tuple[FreezeDecision, str],
+) -> None:
+    # GIVEN
+    decision, text = decided
+
+    # WHEN
+    with qtbot.waitSignal(actions.changed):
+        actions.decide_freeze(paul_entry, decision)
+
+    # THEN
+    assert actions.settings is not None
+    assert freeze_decision_of(actions.settings.library, paul_entry) is decision
+    assert notified == [
+        (
+            f"Paul MARTIN (1980-05)\u00a0: {text} avec la fiche 90001 du registre des gels. "
+            "Ctrl+Z pour annuler.",
+            NotificationKind.SUCCESS,
+        )
+    ]
+    assert actions.menu_bar.undo_action.text() == "&Annuler la décision sur le registre des gels"
+
+
+def test_a_freeze_decision_can_be_undone(
+    qtbot: QtBot, actions: ReviewActions, library: InvestigationLibrary, paul_entry: FreezeEntry
+) -> None:
+    # GIVEN
+    with qtbot.waitSignal(actions.changed):
+        actions.decide_freeze(paul_entry, FreezeDecision.CONFIRMED)
+
+    # WHEN
+    with qtbot.waitSignal(actions.changed):
+        actions.menu_bar.undo_action.trigger()
+
+    # THEN
+    assert freeze_decision_of(library, paul_entry) is None
+
+
+def test_no_freeze_decision_is_taken_once_stopped(
+    menu_bar: MainMenuBar, library: InvestigationLibrary, paul_entry: FreezeEntry
+) -> None:
+    # GIVEN
+    actions = stopped_actions(menu_bar)
+
+    # WHEN
+    actions.decide_freeze(paul_entry, FreezeDecision.CONFIRMED)
+
+    # THEN
+    assert freeze_decision_of(library, paul_entry) is None
