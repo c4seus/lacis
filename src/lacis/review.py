@@ -1,8 +1,11 @@
 from dataclasses import dataclass, field, replace
+from datetime import datetime
 
+from lacis.collectors.freeze_records import FrozenRecord
 from lacis.graph.descriptions import spoken_label
 from lacis.graph.expansion import ExpansionReport
 from lacis.graph.progress import ExpansionProgress
+from lacis.identity.freeze_matches import FreezeMatch, measure_of
 from lacis.identity.homonyms import Confidence, HomonymProposal
 from lacis.overview import InvestigationOverview
 from lacis.signals.facts import counted
@@ -17,6 +20,11 @@ CONFIDENCE_LABELS = {
 EVIDENCE_PREFIX = "Indice du signal sur "
 NO_SIGNAL_TEXT = "Aucun signal"
 NO_HOMONYM_TEXT = "Aucun rapprochement en attente"
+NO_FREEZE_TEXT = "Aucune correspondance en attente"
+NO_REGISTER_TEXT = (
+    "Registre des gels non téléchargé\u00a0: mettez-le à jour dans la fenêtre Sources du "
+    "menu Édition."
+)
 NO_LEAD_TEXT = "Aucune piste à étendre"
 UNAVAILABLE_SIGNALS_PREFIX = "Signaux indisponibles\u00a0: "
 STARTING_TEXT = "Démarrage…"
@@ -59,6 +67,27 @@ class HomonymEntry:
         return f"{self.first.label} ↔ {self.second.label}"
 
 
+@dataclass(frozen=True)
+class FreezeEntry:
+    entity: QueueEntity
+    record: FrozenRecord
+    published_at: datetime
+    confidence: Confidence
+    reasons: tuple[str, ...]
+
+    @property
+    def confidence_label(self) -> str:
+        return CONFIDENCE_LABELS[self.confidence]
+
+    @property
+    def title(self) -> str:
+        return f"{self.entity.label} ↔ {self.record.full_name}"
+
+    @property
+    def is_person(self) -> bool:
+        return self.entity.kind is EntityKind.PERSON
+
+
 def kept_entities(
     entities: tuple[QueueEntity, ...], identifiers: frozenset[str]
 ) -> tuple[QueueEntity, ...]:
@@ -71,6 +100,8 @@ class ReviewQueue:
     homonyms: tuple[HomonymEntry, ...]
     leads: tuple[QueueEntity, ...]
     signal_problem: str = ""
+    freezes: tuple[FreezeEntry, ...] = ()
+    freezes_available: bool = False
 
     def keeping(self, identifiers: frozenset[str]) -> "ReviewQueue":
         groups = tuple(
@@ -84,8 +115,9 @@ class ReviewQueue:
             if {entry.first.identifier, entry.second.identifier} & identifiers
         )
         leads = tuple(lead for lead in self.leads if lead.identifier in identifiers)
+        freezes = tuple(entry for entry in self.freezes if entry.entity.identifier in identifiers)
 
-        return replace(self, signal_groups=groups, homonyms=homonyms, leads=leads)
+        return replace(self, signal_groups=groups, homonyms=homonyms, leads=leads, freezes=freezes)
 
 
 class EntityLabels:
@@ -166,6 +198,31 @@ def homonym_entry(proposal: HomonymProposal, labels: EntityLabels) -> HomonymEnt
     return HomonymEntry(first, second, proposal.confidence, proposal.reasons)
 
 
+def freeze_entry(match: FreezeMatch, published_at: datetime, labels: EntityLabels) -> FreezeEntry:
+    record = match.record
+    details = (
+        *match.reasons,
+        f"Mesure\u00a0: {measure_of(record)}",
+        f"Fiche {record.identifier} du registre",
+    )
+    entity = labels.entity(match.entity, " · ".join(details), None, match.label)
+
+    return FreezeEntry(entity, record, published_at, match.confidence, match.reasons)
+
+
+def freeze_entries(
+    overview: InvestigationOverview, labels: EntityLabels
+) -> tuple[FreezeEntry, ...]:
+    local_copy = overview.freezes.local_copy
+
+    if local_copy is None:
+        return ()
+
+    return tuple(
+        freeze_entry(match, local_copy.published_at, labels) for match in overview.freeze_proposals
+    )
+
+
 def review_queue(overview: InvestigationOverview) -> ReviewQueue:
     labels = EntityLabels(overview)
 
@@ -177,6 +234,8 @@ def review_queue(overview: InvestigationOverview) -> ReviewQueue:
             for lead in overview.unexpanded
         ),
         overview.signal_problem,
+        freeze_entries(overview, labels),
+        overview.freezes.local_copy is not None,
     )
 
 
@@ -256,9 +315,14 @@ NEWS_PREFIX = "À examiner\u00a0: "
 class ReviewNews:
     signals: frozenset[tuple[str, str]] = frozenset()
     homonyms: frozenset[tuple[str, str]] = frozenset()
+    freezes: frozenset[tuple[str, int]] = frozenset()
 
     def __or__(self, other: "ReviewNews") -> "ReviewNews":
-        return ReviewNews(self.signals | other.signals, self.homonyms | other.homonyms)
+        return ReviewNews(
+            self.signals | other.signals,
+            self.homonyms | other.homonyms,
+            self.freezes | other.freezes,
+        )
 
     @property
     def message(self) -> str:
@@ -278,6 +342,15 @@ class ReviewNews:
                 )
             )
 
+        if self.freezes:
+            parts.append(
+                counted(
+                    len(self.freezes),
+                    "nouvelle correspondance au registre des gels",
+                    "nouvelles correspondances au registre des gels",
+                )
+            )
+
         return f"{NEWS_PREFIX}{' et '.join(parts)}." if parts else ""
 
 
@@ -291,6 +364,10 @@ def homonym_keys(overview: InvestigationOverview) -> frozenset[tuple[str, str]]:
     return frozenset(proposal.pair.people for proposal in overview.proposals)
 
 
+def freeze_keys(overview: InvestigationOverview) -> frozenset[tuple[str, int]]:
+    return frozenset(match.key for match in overview.freeze_proposals)
+
+
 def review_news(previous: InvestigationOverview, current: InvestigationOverview) -> ReviewNews:
     signals = (
         signal_keys(current) - signal_keys(previous)
@@ -298,4 +375,8 @@ def review_news(previous: InvestigationOverview, current: InvestigationOverview)
         else frozenset()
     )
 
-    return ReviewNews(signals, homonym_keys(current) - homonym_keys(previous))
+    return ReviewNews(
+        signals,
+        homonym_keys(current) - homonym_keys(previous),
+        freeze_keys(current) - freeze_keys(previous),
+    )

@@ -116,6 +116,7 @@ class InvestigationPage(QWidget):
     list_toggled = Signal(bool)
     entities_moved = Signal(dict)
     decision_requested = Signal(object, object, object)
+    freeze_decision_requested = Signal(object, object)
     expansion_requested = Signal(str, str, int, bool)
     entity_selected = Signal(str)
     notices_refresh_requested = Signal(str, str)
@@ -144,6 +145,7 @@ class InvestigationPage(QWidget):
         review_list = self.queue_column.review_list
         review_list.entity_chosen.connect(lambda identifier: self.show_entity(identifier, ""))
         review_list.decision_requested.connect(self.decision_requested)
+        review_list.freeze_decision_requested.connect(self.freeze_decision_requested)
         review_list.expansion_requested.connect(
             lambda identifier, label: self.expansion_requested.emit(identifier, label, 1, False)
         )

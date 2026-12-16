@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from PySide6.QtCore import QObject, Signal
+from PySide6.QtGui import QUndoCommand
 
 from lacis.graph.background import (
     BackgroundJob,
@@ -18,8 +19,10 @@ from lacis.identity.decision_commands import (
     ReportedCommand,
     WithdrawDecisionCommand,
 )
-from lacis.identity.library_decisions import LibraryDecisionStore
+from lacis.identity.freeze_commands import RecordFreezeDecisionCommand
+from lacis.identity.library_decisions import LibraryDecisionStore, LibraryFreezeDecisions
 from lacis.review import (
+    FreezeEntry,
     RunningCollection,
     expansion_cancelled_message,
     expansion_message,
@@ -27,15 +30,25 @@ from lacis.review import (
     notices_message,
 )
 from lacis.storage.errors import InvestigationError
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionNotFoundError
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionNotFoundError
 from lacis.storage.investigations import UNREADABLE_DATABASE_MESSAGE
 from lacis.ui.menu_bar import MainMenuBar
 from lacis.ui.notifications import NotificationKind
 
-DECISION_FAILURES = (InvestigationError, sqlite3.DatabaseError, HomonymDecisionNotFoundError)
+DECISION_FAILURES = (
+    InvestigationError,
+    sqlite3.DatabaseError,
+    HomonymDecisionNotFoundError,
+    FreezeDecisionNotFoundError,
+)
 DECISION_TEXTS = {
     HomonymDecision.SAME_PERSON: "même personne",
     HomonymDecision.DIFFERENT_PERSON: "personnes différentes",
+}
+FREEZE_DECISION_TEXTS = {
+    FreezeDecision.CONFIRMED: "correspondance confirmée",
+    FreezeDecision.SET_ASIDE: "correspondance écartée",
 }
 UNDO_HINT = "Ctrl+Z pour annuler."
 EXPANSION_TITLE_PREFIX = "Extension de "
@@ -55,6 +68,13 @@ def failure_message(failure: Exception) -> str:
 
 def decision_message(first_label: str, second_label: str, decision: HomonymDecision) -> str:
     return f"{first_label} et {second_label}\u00a0: {DECISION_TEXTS[decision]}. {UNDO_HINT}"
+
+
+def freeze_decision_message(entry: FreezeEntry, decision: FreezeDecision) -> str:
+    return (
+        f"{entry.entity.label}\u00a0: {FREEZE_DECISION_TEXTS[decision]} avec la fiche "
+        f"{entry.record.identifier} du registre des gels. {UNDO_HINT}"
+    )
 
 
 def withdrawal_message(first_label: str, second_label: str) -> str:
@@ -109,6 +129,17 @@ class ReviewActions(QObject):
     def report_failure(self, failure: Exception) -> None:
         self.notify(failure_message(failure), NotificationKind.ERROR)
 
+    def apply(self, create: Callable[[], QUndoCommand], message: str) -> None:
+        try:
+            command = create()
+            command.redo()
+        except DECISION_FAILURES as failure:
+            self.report_failure(failure)
+
+            return
+        self.history.record(ReportedCommand(command, DECISION_FAILURES, self.report_failure))
+        self.notify(message, NotificationKind.SUCCESS)
+
     def decide(
         self,
         people: tuple[str, str],
@@ -118,31 +149,27 @@ class ReviewActions(QObject):
         if self.settings is None:
             return
         store = LibraryDecisionStore(self.settings.library, self.settings.investigation_name)
-
-        try:
-            command = RecordDecisionCommand(store, *people, decision)
-            command.redo()
-        except DECISION_FAILURES as failure:
-            self.report_failure(failure)
-
-            return
-        self.history.record(ReportedCommand(command, DECISION_FAILURES, self.report_failure))
-        self.notify(decision_message(*labels, decision), NotificationKind.SUCCESS)
+        self.apply(
+            lambda: RecordDecisionCommand(store, *people, decision),
+            decision_message(*labels, decision),
+        )
 
     def withdraw(self, people: tuple[str, str], labels: tuple[str, str]) -> None:
         if self.settings is None:
             return
         store = LibraryDecisionStore(self.settings.library, self.settings.investigation_name)
+        self.apply(lambda: WithdrawDecisionCommand(store, *people), withdrawal_message(*labels))
 
-        try:
-            command = WithdrawDecisionCommand(store, *people)
-            command.redo()
-        except DECISION_FAILURES as failure:
-            self.report_failure(failure)
-
+    def decide_freeze(self, entry: FreezeEntry, decision: FreezeDecision) -> None:
+        if self.settings is None:
             return
-        self.history.record(ReportedCommand(command, DECISION_FAILURES, self.report_failure))
-        self.notify(withdrawal_message(*labels), NotificationKind.SUCCESS)
+        store = LibraryFreezeDecisions(self.settings.library, self.settings.investigation_name)
+        self.apply(
+            lambda: RecordFreezeDecisionCommand(
+                store, entry.entity.identifier, entry.record, entry.published_at, decision
+            ),
+            freeze_decision_message(entry, decision),
+        )
 
     def expand(self, identifier: str, label: str, depth: int = 1, refresh: bool = False) -> None:
         if self.settings is None:

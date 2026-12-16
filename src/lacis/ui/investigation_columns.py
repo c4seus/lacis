@@ -62,9 +62,14 @@ def queue_summary(overview: InvestigationOverview) -> str:
         else counted(overview.signals, "signal", "signaux")
     )
     homonyms = counted(overview.pending_homonyms, "homonyme", "homonymes")
+    freezes = (
+        [counted(overview.pending_freezes, "gel à vérifier", "gels à vérifier")]
+        if overview.pending_freezes
+        else []
+    )
     leads = counted(overview.leads, "piste", "pistes")
 
-    return f"{signals}, {homonyms}, {leads}"
+    return ", ".join([signals, homonyms, *freezes, leads])
 
 
 def placeholder(text: str, parent: QWidget) -> QLabel:

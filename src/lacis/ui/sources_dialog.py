@@ -2,7 +2,7 @@ from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -137,6 +137,8 @@ class SourcesDialog(QDialog):
 
 
 class SourcesController(QObject):
+    register_updated = Signal()
+
     def __init__(
         self,
         environment: CollectionEnvironment,
@@ -179,6 +181,9 @@ class SourcesController(QObject):
 
         if self.dialog is not None:
             self.dialog.show_update(update)
+
+        if update.outcome is UpdateOutcome.UPDATED:
+            self.register_updated.emit()
 
     def stop(self) -> None:
         if self.job is not None:

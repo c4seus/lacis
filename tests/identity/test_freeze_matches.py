@@ -16,6 +16,7 @@ from lacis.identity.freeze_matches import (
     company_match,
     company_search_keys,
     freeze_check,
+    measure_of,
     person_match,
     person_search_keys,
 )
@@ -480,7 +481,12 @@ def test_a_company_matched_on_its_name_alone_is_weak(
 @pytest.mark.parametrize(
     ("entity", "record"),
     [
-        (NEGOCE, listed_company(name="COMPTOIR FICTIF", identifications=())),
+        (
+            NEGOCE,
+            listed_company(
+                name="COMPTOIR FICTIF", identifications=(), aliases=("Comptoir du Levant",)
+            ),
+        ),
         (
             company("Entreprise non diffusible", diffusible=False),
             listed_company(identifications=()),
@@ -533,3 +539,26 @@ def test_the_companies_are_compared_with_the_kept_register(
     assert check.compared == (NEGOCE.identifier, withheld.identifier, comptoir.identifier)
     assert check.unchecked == (nameless.identifier,)
     assert check.siren_only == (withheld.identifier,)
+
+
+@pytest.mark.parametrize(
+    ("record", "measure"),
+    [
+        (listed(), "UE Régime fictif - R (UE) 2026/9000, depuis le 12/03/2026"),
+        (
+            frozen_record(
+                replace(BASE_FREEZE, legal_bases=("Mesure nationale fictive",)).record()
+            ),
+            "Mesure nationale fictive",
+        ),
+        (FrozenRecord(90001, "Personne physique", "EXEMPLE"), "Régime non précisé"),
+    ],
+)
+def test_a_measure_gives_its_regime_and_the_date_it_was_taken(
+    record: FrozenRecord, measure: str
+) -> None:
+    # WHEN
+    written = measure_of(record)
+
+    # THEN
+    assert written == measure
