@@ -40,10 +40,16 @@
       <li xml:lang="fr">Annonces BODACC de chaque entreprise, sous forme de frise</li>
       <li>Warning signals such as mass domiciliation or phoenix schemes</li>
       <li xml:lang="fr">Signaux d'alerte comme la domiciliation de masse ou le schéma phénix</li>
+      <li>Revenue and net income of each company, and a check against the national register of asset freezes</li>
+      <li xml:lang="fr">Chiffre d'affaires et résultat net de chaque entreprise, et vérification dans le registre national des gels des avoirs</li>
       <li>Homonyms proposed with their reasons, never merged without your decision</li>
       <li xml:lang="fr">Homonymes proposés avec leurs raisons, jamais fusionnés sans votre décision</li>
       <li>Raw responses stored and fingerprinted, and every request logged</li>
       <li xml:lang="fr">Réponses brutes conservées avec leur empreinte, et chaque requête journalisée</li>
+      <li>Notes, verdicts and a report in Markdown or PDF that gives its evidence</li>
+      <li xml:lang="fr">Notes, verdicts et rapport en Markdown ou en PDF qui donne ses preuves</li>
+      <li>Exports to JSON, Obsidian, Gephi, Maltego and a standalone HTML page</li>
+      <li xml:lang="fr">Exports vers JSON, Obsidian, Gephi, Maltego et une page HTML autonome</li>
     </ul>
     <p>
       Each investigation is a local SQLite file. Nothing leaves your computer except the
@@ -107,6 +113,18 @@
   </screenshots>
 
   <releases>
+    <release version="1.1.1" date="2026-12-17" type="stable">
+      <description>
+        <p>Associations are named as such instead of companies, and left out of the warning signals, which describe patterns of companies.</p>
+        <p xml:lang="fr">Les associations sont nommées comme telles et non plus comme des entreprises, et laissées de côté par les signaux d'alerte, qui décrivent des pratiques d'entreprises.</p>
+      </description>
+    </release>
+    <release version="1.1.0" date="2026-12-17" type="stable">
+      <description>
+        <p>Due diligence checks: the revenue and net income of each company by year, two warning signals on falling revenue and repeated losses, and the comparison of people and companies with the national register of asset freezes, downloaded on demand. Investigations opened with 1.1.0 can no longer be opened with an older version.</p>
+        <p xml:lang="fr">Vérifications de vigilance : le chiffre d'affaires et le résultat net de chaque entreprise par exercice, deux signaux d'alerte sur la chute du chiffre d'affaires et les pertes répétées, et la comparaison des personnes et des entreprises avec le registre national des gels des avoirs, téléchargé à la demande. Les enquêtes ouvertes avec la 1.1.0 ne peuvent plus être ouvertes avec une version antérieure.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-08" type="stable">
       <description>
         <p>Fixes to the report: no empty question or misleading appendix, a lighter table of expansions, and a method that accounts for every entity of the investigation.</p>

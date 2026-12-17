@@ -276,3 +276,17 @@ def test_saving_signals_waits_for_a_writer_instead_of_failing(tmp_path: Path) ->
     # THEN
     assert report.signals == ()
     assert writer.failures == []
+
+
+def test_the_configuration_fingerprint_follows_the_version_of_lacis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # GIVEN
+    default = configuration_fingerprint(SignalEngine.configured())
+    monkeypatch.setattr("lacis.signals.recomputation.__version__", "9.9.9")
+
+    # WHEN
+    upgraded = configuration_fingerprint(SignalEngine.configured())
+
+    # THEN
+    assert upgraded != default

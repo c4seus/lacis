@@ -3,6 +3,7 @@ from datetime import date
 
 import pytest
 
+from investigation_builder import InvestigationBuilder
 from lacis.signals.context import InvestigationContext
 from lacis.storage.entities import EntityKind, LinkKind
 from lacis.storage.notices import NoticeFamily
@@ -128,3 +129,27 @@ def test_the_context_computes_each_kind_of_identities_once(
     # THEN
     assert context.identities(include_probable=False) is confirmed
     assert context.identities(include_probable=True) is not confirmed
+
+
+def test_the_context_leaves_the_associations_and_their_links_out(
+    investigation_connection: sqlite3.Connection,
+) -> None:
+    # GIVEN
+    builder = InvestigationBuilder(investigation_connection)
+    address = builder.address("8 PLACE DES ASSOCIATIONS 31000 TOULOUSE")
+    club = builder.company("AMICALE FICTIVE DES PECHEURS")
+    builder.legal_category(club, "9220")
+    company = builder.company("ACME PLOMBERIE")
+    president = builder.person("Jean", "DUPONT")
+    builder.registered_office(club, address)
+    builder.registered_office(company, address)
+    builder.mandate(president, club, "Président")
+
+    # WHEN
+    context = builder.context()
+
+    # THEN
+    assert context.entity(club) is None
+    assert [entity.identifier for entity in context.entities_of(EntityKind.COMPANY)] == [company]
+    assert [entity.identifier for entity in context.neighbours(address)] == [company]
+    assert context.links_of(president) == []

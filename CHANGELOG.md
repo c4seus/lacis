@@ -2,13 +2,24 @@
 
 All notable changes to Lacis are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow the [versioning policy](docs/versioning.md).
 
-## [Unreleased]
+## [1.1.1] - 2026-12-17
+
+This version names associations as such and leaves them out of the warning signals, which describe patterns of companies.
+
+### Fixed
+
+- Associations are named « Association » instead of « Entreprise » in their details, the list of entities, the graph, the review queue, the report and the exports. Lacis recognises them from their legal category, the Insee category 92 except 9224 and 9240, in existing investigations too. They are left out of the warning signals, which describe patterns of companies: an association is never flagged, and no longer counts among the registered offices of an address or the companies of a director.
+
+## [1.1.0] - 2026-12-17
+
+This version brings due diligence checks to Lacis: the yearly figures of each company, two warning signals that read them, and the comparison of the people and companies of an investigation with the national register of asset freezes of the DG Trésor. Investigations opened with 1.1.0 can no longer be opened with an older version.
 
 ### Added
 
 - The details of a company show its revenue and net income for each year published by the company register, newest year first, with the response they come from, or say that the company publishes none. Investigations created before read them again from the responses they kept. The report has a « Chiffres clés » section, with its evidence, and the demonstration companies have fictitious figures.
 - Two warning signals read the yearly figures: « Chute du chiffre d'affaires », when revenue falls by at least half from one year to the next, and « Pertes répétées », after net losses three years in a row. Both thresholds are set in the rules file, and each signal explains the years and the amounts it relies on.
 - A « Sources » window, under « Édition », keeps a local copy of the national register of asset freezes of the DG Trésor, shared by every investigation. « Mettre à jour » downloads the register only when a newer publication is out, without sending any name; when the service fails, the previous copy is kept and its age is shown.
+- The people and companies of an investigation are compared with the local copy of the register of asset freezes: people by name, date of birth and nationality, companies by name and SIREN. Each match joins « Gels des avoirs à vérifier » in the review column with its confidence, its reasons and the freeze measure it comes from; a match on the name alone is never above « faible », and a namesake with another date of birth is left out. The investigator confirms or sets aside each match, can undo the decision, and can withdraw it from the details of the entity, which show the regime and the date of the measure. The report has a « Gels des avoirs » section with the publication compared and the confirmed, set-aside and pending matches, and its reserves name the entities that were not checked. The demonstration register has fictitious matches. Opening an investigation with this version adds the table of these decisions.
 
 ## [1.0.1] - 2026-12-08
 

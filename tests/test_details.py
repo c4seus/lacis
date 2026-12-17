@@ -7,12 +7,15 @@ import httpx
 import pytest
 
 from fake_time import FakeTime
+from freeze_registers import PUBLISHED_AT, listed_company
 from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
 from investigation_builder import COLLECTED_AT, COURT, InvestigationBuilder
 from lacis.collectors.bodacc import Bodacc
 from lacis.collectors.company_register import CompanyRegister
 from lacis.collectors.fake_api import FakeApi
 from lacis.collectors.fake_plumbers import FAKE_PLUMBERS_SCENARIO
+from lacis.collectors.fictional_records import FictionalFreeze
+from lacis.collectors.freeze_records import FrozenRecord, frozen_record
 from lacis.collectors.http_client import CollectorHttpClient, CollectorTiming
 from lacis.collectors.rate_limiting import RateLimiters
 from lacis.details import (
@@ -38,6 +41,7 @@ from lacis.storage.entities import (
 )
 from lacis.storage.errors import TamperedResponseError
 from lacis.storage.finances import FinancialYear
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.notices import NoticeFamily, NoticeRole
@@ -934,3 +938,90 @@ def test_a_company_never_read_from_the_register_shows_no_figures(
 
     # THEN
     assert details.finances is None
+
+
+def frozen(freeze: FictionalFreeze) -> FrozenRecord:
+    record = frozen_record(freeze.record())
+
+    assert record is not None
+
+    return record
+
+
+def test_a_confirmed_freeze_is_shown_with_its_regime_and_the_date_of_the_measure(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    store = FreezeDecisionStore(builder.connection)
+    record = frozen(listed_company(90002, "ACME PLOMBERIE"))
+    store.record(scenario.acme, record, PUBLISHED_AT, FreezeDecision.CONFIRMED)
+
+    # WHEN
+    details = details_of(builder, scenario.acme)
+
+    # THEN
+    [line] = details.freezes
+    assert details.badges[0] == Badge("Gel des avoirs", BadgeTone.CLOSED)
+    assert line.text == "Visée par une mesure de gel"
+    assert line.listed_name == "ACME PLOMBERIE"
+    assert line.regime == "UE Régime fictif - R (UE) 2026/9000"
+    assert line.measure == (
+        "Mesure (UE) 2026/9001 du 12/03/2026 · fiche 90002 du registre publié le 28/11/2026"
+    )
+    assert line.written_date.startswith("Décision prise le ")
+    assert line.spoken == (
+        "Visée par une mesure de gel\u00a0: ACME PLOMBERIE, UE Régime fictif - R (UE) "
+        f"2026/9000, {line.measure}, {line.written_date.lower()}"
+    )
+    assert (line.entity.identifier, line.entity.label) == (scenario.acme, "ACME PLOMBERIE")
+
+
+def test_a_set_aside_match_is_listed_without_badge_after_the_confirmed_ones(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    store = FreezeDecisionStore(builder.connection)
+    unclear = FrozenRecord(90001, "Personne morale", "")
+    store.record(scenario.acme, unclear, PUBLISHED_AT, FreezeDecision.SET_ASIDE)
+
+    # WHEN
+    set_aside = details_of(builder, scenario.acme)
+    store.record(
+        scenario.acme,
+        frozen(listed_company(90002, "ACME PLOMBERIE")),
+        PUBLISHED_AT,
+        FreezeDecision.CONFIRMED,
+    )
+    both = details_of(builder, scenario.acme)
+
+    # THEN
+    [line] = set_aside.freezes
+    assert Badge("Gel des avoirs", BadgeTone.CLOSED) not in set_aside.badges
+    assert line.text == "Correspondance écartée"
+    assert line.listed_name == "Fiche 90001"
+    assert line.regime == "Régime non précisé"
+    assert line.measure == (
+        "Date de la mesure non précisée · fiche 90001 du registre publié le 28/11/2026"
+    )
+    assert [line.record.identifier for line in both.freezes] == [90002, 90001]
+    assert details_of(builder, scenario.holding).freezes == ()
+
+
+def test_an_association_is_named_as_such_in_its_details_and_its_links(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+
+    # WHEN
+    association = details_of(builder, scenario.acme)
+    office = details_of(builder, scenario.acme_office)
+    director = details_of(builder, scenario.jean_pierre)
+
+    # THEN
+    assert association.kind_label == "Association"
+    assert [(line.role, line.reference.association) for line in office.links] == [
+        ("Adresse", False),
+        ("Association", True),
+    ]
+    assert [line.role for line in director.links] == ["Même personne", "Président de"]

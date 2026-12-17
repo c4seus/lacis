@@ -9,7 +9,7 @@ The version of the package is read from that tag. It is never written in the cod
 | Version | When | Example |
 |---|---|---|
 | `MAJOR.0.0` | A breaking change for users | `v2.0.0` changes the format of the rule configuration |
-| `MAJOR.MINOR.0` | New capabilities, without breaking change | `v1.1.0` adds an export format |
+| `MAJOR.MINOR.0` | New capabilities, without breaking change | `v1.1.0` adds the check against the register of asset freezes |
 | `MAJOR.MINOR.PATCH` | Bug and security fixes only | `v1.0.1` fixes a crash of `v1.0.0` |
 
 ### What counts as a breaking change
@@ -44,7 +44,7 @@ Between two tags, the version of the package says how far it is from the last ta
 
 ## Milestones
 
-Each minor version has a milestone on GitHub, named after it: `v1.1.0 - Foreign bridges`. A patch version only gets a milestone when several issues make it up.
+Each minor version has a milestone on GitHub, named after it: `v1.1.0 - Due diligence`. A patch version only gets a milestone when several issues make it up.
 
 ## Supported versions
 

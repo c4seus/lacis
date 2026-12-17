@@ -11,6 +11,12 @@ from lacis.collectors.fictional_records import (
     FictionalScenario,
 )
 
+DEMONSTRATION_REGIME = "UE Régime fictif de démonstration - R (UE) 2026/9000"
+FIRST_DEMONSTRATION_ACT = f"(UE) 2026/9001 du 12/03/2026 ({DEMONSTRATION_REGIME})"
+SECOND_DEMONSTRATION_ACT = f"(UE) 2026/9002 du 15/06/2026 ({DEMONSTRATION_REGIME})"
+NATIONAL_DEMONSTRATION_ACT = (
+    "Arrêté du 05/09/2025 (Mesure nationale fictive - art L. 562-2 du code monétaire et financier)"
+)
 TOULOUSE_COURT = "GREFFE DU TRIBUNAL DE COMMERCE DE TOULOUSE"
 MARSEILLE_COURT = "GREFFE DU TRIBUNAL DE COMMERCE DE MARSEILLE"
 
@@ -280,9 +286,55 @@ FAKE_PLUMBERS_SCENARIO = FictionalScenario(
     asset_freezes=FictionalRegister(
         "2026-11-28T10:15:00",
         (
-            FictionalFreeze(90001, "Personne physique", "VOLKOV-FICTIF", "Ivan"),
-            FictionalFreeze(90002, "Personne morale", "COMPAGNIE MARITIME IMAGINAIRE"),
-            FictionalFreeze(90003, "Navire", "ÉTOILE DU NORD FICTIVE"),
+            FictionalFreeze(
+                90001,
+                "Personne physique",
+                "VOLKOV-FICTIF",
+                "Ivan",
+                birth_dates=("1968-04-02",),
+                nationalities=("RUSSIE",),
+                legal_bases=(FIRST_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90002,
+                "Personne morale",
+                "COMPAGNIE MARITIME IMAGINAIRE",
+                legal_bases=(FIRST_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90003, "Navire", "ÉTOILE DU NORD FICTIVE", legal_bases=(FIRST_DEMONSTRATION_ACT,)
+            ),
+            FictionalFreeze(
+                90004,
+                "Personne physique",
+                "DUPONT",
+                "Marie",
+                birth_dates=("1975-02-14",),
+                nationalities=("FRANCE",),
+                legal_bases=(SECOND_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90005,
+                "Personne physique",
+                "MARTIN",
+                "Paul",
+                birth_dates=("1961-07-30",),
+                nationalities=("BELGIQUE",),
+                legal_bases=(FIRST_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90006,
+                "Personne morale",
+                "AUTRE SOCIETE",
+                identifications=(("Numéro d'immatriculation (SIREN)", "444 444 444"),),
+                legal_bases=(SECOND_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90007,
+                "Personne morale",
+                "DUPONT INVEST LTD",
+                legal_bases=(NATIONAL_DEMONSTRATION_ACT,),
+            ),
         ),
     ),
 )

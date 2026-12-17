@@ -1,12 +1,15 @@
 import sqlite3
 from datetime import date
+from pathlib import Path
 
 import pytest
 
+from freeze_registers import PUBLISHED_AT, kept_register, listed_person
 from investigation_builder import InvestigationBuilder
 from lacis.overview import current_report, overview_of, read_overview
 from lacis.signals.configuration import SignalConfigurationError
 from lacis.signals.engine import SignalEngine
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.investigations import InvestigationLibrary
 from sample_investigation import INVESTIGATION_NAME
@@ -127,3 +130,46 @@ def test_there_is_no_current_report_when_the_signals_are_not_configured(
 
     # THEN
     assert report is None
+
+
+def test_the_overview_offers_the_matches_with_the_register_that_are_not_decided(
+    builder: InvestigationBuilder, tmp_path: Path
+) -> None:
+    # GIVEN
+    paul = builder.person("Paul", "MARTIN")
+    anne = builder.person("Anne", "LEFÈVRE")
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite",
+        listed_person(90001, "MARTIN", "Paul"),
+        listed_person(90002, "LEFÈVRE", "Anne"),
+    )
+    decided = overview_of(builder.connection, None, register_path=path).freezes.matches[0]
+    FreezeDecisionStore(builder.connection).record(
+        decided.entity, decided.record, PUBLISHED_AT, FreezeDecision.SET_ASIDE
+    )
+
+    # WHEN
+    overview = overview_of(builder.connection, None, register_path=path)
+
+    # THEN
+    assert [match.key for match in overview.freezes.matches] == [(anne, 90002), (paul, 90001)]
+    assert [match.key for match in overview.freeze_proposals] == [(paul, 90001)]
+    assert overview.pending_freezes == 1
+
+
+def test_an_overview_read_from_the_library_is_compared_with_the_register(
+    library: InvestigationLibrary, tmp_path: Path
+) -> None:
+    # GIVEN
+    with library.open(INVESTIGATION_NAME) as opened:
+        paul = InvestigationBuilder(opened.connection).person("Paul", "MARTIN")
+    path = kept_register(tmp_path / "asset-freezes.sqlite", listed_person(90001, "MARTIN", "Paul"))
+
+    # WHEN
+    overview = read_overview(library, INVESTIGATION_NAME, register_path=path)
+    unchecked = read_overview(library, INVESTIGATION_NAME)
+
+    # THEN
+    assert [match.key for match in overview.freeze_proposals] == [(paul, 90001)]
+    assert unchecked.freeze_proposals == ()
+    assert unchecked.freezes.unchecked == (paul,)

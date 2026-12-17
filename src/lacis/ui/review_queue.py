@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import override
 
@@ -16,16 +17,19 @@ from PySide6.QtWidgets import (
 )
 
 from lacis.design.icons import ColoursProvider
-from lacis.graph.drawing import KIND_LABELS
 from lacis.review import (
+    NO_FREEZE_TEXT,
     NO_HOMONYM_TEXT,
     NO_LEAD_TEXT,
+    NO_REGISTER_TEXT,
     NO_SIGNAL_TEXT,
     UNAVAILABLE_SIGNALS_PREFIX,
+    FreezeEntry,
     HomonymEntry,
     QueueEntity,
     ReviewQueue,
 )
+from lacis.storage.freeze_decisions import FreezeDecision
 from lacis.storage.homonym_decisions import HomonymDecision
 from lacis.ui.accessibility import ScoreLabel
 from lacis.ui.flow_layout import FlowLayout
@@ -34,9 +38,14 @@ from lacis.ui.graph_legend import KindSwatch
 
 QUEUE_LIST_ACCESSIBLE_NAME = "Éléments à examiner"
 HOMONYMS_TITLE = "Homonymes à vérifier"
+FREEZES_TITLE = "Gels des avoirs à vérifier"
 LEADS_TITLE = "Pistes non étendues"
 SAME_PERSON_TEXT = "Même personne"
 DIFFERENT_PERSON_TEXT = "Personne différente"
+SAME_COMPANY_TEXT = "Même entreprise"
+DIFFERENT_COMPANY_TEXT = "Entreprise différente"
+SAME_ASSOCIATION_TEXT = "Même association"
+DIFFERENT_ASSOCIATION_TEXT = "Association différente"
 EXPAND_TEXT = "Étendre"
 EXPANDING_TEXT = "Extension…"
 SCORE_PREFIX = "score "
@@ -152,7 +161,7 @@ class QueueRow(QFrame):
         self.place_corner(beside_title=self.corner_fits_beside_title())
 
     def describe(self) -> None:
-        parts = [self.title_label.text(), KIND_LABELS[self.entity.kind]]
+        parts = [self.title_label.text(), self.entity.kind_label]
 
         if self.entity.score is not None:
             parts.append(f"{SCORE_PREFIX}{self.entity.written_score}")
@@ -215,6 +224,16 @@ class QueueFocus:
     widget_index: int
 
 
+def freeze_decision_texts(entry: FreezeEntry) -> tuple[str, str]:
+    if entry.is_person:
+        return SAME_PERSON_TEXT, DIFFERENT_PERSON_TEXT
+
+    if entry.entity.association:
+        return SAME_ASSOCIATION_TEXT, DIFFERENT_ASSOCIATION_TEXT
+
+    return SAME_COMPANY_TEXT, DIFFERENT_COMPANY_TEXT
+
+
 def focus_targets(row: QueueRow) -> list[QWidget]:
     return [row, *focusable_descendants(row)]
 
@@ -222,6 +241,7 @@ def focus_targets(row: QueueRow) -> list[QWidget]:
 class ReviewQueueList(QScrollArea):
     entity_chosen = Signal(str)
     decision_requested = Signal(object, object, object)
+    freeze_decision_requested = Signal(object, object)
     expansion_requested = Signal(str, str)
     filter_cleared = Signal()
 
@@ -272,6 +292,7 @@ class ReviewQueueList(QScrollArea):
             self.add_filter_line(self.entity_filter)
         self.add_signals(shown)
         self.add_homonyms(shown)
+        self.add_freezes(shown)
         self.add_leads(shown)
         self.content_layout.addStretch(1)
         self.setWidget(self.content)
@@ -392,28 +413,73 @@ class ReviewQueueList(QScrollArea):
         for entry in queue.homonyms:
             self.add_homonym(entry)
 
-    def add_homonym(self, entry: HomonymEntry) -> None:
-        row = self.add_row(entry.first, HOMONYMS_TITLE, entry.title)
-        badge = QLabel(entry.confidence_label, row)
+    def add_decision_row(
+        self,
+        entity: QueueEntity,
+        section: str,
+        title: str,
+        confidence_label: str,
+    ) -> QueueRow:
+        row = self.add_row(entity, section, title)
+        badge = QLabel(confidence_label, row)
         badge.setProperty("tone", "badge-outline")
         row.score_label.hide()
         row.set_corner(badge)
-        row.setAccessibleName(f"{entry.title}, confiance {entry.confidence_label.lower()}")
+        row.setAccessibleName(f"{title}, confiance {confidence_label.lower()}")
+
+        return row
+
+    def add_decision_buttons(
+        self, row: QueueRow, texts: tuple[str, str], decide: tuple[Callable[[], None], ...]
+    ) -> None:
+        title = row.title_label.text()
+        buttons = [action_button(text, f"{text}\u00a0: {title}", row) for text in texts]
+        buttons[0].setProperty("variant", "primary")
+
+        for button, decision in zip(buttons, decide, strict=True):
+            button.clicked.connect(decision)
+        self.decision_buttons.extend(buttons)
+        row.add_actions(buttons)
+
+    def add_homonym(self, entry: HomonymEntry) -> None:
+        row = self.add_decision_row(
+            entry.first, HOMONYMS_TITLE, entry.title, entry.confidence_label
+        )
         people = (entry.first.identifier, entry.second.identifier)
         labels = (entry.first.label, entry.second.label)
-        same = action_button(SAME_PERSON_TEXT, f"{SAME_PERSON_TEXT}\u00a0: {entry.title}", row)
-        different = action_button(
-            DIFFERENT_PERSON_TEXT, f"{DIFFERENT_PERSON_TEXT}\u00a0: {entry.title}", row
+        self.add_decision_buttons(
+            row,
+            (SAME_PERSON_TEXT, DIFFERENT_PERSON_TEXT),
+            (
+                lambda: self.decision_requested.emit(people, labels, HomonymDecision.SAME_PERSON),
+                lambda: self.decision_requested.emit(
+                    people, labels, HomonymDecision.DIFFERENT_PERSON
+                ),
+            ),
         )
-        same.setProperty("variant", "primary")
-        same.clicked.connect(
-            lambda: self.decision_requested.emit(people, labels, HomonymDecision.SAME_PERSON)
+
+    def add_freezes(self, queue: ReviewQueue) -> None:
+        self.add_group_title(FREEZES_TITLE)
+
+        if not queue.freezes:
+            self.add_empty_text(NO_FREEZE_TEXT if queue.freezes_available else NO_REGISTER_TEXT)
+
+        for entry in queue.freezes:
+            self.add_freeze(entry)
+
+    def add_freeze(self, entry: FreezeEntry) -> None:
+        row = self.add_decision_row(
+            entry.entity, FREEZES_TITLE, entry.title, entry.confidence_label
         )
-        different.clicked.connect(
-            lambda: self.decision_requested.emit(people, labels, HomonymDecision.DIFFERENT_PERSON)
+        texts = freeze_decision_texts(entry)
+        self.add_decision_buttons(
+            row,
+            texts,
+            (
+                lambda: self.freeze_decision_requested.emit(entry, FreezeDecision.CONFIRMED),
+                lambda: self.freeze_decision_requested.emit(entry, FreezeDecision.SET_ASIDE),
+            ),
         )
-        self.decision_buttons.extend([same, different])
-        row.add_actions([same, different])
 
     def add_leads(self, queue: ReviewQueue) -> None:
         self.add_group_title(LEADS_TITLE)

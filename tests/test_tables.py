@@ -325,3 +325,17 @@ def test_a_request_to_a_relative_address_is_shown_as_it_is() -> None:
 
     # THEN
     assert text == "BODACC · relative"
+
+
+def test_an_association_is_named_as_such_in_the_list(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9230")
+
+    # WHEN
+    rows = rows_by_identifier(builder, scenario)
+
+    # THEN
+    assert rows[scenario.acme].kind_label == "Association"
+    assert rows[scenario.holding].kind_label == "Entreprise"

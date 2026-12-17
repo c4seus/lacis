@@ -34,7 +34,7 @@ NEWER_REGISTER = FictionalRegister(
     "2026-12-14T13:37:56",
     (
         *(FAKE_PLUMBERS_SCENARIO.asset_freezes or FictionalRegister("", ())).freezes,
-        FictionalFreeze(90004, "Personne morale", "NÉGOCE FICTIF DU LEVANT"),
+        FictionalFreeze(90008, "Personne morale", "NÉGOCE FICTIF DU LEVANT"),
     ),
 )
 DATE_PATH = "/ApiPublic/api/v1/publication/derniere-publication-date"
@@ -109,7 +109,7 @@ def test_a_first_update_downloads_the_register_without_sending_any_name(
     assert outcome is UpdateOutcome.UPDATED
     assert local_copy is not None
     assert local_copy.published_at == FIRST_PUBLICATION
-    assert local_copy.record_count == 3
+    assert local_copy.record_count == 7
     assert local_copy.response.url.endswith(FILE_PATH)
     assert [request.url.path for request in fake_api.requests] == [DATE_PATH, FILE_PATH]
     assert all(not request.url.query for request in fake_api.requests)
@@ -145,7 +145,7 @@ def test_a_newer_publication_replaces_the_local_copy(
     assert outcome is UpdateOutcome.UPDATED
     assert local_copy is not None
     assert local_copy.published_at == datetime(2026, 12, 14, 13, 37, 56, tzinfo=UTC)
-    assert local_copy.record_count == 4
+    assert local_copy.record_count == 8
 
 
 def test_an_unreadable_date_leads_to_the_date_written_in_the_register(
@@ -203,7 +203,7 @@ def test_a_register_no_newer_than_the_local_copy_is_not_kept(
     local_copy = AssetFreezeStore(connection).local_copy()
     assert outcome is UpdateOutcome.UNCHANGED
     assert local_copy is not None
-    assert local_copy.record_count == 4
+    assert local_copy.record_count == 8
 
 
 @pytest.mark.parametrize(

@@ -9,18 +9,24 @@ from pytestqt.qtbot import QtBot
 
 from accessibility_checks import interactive_widgets_without_accessible_name
 from fake_time import FakeTime
+from freeze_registers import kept_register, listed_person
+from investigation_builder import InvestigationBuilder
 from lacis.collectors.environment import CollectionEnvironment
 from lacis.collectors.fake_api import FakeApi
 from lacis.collectors.fake_plumbers import FAKE_PLUMBERS_SCENARIO
 from lacis.collectors.http_client import CollectorTiming
 from lacis.collectors.rate_limiting import RateLimiters
 from lacis.register_update import UNEXPECTED_UPDATE_MESSAGE, local_copy_at
+from lacis.storage.asset_freezes import asset_freezes_path
+from lacis.storage.investigations import InvestigationLibrary
 from lacis.ui.main_window import MainWindow
+from lacis.ui.review_queue import QueueRow
 from lacis.ui.sources_dialog import SourcesController, SourcesDialog
+from sample_investigation import INVESTIGATION_NAME
 
 TODAY = date(2026, 12, 15)
 Handler = Callable[[httpx.Request], httpx.Response]
-FIRST_COPY_TEXT = "Copie locale publiée le 28/11/2026, il y a 17 jours\u00a0: 3 fiches."
+FIRST_COPY_TEXT = "Copie locale publiée le 28/11/2026, il y a 17 jours\u00a0: 7 fiches."
 
 
 def unavailable(request: httpx.Request) -> httpx.Response:
@@ -221,3 +227,82 @@ def test_the_edit_menu_opens_the_sources(qtbot: QtBot, window: MainWindow) -> No
     assert dialog is not None
     qtbot.waitUntil(dialog.isVisible)
     dialog.reject()
+
+
+def test_only_a_new_publication_tells_that_the_register_was_updated(
+    qtbot: QtBot, owner: QWidget, register_path: Path
+) -> None:
+    # GIVEN
+    controller = controller_with(owner, demo(), register_path)
+
+    with qtbot.waitSignal(controller.register_updated):
+        updated(qtbot, controller)
+
+    # WHEN
+    with qtbot.assertNotEmitted(controller.register_updated):
+        updated(qtbot, controller)
+
+    # THEN
+    assert local_copy_at(register_path) is not None
+
+
+def freeze_rows(window: MainWindow) -> list[QueueRow]:
+    rows = window.investigation_page.queue_column.review_list.rows
+
+    return [row for row in rows if row.section == "Gels des avoirs à vérifier"]
+
+
+def listed_paul(qtbot: QtBot, window: MainWindow, library: InvestigationLibrary) -> str:
+    with library.open(INVESTIGATION_NAME) as opened:
+        paul = InvestigationBuilder(opened.connection).person("Paul", "MARTIN")
+    window.refresh_overview()
+    kept_register(asset_freezes_path(), listed_person(90001, "MARTIN", "Paul"))
+    window.sources.register_updated.emit()
+    qtbot.waitUntil(lambda: len(freeze_rows(window)) == 1)
+
+    return paul
+
+
+def test_a_new_register_is_compared_with_the_open_investigation(
+    qtbot: QtBot, window: MainWindow, library: InvestigationLibrary
+) -> None:
+    # WHEN
+    paul = listed_paul(qtbot, window, library)
+
+    # THEN
+    [row] = freeze_rows(window)
+    assert row.entity.identifier == paul
+    assert row.accessibleName() == "Paul MARTIN (1980-05) ↔ MARTIN Paul, confiance probable"
+
+
+def test_a_decision_on_the_register_leaves_the_queue_and_can_be_undone(
+    qtbot: QtBot, window: MainWindow, library: InvestigationLibrary
+) -> None:
+    # GIVEN
+    listed_paul(qtbot, window, library)
+    review_list = window.investigation_page.queue_column.review_list
+
+    # WHEN
+    review_list.decision_buttons[-2].click()
+    qtbot.waitUntil(lambda: freeze_rows(window) == [])
+    window.main_menu_bar.undo_action.trigger()
+
+    # THEN
+    qtbot.waitUntil(lambda: len(freeze_rows(window)) == 1)
+
+
+def test_a_freeze_decision_withdrawn_from_the_sheet_returns_to_the_queue(
+    qtbot: QtBot, window: MainWindow, library: InvestigationLibrary
+) -> None:
+    # GIVEN
+    paul = listed_paul(qtbot, window, library)
+    window.investigation_page.queue_column.review_list.decision_buttons[-2].click()
+    qtbot.waitUntil(lambda: freeze_rows(window) == [])
+    window.show_details(paul)
+    sheet = window.investigation_page.details_panel.entity_sheet
+
+    # WHEN
+    sheet.freeze_rows[0].withdraw_button.click()
+
+    # THEN
+    qtbot.waitUntil(lambda: len(freeze_rows(window)) == 1)

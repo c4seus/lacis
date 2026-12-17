@@ -1,6 +1,7 @@
 import sqlite3
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
@@ -10,11 +11,13 @@ from PySide6.QtWidgets import QApplication
 from pytestqt.qtbot import QtBot
 
 from accessibility_checks import interface_of
+from freeze_registers import kept_register, listed_company, listed_person
 from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
 from investigation_builder import InvestigationBuilder
 from lacis.design.icons import IconFactory
 from lacis.overview import overview_of
 from lacis.review import ReviewQueue, review_queue
+from lacis.storage.freeze_decisions import FreezeDecision
 from lacis.storage.homonym_decisions import HomonymDecision
 from lacis.ui.review_queue import QueueRow, ReviewQueueList
 
@@ -63,7 +66,7 @@ def review_list(qtbot: QtBot, icon_factory: IconFactory, queue: ReviewQueue) -> 
     return review_list
 
 
-def test_the_queue_shows_its_three_sections(
+def test_the_queue_shows_its_four_sections(
     review_list: ReviewQueueList, queue: ReviewQueue
 ) -> None:
     # WHEN
@@ -73,11 +76,13 @@ def test_the_queue_shows_its_three_sections(
     assert titles == [
         "Schéma phénix · forte",
         "Homonymes à vérifier",
+        "Gels des avoirs à vérifier",
         "Pistes non étendues",
     ]
     assert [label.text() for label in review_list.group_labels] == [
         "SCHÉMA PHÉNIX · FORTE",
         "HOMONYMES À VÉRIFIER",
+        "GELS DES AVOIRS À VÉRIFIER",
         "PISTES NON ÉTENDUES",
     ]
     assert [row.entity.identifier for row in review_list.rows] == queue_order(queue)
@@ -347,10 +352,13 @@ def test_an_empty_queue_says_there_is_nothing_to_examine(review_list: ReviewQueu
     assert group_titles(review_list) == [
         "Aucun signal",
         "Homonymes à vérifier",
+        "Gels des avoirs à vérifier",
         "Pistes non étendues",
     ]
     assert [label.text() for label in review_list.empty_labels] == [
         "Aucun rapprochement en attente",
+        "Registre des gels non téléchargé\u00a0: mettez-le à jour dans la fenêtre Sources du "
+        "menu Édition.",
         "Aucune piste à étendre",
     ]
     assert review_list.rows == []
@@ -600,3 +608,156 @@ def test_the_focus_goes_to_the_row_of_a_neighbour_without_the_same_button(
 
     # THEN
     assert review_list.lead_rows[queue.leads[0].identifier].hasFocus()
+
+
+@pytest.fixture
+def freeze_queue(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> ReviewQueue:
+    builder.person("Paul", "MARTIN")
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite",
+        listed_person(90001, "MARTIN", "Paul"),
+        listed_company(90002, "ACME PLOMBERIE"),
+    )
+
+    return review_queue(overview_of(builder.connection, None, register_path=path))
+
+
+@pytest.fixture
+def freeze_list(
+    qtbot: QtBot, icon_factory: IconFactory, freeze_queue: ReviewQueue
+) -> ReviewQueueList:
+    review_list = ReviewQueueList(icon_factory.colours_provider)
+    qtbot.addWidget(review_list)
+    review_list.resize(320, 1200)
+    review_list.show()
+    review_list.show_queue(freeze_queue)
+
+    return review_list
+
+
+def freeze_rows(review_list: ReviewQueueList) -> list[QueueRow]:
+    return [row for row in review_list.rows if row.section == "Gels des avoirs à vérifier"]
+
+
+def test_a_freeze_row_shows_the_match_its_confidence_and_its_measure(
+    freeze_list: ReviewQueueList, scenario: PlumbersScenario
+) -> None:
+    # WHEN
+    person_row, company_row = freeze_rows(freeze_list)
+
+    # THEN
+    assert person_row.title_label.text() == "Paul MARTIN (1980-05) ↔ MARTIN Paul"
+    assert person_row.accessibleName() == "Paul MARTIN (1980-05) ↔ MARTIN Paul, confiance probable"
+    assert person_row.detail_label.text() == (
+        "Même nom de famille · Mêmes prénoms · Même mois de naissance (05/1980) · "
+        "Nationalité inconnue d'un côté · Mesure\u00a0: UE Régime fictif - R (UE) 2026/9000, "
+        "depuis le 12/03/2026 · Fiche 90001 du registre"
+    )
+    assert company_row.entity.identifier == scenario.acme
+    assert company_row.title_label.text() == "ACME PLOMBERIE ↔ ACME PLOMBERIE"
+    assert company_row.accessibleName() == "ACME PLOMBERIE ↔ ACME PLOMBERIE, confiance faible"
+
+
+def test_freeze_rows_offer_the_decisions_that_fit_a_person_or_a_company(
+    freeze_list: ReviewQueueList,
+) -> None:
+    # WHEN
+    texts = [button.text() for button in freeze_list.decision_buttons[-4:]]
+
+    # THEN
+    assert texts == [
+        "Même personne",
+        "Personne différente",
+        "Même entreprise",
+        "Entreprise différente",
+    ]
+    assert freeze_list.decision_buttons[-2].accessibleName() == (
+        "Même entreprise\u00a0: ACME PLOMBERIE ↔ ACME PLOMBERIE"
+    )
+
+
+@pytest.mark.parametrize(
+    ("position", "decision"),
+    [(0, FreezeDecision.CONFIRMED), (1, FreezeDecision.SET_ASIDE)],
+    ids=["confirmed", "set-aside"],
+)
+def test_each_decision_of_a_freeze_row_is_asked_for(
+    qtbot: QtBot,
+    freeze_list: ReviewQueueList,
+    freeze_queue: ReviewQueue,
+    position: int,
+    decision: FreezeDecision,
+) -> None:
+    # GIVEN
+    buttons = freeze_list.decision_buttons[-4:]
+
+    # WHEN
+    with qtbot.waitSignal(freeze_list.freeze_decision_requested) as decided:
+        buttons[position].click()
+
+    # THEN
+    assert decided.args == [freeze_queue.freezes[0], decision]
+
+
+def test_a_register_without_match_says_there_is_nothing_pending(
+    review_list: ReviewQueueList, builder: InvestigationBuilder, tmp_path: Path
+) -> None:
+    # GIVEN
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite", listed_person(90001, "LEFÈVRE", "Anne")
+    )
+
+    # WHEN
+    review_list.show_queue(review_queue(overview_of(builder.connection, None, register_path=path)))
+
+    # THEN
+    assert [label.text() for label in review_list.empty_labels] == [
+        "Aucune correspondance en attente"
+    ]
+
+
+def test_a_row_of_an_association_names_it_as_such(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    builder: InvestigationBuilder,
+    scenario: PlumbersScenario,
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+    overview = overview_of(builder.connection, None)
+    review_list = ReviewQueueList(icon_factory.colours_provider)
+    qtbot.addWidget(review_list)
+
+    # WHEN
+    review_list.show_queue(review_queue(replace(overview, report=phoenix_report(scenario))))
+
+    # THEN
+    row = next(row for row in review_list.rows if row.entity.identifier == scenario.acme)
+    assert row.accessibleName() == "ACME PLOMBERIE, association, score 0,85"
+
+
+def test_a_freeze_row_of_an_association_offers_the_decisions_of_an_association(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    builder: InvestigationBuilder,
+    scenario: PlumbersScenario,
+    tmp_path: Path,
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite", listed_company(90002, "ACME PLOMBERIE")
+    )
+    review_list = ReviewQueueList(icon_factory.colours_provider)
+    qtbot.addWidget(review_list)
+
+    # WHEN
+    review_list.show_queue(review_queue(overview_of(builder.connection, None, register_path=path)))
+
+    # THEN
+    assert [button.text() for button in review_list.decision_buttons[-2:]] == [
+        "Même association",
+        "Association différente",
+    ]

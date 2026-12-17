@@ -68,6 +68,7 @@ export default defineConfig({
                                 "guide/annonces-bodacc",
                                 "guide/chiffres-cles",
                                 "guide/registre-des-gels",
+                                "guide/gels-des-avoirs",
                                 "guide/homonymes",
                                 "guide/entites-etrangeres",
                                 "guide/signaux",

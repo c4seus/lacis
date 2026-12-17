@@ -401,6 +401,22 @@ def create_finance_tables(connection: sqlite3.Connection) -> None:
             )
 
 
+def create_freeze_decision_table(connection: sqlite3.Connection) -> None:
+    connection.execute(
+        """
+        CREATE TABLE freeze_decision (
+            entity TEXT NOT NULL REFERENCES entity (identifier) ON DELETE CASCADE,
+            record_identifier INTEGER NOT NULL,
+            record TEXT NOT NULL,
+            published_at TEXT NOT NULL,
+            decision TEXT NOT NULL,
+            decided_at TEXT NOT NULL,
+            PRIMARY KEY (entity, record_identifier)
+        )
+        """
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     create_investigation_table,
     create_entity_table,
@@ -422,6 +438,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     create_entity_verdict_table,
     create_expansion_log_table,
     create_finance_tables,
+    create_freeze_decision_table,
 )
 
 

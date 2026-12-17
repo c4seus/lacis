@@ -102,6 +102,12 @@ class InvestigationBuilder:
 
         return identifier
 
+    def legal_category(self, company: str, legal_form: str) -> None:
+        label = self.graph_store.require_entity(company).label
+        self.graph_store.save_entity(
+            CollectedEntity(company, label, {"legal_form": legal_form}), self.response
+        )
+
     def establishment(
         self,
         company: str,
