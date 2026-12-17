@@ -269,3 +269,26 @@ def test_the_engine_gives_a_scored_signal_with_the_rule_severity(
     assert signal.title == "Domiciliation de masse"
     assert signal.severity is Severity.LOW
     assert signal.score == 0.39
+
+
+@pytest.mark.parametrize(
+    ("legal_form", "count"),
+    [("9220", 0), ("9224", 1)],
+    ids=["association", "law-firm"],
+)
+def test_associations_at_one_address_are_not_counted(
+    builder: InvestigationBuilder, settings: RuleSettings, legal_form: str, count: int
+) -> None:
+    # GIVEN
+    address = builder.address(ADDRESS)
+
+    for position, activity in enumerate(mixed_activities(10)):
+        member = builder.company(f"AMICALE {position:02d}", RECENT, activity)
+        builder.legal_category(member, legal_form)
+        builder.registered_office(member, address)
+
+    # WHEN
+    found = findings(builder, settings)
+
+    # THEN
+    assert len(found) == count

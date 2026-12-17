@@ -154,3 +154,19 @@ def test_names_keep_the_label_on_one_line(builder: InvestigationBuilder) -> None
 
     # THEN
     assert [node.name for node in snapshot.nodes] == ["SOCIÉTÉ A/B NORD"]
+
+
+def test_an_association_is_named_as_such_in_the_exports(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+
+    # WHEN
+    nodes = {node.identifier: node for node in snapshot_of(builder, scenario).nodes}
+
+    # THEN
+    assert (nodes[scenario.acme].kind, nodes[scenario.acme].kind_label) == (
+        EntityKind.COMPANY,
+        "association",
+    )

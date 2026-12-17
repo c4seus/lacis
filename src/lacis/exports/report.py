@@ -7,7 +7,7 @@ from lacis import __version__
 from lacis.details import FACTS
 from lacis.exports.json_export import ExportScope
 from lacis.exports.sections import ALL_REPORT_SECTIONS, ReportSection
-from lacis.graph.drawing import KIND_LABELS
+from lacis.graph.drawing import entity_kind_name
 from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
 from lacis.identity.freeze_matches import FreezeMatch, checked_against, freeze_check
 from lacis.signals.signal import Signal
@@ -234,7 +234,7 @@ class ReportBuilder:
         return ReportedEntity(
             entity.identifier,
             entity.label,
-            KIND_LABELS[entity.kind],
+            entity_kind_name(entity),
             tuple(FACTS[entity.kind](entity.attributes)),
             tuple(tag.label for tag in tags),
             tuple(self.graph_store.sources_of_entity(entity.identifier)),

@@ -1255,3 +1255,20 @@ def test_an_entity_without_freeze_decision_has_no_freeze_section(
     # THEN
     assert sheet.freeze_rows == []
     assert "GEL DES AVOIRS" not in [title.title_label.text() for title in sheet.section_titles]
+
+
+def test_an_association_is_named_as_such_on_its_sheet_and_in_its_references(
+    sheet: EntitySheet, builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+
+    # WHEN
+    shown(sheet, builder, scenario, scenario.acme)
+    kind = sheet.kind_label.text()
+    shown(sheet, builder, scenario, scenario.dupont_services)
+
+    # THEN
+    assert kind == "Association"
+    chip = sheet.signal_cards[0].chips[0]
+    assert (chip.label.text(), chip.accessibleDescription()) == ("ACME PLOMBERIE", "association")

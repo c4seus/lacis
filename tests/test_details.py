@@ -1005,3 +1005,23 @@ def test_a_set_aside_match_is_listed_without_badge_after_the_confirmed_ones(
     )
     assert [line.record.identifier for line in both.freezes] == [90002, 90001]
     assert details_of(builder, scenario.holding).freezes == ()
+
+
+def test_an_association_is_named_as_such_in_its_details_and_its_links(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+
+    # WHEN
+    association = details_of(builder, scenario.acme)
+    office = details_of(builder, scenario.acme_office)
+    director = details_of(builder, scenario.jean_pierre)
+
+    # THEN
+    assert association.kind_label == "Association"
+    assert [(line.role, line.reference.association) for line in office.links] == [
+        ("Adresse", False),
+        ("Association", True),
+    ]
+    assert [line.role for line in director.links] == ["Même personne", "Président de"]

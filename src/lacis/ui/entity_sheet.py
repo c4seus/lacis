@@ -30,7 +30,7 @@ from lacis.details import (
     SignalCard,
     SourceLine,
 )
-from lacis.graph.drawing import KIND_LABELS
+from lacis.graph.drawing import kind_name
 from lacis.graph.expansion import MAXIMUM_DEPTH, MINIMUM_DEPTH
 from lacis.signals.facts import counted
 from lacis.storage.notes import EntityNote
@@ -180,7 +180,7 @@ class ReferenceChip(QFrame):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setAccessibleName(f"Sélectionner {reference.label}")
-        self.setAccessibleDescription(KIND_LABELS[reference.kind])
+        self.setAccessibleDescription(kind_name(reference.kind, association=reference.association))
         self.label = QLabel(reference.label, self)
         self.label.setProperty("tone", "chip")
         self.label.setWordWrap(True)

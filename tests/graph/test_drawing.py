@@ -539,3 +539,22 @@ def test_laying_out_again_keeps_only_the_moved_positions(
     assert stored[scenario.holding] == Position(-700.0, 0.0, moved_by_investigator=True)
     assert (stored[scenario.acme].x, stored[scenario.acme].y) != (5000.0, 5000.0)
     assert len(stored) == 9
+
+
+def test_an_association_is_drawn_like_a_company_under_its_own_name(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+
+    # WHEN
+    drawing = graph_drawing(builder.connection)
+
+    # THEN
+    association = drawn_node(drawing, scenario.acme)
+    assert (association.kind, association.shape, association.kind_label) == (
+        EntityKind.COMPANY,
+        NodeShape.ROUNDED_SQUARE,
+        "association",
+    )
+    assert drawn_node(drawing, scenario.dupont_services).kind_label == "entreprise"

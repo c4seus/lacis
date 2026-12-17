@@ -464,3 +464,21 @@ def bursts_of_two_legal_forms(builder: InvestigationBuilder) -> None:
         builder.registered_office(
             company, builder.address(f"{position} rue Haute 31000 Ville", postcode="31000")
         )
+
+
+def test_associations_created_in_a_burst_are_not_flagged(
+    builder: InvestigationBuilder, without_activity: RuleSettings
+) -> None:
+    # GIVEN
+    director = builder.person("Paul", "MARTIN")
+    associations = created(builder, BURST_DATES, prefix="AMICALE")
+
+    for association in associations:
+        builder.legal_category(association, "9220")
+    directed_by(builder, director, associations)
+
+    # WHEN
+    found = findings(builder, without_activity)
+
+    # THEN
+    assert found == []
