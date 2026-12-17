@@ -4,7 +4,8 @@ from dataclasses import dataclass
 from lacis.details import FACTS
 from lacis.exports.json_export import ExportScope
 from lacis.exports.obsidian_vault import NoteSubject, unique_names
-from lacis.graph.drawing import KIND_LABELS, is_closed
+from lacis.graph.associations import is_association
+from lacis.graph.drawing import is_closed, kind_name
 from lacis.signals.signal import Signal
 from lacis.signals.store import SignalReport
 from lacis.storage.entities import Entity, EntityKind, Link, LinkKind
@@ -46,10 +47,11 @@ class SnapshotNode:
     signals: tuple[Signal, ...]
     first_collected_at: str
     sources: tuple[ResponseSummary, ...] = ()
+    association: bool = False
 
     @property
     def kind_label(self) -> str:
-        return KIND_LABELS[self.kind]
+        return kind_name(self.kind, association=self.association)
 
     @property
     def severity(self) -> str:
@@ -119,6 +121,7 @@ def graph_snapshot(
                 tuple(signal for signal in signals if signal.subject == entity.identifier),
                 entity.first_collected_at.isoformat(),
                 tuple(graph_store.sources_of_entity(entity.identifier)),
+                is_association(entity),
             )
         )
     edges = [

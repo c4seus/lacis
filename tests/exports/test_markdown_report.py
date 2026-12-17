@@ -1127,3 +1127,17 @@ def test_the_reserves_say_nothing_of_the_register_when_its_section_is_left_out(
 
     # THEN
     assert "gels" not in reserves
+
+
+def test_an_association_is_named_as_such_in_the_report(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+
+    # WHEN
+    text = report_text(builder, scenario)
+
+    # THEN
+    assert "**ACME PLOMBERIE**, association" in text
+    assert "**ACME PLOMBERIE**, entreprise" not in text

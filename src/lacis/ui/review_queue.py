@@ -17,7 +17,6 @@ from PySide6.QtWidgets import (
 )
 
 from lacis.design.icons import ColoursProvider
-from lacis.graph.drawing import KIND_LABELS
 from lacis.review import (
     NO_FREEZE_TEXT,
     NO_HOMONYM_TEXT,
@@ -45,6 +44,8 @@ SAME_PERSON_TEXT = "Même personne"
 DIFFERENT_PERSON_TEXT = "Personne différente"
 SAME_COMPANY_TEXT = "Même entreprise"
 DIFFERENT_COMPANY_TEXT = "Entreprise différente"
+SAME_ASSOCIATION_TEXT = "Même association"
+DIFFERENT_ASSOCIATION_TEXT = "Association différente"
 EXPAND_TEXT = "Étendre"
 EXPANDING_TEXT = "Extension…"
 SCORE_PREFIX = "score "
@@ -160,7 +161,7 @@ class QueueRow(QFrame):
         self.place_corner(beside_title=self.corner_fits_beside_title())
 
     def describe(self) -> None:
-        parts = [self.title_label.text(), KIND_LABELS[self.entity.kind]]
+        parts = [self.title_label.text(), self.entity.kind_label]
 
         if self.entity.score is not None:
             parts.append(f"{SCORE_PREFIX}{self.entity.written_score}")
@@ -221,6 +222,16 @@ class QueueFocus:
     row_index: int
     section_index: int
     widget_index: int
+
+
+def freeze_decision_texts(entry: FreezeEntry) -> tuple[str, str]:
+    if entry.is_person:
+        return SAME_PERSON_TEXT, DIFFERENT_PERSON_TEXT
+
+    if entry.entity.association:
+        return SAME_ASSOCIATION_TEXT, DIFFERENT_ASSOCIATION_TEXT
+
+    return SAME_COMPANY_TEXT, DIFFERENT_COMPANY_TEXT
 
 
 def focus_targets(row: QueueRow) -> list[QWidget]:
@@ -460,11 +471,7 @@ class ReviewQueueList(QScrollArea):
         row = self.add_decision_row(
             entry.entity, FREEZES_TITLE, entry.title, entry.confidence_label
         )
-        texts = (
-            (SAME_PERSON_TEXT, DIFFERENT_PERSON_TEXT)
-            if entry.is_person
-            else (SAME_COMPANY_TEXT, DIFFERENT_COMPANY_TEXT)
-        )
+        texts = freeze_decision_texts(entry)
         self.add_decision_buttons(
             row,
             texts,
