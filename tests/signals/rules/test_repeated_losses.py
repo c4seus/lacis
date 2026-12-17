@@ -163,3 +163,17 @@ def test_a_single_loss_is_refused_as_a_minimum(tmp_path: Path) -> None:
     # THEN
     assert "minimum_years" in str(refusal.value)
     assert "d'au moins 2" in str(refusal.value)
+
+
+def test_the_losses_of_an_association_are_not_flagged(
+    builder: InvestigationBuilder, settings: RuleSettings
+) -> None:
+    # GIVEN
+    association = company_with(builder, (2024, -1000), (2023, -2000), (2022, -3000))
+    builder.legal_category(association, "9220")
+
+    # WHEN
+    found = findings(builder, settings)
+
+    # THEN
+    assert found == []
