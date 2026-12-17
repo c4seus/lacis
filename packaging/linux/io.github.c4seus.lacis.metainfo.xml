@@ -40,10 +40,16 @@
       <li xml:lang="fr">Annonces BODACC de chaque entreprise, sous forme de frise</li>
       <li>Warning signals such as mass domiciliation or phoenix schemes</li>
       <li xml:lang="fr">Signaux d'alerte comme la domiciliation de masse ou le schéma phénix</li>
+      <li>Revenue and net income of each company, and a check against the national register of asset freezes</li>
+      <li xml:lang="fr">Chiffre d'affaires et résultat net de chaque entreprise, et vérification dans le registre national des gels des avoirs</li>
       <li>Homonyms proposed with their reasons, never merged without your decision</li>
       <li xml:lang="fr">Homonymes proposés avec leurs raisons, jamais fusionnés sans votre décision</li>
       <li>Raw responses stored and fingerprinted, and every request logged</li>
       <li xml:lang="fr">Réponses brutes conservées avec leur empreinte, et chaque requête journalisée</li>
+      <li>Notes, verdicts and a report in Markdown or PDF that gives its evidence</li>
+      <li xml:lang="fr">Notes, verdicts et rapport en Markdown ou en PDF qui donne ses preuves</li>
+      <li>Exports to JSON, Obsidian, Gephi, Maltego and a standalone HTML page</li>
+      <li xml:lang="fr">Exports vers JSON, Obsidian, Gephi, Maltego et une page HTML autonome</li>
     </ul>
     <p>
       Each investigation is a local SQLite file. Nothing leaves your computer except the
