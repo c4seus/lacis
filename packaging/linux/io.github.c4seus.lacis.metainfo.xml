@@ -113,6 +113,12 @@
   </screenshots>
 
   <releases>
+    <release version="1.1.1" date="2026-12-17" type="stable">
+      <description>
+        <p>Associations are named as such instead of companies, and left out of the warning signals, which describe patterns of companies.</p>
+        <p xml:lang="fr">Les associations sont nommées comme telles et non plus comme des entreprises, et laissées de côté par les signaux d'alerte, qui décrivent des pratiques d'entreprises.</p>
+      </description>
+    </release>
     <release version="1.1.0" date="2026-12-17" type="stable">
       <description>
         <p>Due diligence checks: the revenue and net income of each company by year, two warning signals on falling revenue and repeated losses, and the comparison of people and companies with the national register of asset freezes, downloaded on demand. Investigations opened with 1.1.0 can no longer be opened with an older version.</p>

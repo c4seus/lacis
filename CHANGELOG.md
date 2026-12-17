@@ -2,7 +2,9 @@
 
 All notable changes to Lacis are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow the [versioning policy](docs/versioning.md).
 
-## [Unreleased]
+## [1.1.1] - 2026-12-17
+
+This version names associations as such and leaves them out of the warning signals, which describe patterns of companies.
 
 ### Fixed
 
