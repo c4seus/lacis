@@ -4,6 +4,7 @@ import sqlite3
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 
+from lacis import __version__
 from lacis.signals.context import InvestigationContext
 from lacis.signals.engine import SignalEngine
 from lacis.signals.store import SignalReport, SignalStore
@@ -27,7 +28,9 @@ def configuration_fingerprint(engine: SignalEngine) -> str:
         }
         for name, settings in engine.configuration.items()
     }
-    text = json.dumps(described, sort_keys=True, ensure_ascii=False)
+    text = json.dumps(
+        {"version": __version__, "rules": described}, sort_keys=True, ensure_ascii=False
+    )
 
     return hashlib.sha256(text.encode()).hexdigest()
 
