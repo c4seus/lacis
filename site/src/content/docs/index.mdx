@@ -43,7 +43,7 @@ Partez d'une entreprise et Lacis tire les fils : qui la dirige, quelles autres 
         La frise des annonces raconte ce qui est arrivé à chaque entreprise, et quand : créations, modifications, procédures collectives, radiations.
     </Card>
     <Card title="Signaux d'alerte" icon="warning">
-        Des règles explicables repèrent la domiciliation de masse, les sociétés éphémères en série, le schéma phénix, les rafales de créations et les transferts de siège à l'étranger. Chaque signal donne sa gravité, son score et une explication chiffrée.
+        Des règles explicables repèrent la domiciliation de masse, les sociétés éphémères en série, le schéma phénix, les rafales de créations, les transferts de siège à l'étranger, la chute du chiffre d'affaires et les pertes répétées. Chaque signal donne sa gravité, son score et une explication chiffrée.
     </Card>
     <Card title="Homonymes" icon="question-circle">
         Deux personnes ne sont jamais fusionnées sur une simple ressemblance. Lacis propose un rapprochement avec son niveau de confiance et ses raisons, et c'est vous qui décidez.
@@ -53,9 +53,31 @@ Partez d'une entreprise et Lacis tire les fils : qui la dirige, quelles autres 
     </Card>
 </CardGrid>
 
+## Les vérifications de vigilance
+
+<CardGrid>
+    <Card title="Chiffres clés" icon="analytics">
+        Le chiffre d'affaires et le résultat net de chaque entreprise, exercice par exercice, tels que le registre national les publie, avec la réponse dont ils proviennent.
+    </Card>
+    <Card title="Gels des avoirs" icon="padlock">
+        Les personnes et les entreprises de l'enquête sont comparées à une copie locale du registre national des gels de la DG Trésor, téléchargé en entier : aucun nom n'est envoyé. Chaque correspondance attend votre décision.
+    </Card>
+</CardGrid>
+
 ## La preuve de chaque fait
 
 Chaque réponse des API publiques est conservée telle quelle, avec sa date et son empreinte SHA-256. Chaque entité du graphe renvoie aux réponses qui l'ont produite, et le journal de collecte garde la trace de chaque requête. Vous savez d'où vient chaque information, et vous pouvez le montrer.
+
+## Du constat au rapport
+
+<CardGrid>
+    <Card title="Notes, tags et verdicts" icon="pencil">
+        Notez ce que vous concluez sur chaque entité, classez-la et donnez-lui un verdict. Vos conclusions restent à part des faits collectés, qu'elles ne modifient jamais.
+    </Card>
+    <Card title="Rapport et exports" icon="document">
+        Un rapport en Markdown ou en PDF balisé, dont chaque constat renvoie à ses preuves, et des exports vers JSON, Obsidian, Gephi, Maltego et une page HTML autonome.
+    </Card>
+</CardGrid>
 
 ## Libre, local et sans compte
 
@@ -64,7 +86,7 @@ Chaque réponse des API publiques est conservée telle quelle, avec sa date et s
         Lacis est publié sous licence GPL 3.0 ou ultérieure. Son code source est ouvert : vous pouvez l'étudier, le modifier et le partager.
     </Card>
     <Card title="Sans compte" icon="approve-check-circle">
-        Ni inscription ni clé d'API. Lacis interroge directement l'API Recherche d'entreprises et le BODACC, des données ouvertes publiées par l'État.
+        Ni inscription ni clé d'API. Lacis interroge directement l'API Recherche d'entreprises, le BODACC et le registre des gels de la DG Trésor, des données ouvertes publiées par l'État.
     </Card>
     <Card title="Sur votre ordinateur" icon="laptop">
         Chaque enquête est un fichier SQLite local. Rien ne quitte votre ordinateur, à part les requêtes publiques que vous déclenchez.
@@ -84,7 +106,7 @@ Lacis travaille sur des données d'entreprises publiques, publiées légalement.
 
 ## La suite
 
-Rapports d'enquête en PDF, exports vers Obsidian, Gephi et Maltego, paquets dans les dépôts des distributions, recherche des sociétés d'un dirigeant à l'étranger, pivots depuis le site web d'une arnaque : la feuille de route décrit ce que préparent les prochaines versions.
+Recherche des sociétés d'un dirigeant à l'étranger, pivots depuis le site web d'une arnaque, paquets dans les dépôts des distributions : la feuille de route décrit ce que préparent les prochaines versions.
 
 <LinkButton href="/lacis/feuille-de-route/" variant="secondary" icon="right-arrow">
     La feuille de route

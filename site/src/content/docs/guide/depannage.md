@@ -33,7 +33,7 @@ La liste n'affiche que les 25 premiers résultats. Précisez la recherche, avec 
 
 ### « Le service … ne répond pas. Vérifiez votre connexion à Internet, puis réessayez. »
 
-Lacis n'a pas pu joindre le registre ou le BODACC. Vérifiez votre connexion, et le pare-feu ou le proxy de votre réseau : Lacis doit pouvoir joindre `recherche-entreprises.api.gouv.fr` et `bodacc-datadila.opendatasoft.com`.
+Lacis n'a pas pu joindre le registre, le BODACC ou la DG Trésor. Vérifiez votre connexion, et le pare-feu ou le proxy de votre réseau : Lacis doit pouvoir joindre `recherche-entreprises.api.gouv.fr`, `bodacc-datadila.opendatasoft.com` et, pour le [registre des gels](/lacis/guide/registre-des-gels/), `gels-avoirs.dgtresor.gouv.fr`.
 
 ### « Le service … limite le nombre de requêtes. » ou « … est momentanément indisponible »
 

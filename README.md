@@ -8,12 +8,9 @@
 
 **Desktop OSINT tool that maps French companies, their directors and addresses into a sourced link graph, and flags patterns worth a closer look.**
 
-Start from one company and Lacis pulls the threads: who runs it, which other companies those people run, who else is registered at the same address, and what the BODACC published about each of them. Explainable rules then flag the patterns that deserve a review, such as mass domiciliation, serial short-lived companies or phoenix schemes. Every fact in the graph links back to the exact response it came from, with its date and its SHA-256 fingerprint.
+Start from one company and Lacis pulls the threads: who runs it, which other companies those people run, who else is registered at the same address, and what the BODACC published about each of them. It reads the yearly figures of each company and compares people and companies with the national register of asset freezes. Explainable rules then flag the patterns that deserve a review, such as mass domiciliation, phoenix schemes or repeated losses. Every fact in the graph links back to the exact response it came from, with its date and its SHA-256 fingerprint, and the report of the investigation cites that evidence.
 
 The [website of Lacis](https://c4seus.github.io/lacis/) presents it and holds its [user guide](https://c4seus.github.io/lacis/guide/), in French, like its interface.
-
-> [!NOTE]
-> **Lacis is in its `0.y` phase.** The interface, the investigation format and the rule configuration can still change between minor versions, as described in the [versioning policy](docs/versioning.md).
 
 <img alt="The investigation window of Lacis: the review queue on the left, the link graph of a fictional investigation in the centre, and the details of the company DUPONT SERVICES on the right, with its warning signal and its BODACC notices" src="docs/images/screenshot-light.png">
 
@@ -36,6 +33,8 @@ Lacis does the pivots and keeps the evidence:
 - **Signals that tell you where to look.** Each signal has a severity, a score and a one-sentence explanation with figures, and points to the entities that justify it. A signal prioritises the investigation; it does not conclude it.
 - **Evidence by design.** Raw responses are stored and hashed. Every entity lists the requests that produced it. A collection log records every call.
 - **Homonyms made visible.** Two people are never merged on a mere resemblance. A match is proposed with a confidence level and its reasons, and the investigator decides.
+- **Due diligence without leaks.** The register of asset freezes is downloaded whole and compared on your computer: no name you check is sent anywhere.
+- **A deliverable at the end.** Notes, tags and verdicts record what you conclude, apart from the collected facts, and the report gives the evidence of each finding.
 - **Local only.** Each investigation is a SQLite file on your disk. Nothing leaves your computer except the public requests you trigger.
 - **Built for French data.** SIREN, SIRET, directors that are people or companies, month of birth, non-diffusible companies, companies registered abroad.
 
@@ -47,13 +46,18 @@ Lacis brings the capabilities of the former web prototype to the desktop, with t
 - **Search** in the national company register by name, SIREN, SIRET, director or address, and adding results to the investigation.
 - **Pivots** from a company to its establishments, addresses and directors; from a person to the companies of every director who bears their name; from an address to every company registered there; with a depth from 1 to 3 and a cap on new entities.
 - **BODACC notices** for each company, grouped by family, with the court, the judgment, a link to bodacc.fr and the fingerprint of the response.
+- **Key figures**: the revenue and net income of each company, year by year, as the company register publishes them, with the response they come from.
+- **Asset freeze checks** against a local copy of the national register of asset freezes of the DG Trésor: people by name, date of birth and nationality, companies by name and SIREN. Each match comes with its confidence and its reasons, and waits for the decision of the investigator.
 - **Homonym review** with "certain", "probable" and "weak" matches and their reasons. Two people are never merged without a decision of the investigator, and a decision can be withdrawn at any time.
 - **Evidence** for every entity and link: the raw responses it came from, with their SHA-256 fingerprint, and a log of every request.
 - **Foreign entities**: foreign companies that run a French company, and companies under foreign law registered in France.
-- **Warning signals** from configurable rules: mass domiciliation, serial short-lived companies, phoenix scheme, burst of creations, registered office moved abroad.
+- **Warning signals** from configurable rules: mass domiciliation, serial short-lived companies, phoenix scheme, burst of creations, registered office moved abroad, falling revenue and repeated losses.
+- **Notes, tags and verdicts** on every entity, kept apart from the collected facts.
+- **Report** previewed in Lacis and exported in Markdown or as a tagged PDF, with an appendix of the evidence it relies on.
+- **Exports** to JSON, an Obsidian vault, Gephi, Maltego and a standalone HTML page.
 - **Main window**: the « À examiner » review queue, the interactive graph, and the details panel with its « Fiche », « Entités » and « Journal » tabs.
-- **Light and dark themes**, following the system by default.
-- **Keyboard and screen reader foundations**: accessible names, logical focus order and visible focus everywhere.
+- **Light, dark and high contrast themes**, following the system by default.
+- **Accessibility**: a list view of the graph for screen readers, text up to 200%, reduced motion and no information given by colour alone, audited against WCAG 2.2 level AA with Orca and NVDA.
 - **Packages** for Debian, Fedora, Arch Linux and Windows.
 
 The changes of each version are listed in the [changelog](CHANGELOG.md), the issues of the next versions are grouped in the [milestones](https://github.com/c4seus/lacis/milestones), and version numbers follow the [versioning policy](docs/versioning.md).
@@ -64,10 +68,11 @@ Lacis queries public French open data only:
 
 | Source | Content |
 |---|---|
-| [API Recherche d'entreprises](https://recherche-entreprises.api.gouv.fr/) | Companies, establishments, directors and addresses from SIRENE and the RNE |
+| [API Recherche d'entreprises](https://recherche-entreprises.api.gouv.fr/) | Companies, establishments, directors and addresses from SIRENE and the RNE, and, for some companies, their revenue and net income |
 | [BODACC](https://www.bodacc.fr/) | Official notices: creations, changes, insolvency proceedings, removals |
+| [Registre national des gels](https://www.data.gouv.fr/datasets/registre-national-des-gels) | Asset freezes in force in France, published by the DG Trésor |
 
-Requests are rate limited below the quota of each API, retried on temporary errors and cached per investigation.
+Requests are rate limited below the quota of each API, retried on temporary errors and cached per investigation. The register of asset freezes is downloaded whole, only when you ask for it, and shared by every investigation.
 
 ## Installation
 
