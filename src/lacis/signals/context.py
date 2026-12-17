@@ -1,6 +1,7 @@
 import sqlite3
 from datetime import date
 
+from lacis.graph.associations import is_association
 from lacis.identity.identities import PersonIdentities
 from lacis.storage.entities import Entity, EntityKind, Link, LinkKind
 from lacis.storage.finances import FinanceStore, FinancialYear
@@ -17,8 +18,18 @@ class InvestigationContext:
         self.notice_store = NoticeStore(connection)
         self.finance_store = FinanceStore(connection)
         self.computed_identities: dict[bool, PersonIdentities] = {}
-        self.entities = {entity.identifier: entity for entity in self.graph_store.entities()}
-        self.links = self.graph_store.links()
+        entities = self.graph_store.entities()
+        associations = {entity.identifier for entity in entities if is_association(entity)}
+        self.entities = {
+            entity.identifier: entity
+            for entity in entities
+            if entity.identifier not in associations
+        }
+        self.links = [
+            link
+            for link in self.graph_store.links()
+            if associations.isdisjoint((link.source, link.target))
+        ]
         self.links_by_entity: dict[str, list[Link]] = {}
 
         for link in self.links:
