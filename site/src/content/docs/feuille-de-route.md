@@ -5,7 +5,7 @@ description: "Ce que préparent les prochaines versions de Lacis : recherche de
 
 Cette page décrit ce que les prochaines versions de Lacis vous permettront de faire, dans l'ordre où elles sortiront. Elle ne donne pas de date : une version sort quand elle est prête et testée. Le [journal des modifications](https://github.com/c4seus/lacis/blob/develop/CHANGELOG.md) liste ce que contiennent les versions déjà publiées.
 
-## Lacis 1.1.0 : ponts vers l'étranger
+## Lacis 1.2.0 : ponts vers l'étranger
 
 Découvrez si un dirigeant français a des sociétés hors de France, sans que Lacis devienne un registre international. Les sources étrangères ne sont interrogées que depuis la fiche d'une personne ou d'une entreprise, pour répondre à une question précise.
 
@@ -16,9 +16,9 @@ Découvrez si un dirigeant français a des sociétés hors de France, sans que L
 - Les clés d'API des sources qui en demandent, rangées dans le trousseau du système et jamais écrites en clair.
 - Un rapport plus complet : les entités de l'enquête avec leurs liens, et vos décisions sur les homonymes parmi les constats.
 
-[Le détail de la version 1.1.0](https://github.com/c4seus/lacis/milestone/5)
+[Le détail de la version 1.2.0](https://github.com/c4seus/lacis/milestone/5)
 
-## Lacis 1.2.0 : pivots web
+## Lacis 1.3.0 : pivots web
 
 Partez du site web d'une arnaque et remontez jusqu'aux entreprises et aux personnes qui sont derrière.
 
@@ -27,9 +27,9 @@ Partez du site web d'une arnaque et remontez jusqu'aux entreprises et aux person
 - Le SIREN affiché dans les mentions légales d'un site, qui relie le domaine à l'entreprise.
 - Des pages lues comme du texte, sans script ni ressource distante, et seulement après votre accord.
 
-[Le détail de la version 1.2.0](https://github.com/c4seus/lacis/milestone/3)
+[Le détail de la version 1.3.0](https://github.com/c4seus/lacis/milestone/3)
 
-## Lacis 1.3.0 : installation par les dépôts
+## Lacis 1.4.0 : installation par les dépôts
 
 Installez Lacis et recevez ses mises à jour avec le gestionnaire de paquets de votre distribution, sans télécharger chaque version à la main.
 
@@ -37,7 +37,7 @@ Installez Lacis et recevez ses mises à jour avec le gestionnaire de paquets de 
 - Des infobulles qui restent à l'écran jusqu'à ce que vous les fermiez.
 - Une recherche au clavier qui ne se déclenche plus pendant que vous écrivez dans un champ ou parcourez une liste.
 
-[Le détail de la version 1.3.0](https://github.com/c4seus/lacis/milestone/7)
+[Le détail de la version 1.4.0](https://github.com/c4seus/lacis/milestone/7)
 
 ## Proposer un besoin
 
