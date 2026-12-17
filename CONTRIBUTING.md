@@ -302,7 +302,7 @@ Version numbers follow the [versioning policy](docs/versioning.md). The version 
    - in `CHANGELOG.md`, rename the `[Unreleased]` section to `[X.Y.Z] - YYYY-MM-DD`, with the day of the release;
    - in `packaging/linux/io.github.c4seus.lacis.metainfo.xml`, make the first `<release>` the version `X.Y.Z`, with the same date and `type="stable"`;
    - in `site/src/content/docs/feuille-de-route.md`, remove the section of `X.Y.Z` and update the sections of the next versions from their milestones. A test fails while the roadmap still lists a released version.
-3. Open a pull request from `develop` to `main`, titled `Release X.Y.Z`.
+3. Open a pull request from `develop` to `main`, titled `Release X.Y.Z`. When it conflicts after a patch release, open it from a release branch instead, as [Releasing after a patch release](#releasing-after-a-patch-release) explains.
 4. Merge it with **Create a merge commit**. Never rebase or squash a release: `main` must keep the commits of `develop` as they are.
 5. Tag the merge commit and push the tag:
 
@@ -343,7 +343,31 @@ A pre-release follows the same steps with a tag such as `v0.2.0rc1`, without the
 
    `vX.Y.Z^1..vX.Y.Z^2` selects the commits of the fix branch: those reachable from the fix, the second parent of the merge commit, and not from `main` before the merge, its first parent.
 
-`main` is never merged into `develop`: the ruleset of `develop` requires a linear history. The commits of the fix exist twice, with different identifiers but the same changes, and git merges them without conflict at the next release.
+`main` is never merged into `develop`: the ruleset of `develop` requires a linear history. The commits of the fix exist twice, with different identifiers but the same changes. Git merges them at the next release, unless `develop` has changed the same lines since.
+
+### Releasing after a patch release
+
+When `develop` changes the lines of a patch release after it, the pull request of the next release from `develop` to `main` conflicts. The conflict cannot be resolved on `develop`, whose history must stay linear. `develop` already has the changes of the patch release, so the release goes through a branch that records `main` as merged and keeps the content of `develop`:
+
+1. Check that `develop` has every commit of `main` since the previous minor release, here `vA.B.0`:
+
+   ```bash
+   git fetch origin
+   git cherry -v origin/develop origin/main vA.B.0
+   ```
+
+   Each line must start with `-`: `develop` has the same change. A line that starts with `+` is a commit whose change `develop` lacks, or has with another patch, for example after a conflict: check `develop` before going on.
+
+2. Create the release branch from `develop`, and merge `main` into it without taking any of its changes:
+
+   ```bash
+   git switch develop && git pull
+   git switch -c release/X.Y.Z
+   git merge -s ours origin/main -m "Merge branch 'main' into release/X.Y.Z"
+   git push -u origin release/X.Y.Z
+   ```
+
+3. Open the pull request `Release X.Y.Z` from `release/X.Y.Z` to `main`, then go on from the fourth step of a minor release.
 
 ## Dependencies
 
