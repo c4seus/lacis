@@ -3,12 +3,15 @@ import re
 import httpx
 
 from lacis.collectors.endpoints import (
+    ASSET_FREEZES_HOST,
     BODACC_HOST,
     BODACC_RECORDS_PATH,
     COMPANY_REGISTER_HOST,
     COMPANY_SEARCH_PATH,
     MAXIMUM_COMPANIES_PER_PAGE,
     MAXIMUM_NOTICES_PER_PAGE,
+    PUBLICATION_DATE_PATH,
+    REGISTER_FILE_PATH,
 )
 from lacis.collectors.fictional_records import (
     FictionalCompany,
@@ -25,6 +28,8 @@ SIRET_LENGTH = 14
 DEFAULT_COMPANIES_PER_PAGE = 10
 DEFAULT_NOTICES_PER_PAGE = 10
 REGISTER_FILTER = re.compile(r'^\s*registre\s*=\s*"(?P<siren>[0-9 ]+)"\s*$')
+PUBLICATION_DATE_ROUTE = (ASSET_FREEZES_HOST, PUBLICATION_DATE_PATH)
+REGISTER_FILE_ROUTE = (ASSET_FREEZES_HOST, REGISTER_FILE_PATH)
 NOTICE_ORDERS = {"dateparution asc": False, "dateparution": False, "dateparution desc": True}
 
 
@@ -80,6 +85,13 @@ class FakeApi:
 
             if route == ("GET", BODACC_HOST, BODACC_RECORDS_PATH):
                 return httpx.Response(200, json=self.search_notices(request.url.params))
+            register = self.scenario.asset_freezes
+
+            if register is not None and route == ("GET", *PUBLICATION_DATE_ROUTE):
+                return httpx.Response(200, json=register.published_at)
+
+            if register is not None and route == ("GET", *REGISTER_FILE_ROUTE):
+                return httpx.Response(200, json=register.record())
         except InvalidParameterError as invalid_parameter:
             return self.invalid_parameter_response(request, invalid_parameter)
 

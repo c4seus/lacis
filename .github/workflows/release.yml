@@ -64,6 +64,7 @@ jobs:
           test -f "dist/lacis-$VERSION.tar.gz"
       - name: Install Qt runtime libraries
         run: |
+          grep -rl packages.microsoft.com /etc/apt/sources.list.d | xargs --no-run-if-empty sudo rm --
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
             libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3

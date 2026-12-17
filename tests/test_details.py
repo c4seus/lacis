@@ -7,18 +7,22 @@ import httpx
 import pytest
 
 from fake_time import FakeTime
+from freeze_registers import PUBLISHED_AT, listed_company
 from graph_scenario import PlumbersScenario, phoenix_report, plumbers_scenario
 from investigation_builder import COLLECTED_AT, COURT, InvestigationBuilder
 from lacis.collectors.bodacc import Bodacc
 from lacis.collectors.company_register import CompanyRegister
 from lacis.collectors.fake_api import FakeApi
 from lacis.collectors.fake_plumbers import FAKE_PLUMBERS_SCENARIO
+from lacis.collectors.fictional_records import FictionalFreeze
+from lacis.collectors.freeze_records import FrozenRecord, frozen_record
 from lacis.collectors.http_client import CollectorHttpClient, CollectorTiming
 from lacis.collectors.rate_limiting import RateLimiters
 from lacis.details import (
     Badge,
     BadgeTone,
     EntityDetails,
+    FinancialYearLine,
     NoticeLine,
     Reference,
     entity_details,
@@ -36,6 +40,8 @@ from lacis.storage.entities import (
     mandate_link,
 )
 from lacis.storage.errors import TamperedResponseError
+from lacis.storage.finances import FinancialYear
+from lacis.storage.freeze_decisions import FreezeDecision, FreezeDecisionStore
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.notices import NoticeFamily, NoticeRole
@@ -897,3 +903,105 @@ def test_every_family_of_notice_has_its_label() -> None:
         "Radiation",
         "Divers",
     }
+
+
+def test_a_company_shows_its_figures_newest_year_first_with_their_source(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    company = builder.company("CHAUFFAGE DES TILLEULS")
+    builder.finances(
+        company, (FinancialYear(2023, 395000, None), FinancialYear(2024, 380000, -25000))
+    )
+
+    # WHEN
+    details = details_of(builder, company)
+
+    # THEN
+    assert details.finances is not None
+    assert details.finances.years == (
+        FinancialYearLine(2024, "380\u202f000\u00a0€", "\u221225\u202f000\u00a0€"),
+        FinancialYearLine(2023, "395\u202f000\u00a0€", "Non publié"),
+    )
+    assert details.finances.source.response_identifier == builder.response.identifier
+    assert details.finances.source.source_name == "Recherche d'entreprises"
+
+
+def test_a_company_never_read_from_the_register_shows_no_figures(
+    builder: InvestigationBuilder,
+) -> None:
+    # GIVEN
+    company = builder.company("HOLDING DES TILLEULS")
+
+    # WHEN
+    details = details_of(builder, company)
+
+    # THEN
+    assert details.finances is None
+
+
+def frozen(freeze: FictionalFreeze) -> FrozenRecord:
+    record = frozen_record(freeze.record())
+
+    assert record is not None
+
+    return record
+
+
+def test_a_confirmed_freeze_is_shown_with_its_regime_and_the_date_of_the_measure(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    store = FreezeDecisionStore(builder.connection)
+    record = frozen(listed_company(90002, "ACME PLOMBERIE"))
+    store.record(scenario.acme, record, PUBLISHED_AT, FreezeDecision.CONFIRMED)
+
+    # WHEN
+    details = details_of(builder, scenario.acme)
+
+    # THEN
+    [line] = details.freezes
+    assert details.badges[0] == Badge("Gel des avoirs", BadgeTone.CLOSED)
+    assert line.text == "Visée par une mesure de gel"
+    assert line.listed_name == "ACME PLOMBERIE"
+    assert line.regime == "UE Régime fictif - R (UE) 2026/9000"
+    assert line.measure == (
+        "Mesure (UE) 2026/9001 du 12/03/2026 · fiche 90002 du registre publié le 28/11/2026"
+    )
+    assert line.written_date.startswith("Décision prise le ")
+    assert line.spoken == (
+        "Visée par une mesure de gel\u00a0: ACME PLOMBERIE, UE Régime fictif - R (UE) "
+        f"2026/9000, {line.measure}, {line.written_date.lower()}"
+    )
+    assert (line.entity.identifier, line.entity.label) == (scenario.acme, "ACME PLOMBERIE")
+
+
+def test_a_set_aside_match_is_listed_without_badge_after_the_confirmed_ones(
+    builder: InvestigationBuilder, scenario: PlumbersScenario
+) -> None:
+    # GIVEN
+    store = FreezeDecisionStore(builder.connection)
+    unclear = FrozenRecord(90001, "Personne morale", "")
+    store.record(scenario.acme, unclear, PUBLISHED_AT, FreezeDecision.SET_ASIDE)
+
+    # WHEN
+    set_aside = details_of(builder, scenario.acme)
+    store.record(
+        scenario.acme,
+        frozen(listed_company(90002, "ACME PLOMBERIE")),
+        PUBLISHED_AT,
+        FreezeDecision.CONFIRMED,
+    )
+    both = details_of(builder, scenario.acme)
+
+    # THEN
+    [line] = set_aside.freezes
+    assert Badge("Gel des avoirs", BadgeTone.CLOSED) not in set_aside.badges
+    assert line.text == "Correspondance écartée"
+    assert line.listed_name == "Fiche 90001"
+    assert line.regime == "Régime non précisé"
+    assert line.measure == (
+        "Date de la mesure non précisée · fiche 90001 du registre publié le 28/11/2026"
+    )
+    assert [line.record.identifier for line in both.freezes] == [90002, 90001]
+    assert details_of(builder, scenario.holding).freezes == ()

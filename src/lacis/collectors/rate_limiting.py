@@ -8,6 +8,7 @@ from lacis.storage.responses import ResponseSource
 REQUESTS_PER_SECOND = {
     ResponseSource.COMPANY_REGISTER: 6,
     ResponseSource.BODACC: 5,
+    ResponseSource.ASSET_FREEZES: 1,
 }
 WINDOW_SECONDS = 1.0
 

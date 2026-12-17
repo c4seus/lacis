@@ -34,6 +34,7 @@ from lacis.exports.pdf_report import (
 from lacis.exports.report import ReportBuilder, ReportContent
 from lacis.exports.sections import ReportSection
 from lacis.storage.expansion_log import ExpansionLog, ExpansionOperation, RecordedExpansion
+from lacis.storage.finances import FinancialYear
 from lacis.storage.investigations import Investigation
 from lacis.storage.notes import NoteStore
 from lacis.storage.verdicts import Verdict, VerdictStore
@@ -52,6 +53,7 @@ SECTIONS = (
     "Synthèse",
     "Méthode",
     "Constats",
+    "Chiffres clés",
     "Signaux",
     "Notes",
     "Réserves",
@@ -228,6 +230,23 @@ def test_the_pdf_keeps_the_date_of_an_expansion_on_one_line(
         for line in page.extract_text().splitlines()
     ]
     assert any(line.startswith(" ".join(written_moment(EXPANDED_AT).split())) for line in lines)
+
+
+@needs_weasyprint
+def test_the_pdf_shows_the_key_figures_of_a_company(
+    builder: InvestigationBuilder, scenario: PlumbersScenario, tmp_path: Path
+) -> None:
+    # GIVEN
+    builder.finances(scenario.acme, (FinancialYear(2024, 640000, -31000),))
+    destination = tmp_path / "rapport.pdf"
+
+    # WHEN
+    write_pdf_report(content_of(builder, scenario), destination)
+
+    # THEN
+    text = " ".join(" ".join(page.extract_text().split()) for page in PdfReader(destination).pages)
+    assert "Exercice Chiffre d'affaires Résultat net" in text
+    assert re.search(r"2024 640\s?000\s?€ \u221231\s?000\s?€", text)
 
 
 @needs_weasyprint

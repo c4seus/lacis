@@ -3,6 +3,9 @@ from datetime import date
 from lacis.storage.entities import Entity
 
 FIRST_PLURAL = 2
+UNPUBLISHED_AMOUNT_TEXT = "Non publié"
+THOUSANDS_SEPARATOR = "\u202f"
+MINUS_SIGN = "\u2212"
 
 
 def parsed_date(value: object) -> date | None:
@@ -25,6 +28,19 @@ def french_date(day: date) -> str:
 
 def counted(count: int, singular: str, plural: str) -> str:
     return f"{count} {singular if count < FIRST_PLURAL else plural}"
+
+
+def written_amount(amount: int | None) -> str:
+    if amount is None:
+        return UNPUBLISHED_AMOUNT_TEXT
+    digits = f"{abs(amount):,}".replace(",", THOUSANDS_SEPARATOR)
+    sign = MINUS_SIGN if amount < 0 else ""
+
+    return f"{sign}{digits}\u00a0€"
+
+
+def written_share(share: float) -> str:
+    return f"{round(share * 100)}\u00a0%"
 
 
 def creation_date(company: Entity) -> date | None:

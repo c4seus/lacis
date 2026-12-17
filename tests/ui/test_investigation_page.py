@@ -781,7 +781,7 @@ def queue_rows(window: MainWindow) -> list[QueueRow]:
     return window.investigation_page.queue_column.review_list.rows
 
 
-def test_the_queue_shows_signals_homonyms_and_leads(window: MainWindow) -> None:
+def test_the_queue_shows_signals_homonyms_freezes_and_leads(window: MainWindow) -> None:
     # WHEN
     review_list = window.investigation_page.queue_column.review_list
 
@@ -789,10 +789,13 @@ def test_the_queue_shows_signals_homonyms_and_leads(window: MainWindow) -> None:
     assert [label.accessibleName() for label in review_list.group_labels] == [
         "Rafale de créations · faible",
         "Homonymes à vérifier",
+        "Gels des avoirs à vérifier",
         "Pistes non étendues",
     ]
     assert [label.text() for label in review_list.empty_labels] == [
-        "Aucun rapprochement en attente"
+        "Aucun rapprochement en attente",
+        "Registre des gels non téléchargé\u00a0: mettez-le à jour dans la fenêtre Sources du "
+        "menu Édition.",
     ]
     assert len(review_list.expand_buttons) == 5
 

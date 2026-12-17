@@ -1,11 +1,15 @@
+from dataclasses import replace
+
 from PySide6.QtCore import QObject
 from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
 from accessibility_checks import interface_of, press
+from lacis.collectors.freeze_records import FrozenRecord
 from lacis.design.icons import IconFactory
 from lacis.graph.leads import Lead
+from lacis.identity.freeze_matches import FreezeMatch
 from lacis.identity.homonyms import (
     Confidence,
     FirstNameRelation,
@@ -226,3 +230,15 @@ def test_a_widget_without_a_role_keeps_the_interface_of_qt(qtbot: QtBot) -> None
 
     # THEN
     assert not isinstance(interface_of(widget), DescribedWidget)
+
+
+def test_the_queue_summary_counts_the_matches_with_the_register_of_freezes() -> None:
+    # GIVEN
+    record = FrozenRecord(90001, "Personne physique", "MARTIN", ("Paul",))
+    match = FreezeMatch("person:1", "Paul MARTIN", EntityKind.PERSON, record, Confidence.WEAK, ())
+
+    # WHEN
+    summary = queue_summary(replace(overview_with(homonyms=0, leads=1), freeze_proposals=(match,)))
+
+    # THEN
+    assert summary == "signaux indisponibles, 0 homonyme, 1 gel à vérifier, 1 piste"

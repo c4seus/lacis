@@ -1,6 +1,6 @@
 ---
 title: Comprendre les signaux d'alerte
-description: "Lire les signaux d'alerte de Lacis, comprendre leurs cinq règles, leur gravité et leur score, et régler leurs seuils dans le fichier signals.toml."
+description: "Lire les signaux d'alerte de Lacis, comprendre leurs sept règles, leur gravité et leur score, et régler leurs seuils dans le fichier signals.toml."
 ---
 
 import ThemedScreenshot from "../../../components/ThemedScreenshot.astro";
@@ -30,7 +30,7 @@ L'onglet **Signaux** du panneau de droite n'est pas encore rempli dans cette ver
 
 Choisir une entité citée par un signal la sélectionne dans le graphe et ouvre sa fiche.
 
-## Les cinq règles
+## Les sept règles
 
 | Règle | Ce qu'elle relève |
 | --- | --- |
@@ -39,10 +39,14 @@ Choisir une entité citée par un signal la sélectionne dans le graphe et ouvre
 | Sociétés éphémères en série | Un dirigeant d'au moins 5 entreprises de l'enquête, dont au moins 3 ont fermé moins de 18 mois après leur création. |
 | Schéma phénix | Une entreprise fermée après une procédure collective, et une entreprise de même activité, sous le même dirigeant, créée dans les 12 mois qui précèdent ou suivent la fermeture. |
 | Rafale de créations | Au moins 3 entreprises créées en 90 jours sous le même dirigeant ou à la même adresse, ou au moins 5 en 30 jours dans la même activité et le même département. |
+| Chute du chiffre d'affaires | Une entreprise dont le chiffre d'affaires a baissé d'au moins la moitié d'un exercice au suivant. |
+| Pertes répétées | Une entreprise en perte au moins 3 exercices de suite. |
 
 Les règles qui portent sur les dirigeants comptent les mandats des personnes que vous avez reconnues comme la même. Elles écartent les rôles de contrôle, comme les commissaires aux comptes et les mandataires judiciaires.
 
 Le registre ne relie pas les mandats d'une même personne : chacune de ses entreprises en donne une fiche distincte. Tant que vous ne les avez pas reconnues comme la même personne, sur la page [Vérifier les homonymes](/lacis/guide/homonymes/), ces règles comptent un dirigeant par entreprise.
+
+Les deux règles financières lisent les [chiffres clés](/lacis/guide/chiffres-cles/) que le registre publie : une entreprise doit avoir au moins deux exercices consécutifs pour être examinée. L'explication du signal cite les exercices et les montants, et le relevé le plus marqué quand il y en a plusieurs : la plus forte baisse, ou la plus longue suite de pertes. Ces règles relèvent une piste, pas une faute : une entreprise en lancement perd souvent de l'argent, et une baisse peut suivre une cession d'activité.
 
 Le transfert du siège à l'étranger se lit dans le pays du nouveau siège que donne l'annonce, ou à défaut dans sa nouvelle adresse, comme « en Belgique » ou « Bruxelles (Belgique) ». Un nom de rue ou de ville, comme « rue d'Italie », ne suffit pas. Une enquête créée avec une version précédente relit ces annonces à son ouverture.
 
@@ -50,7 +54,7 @@ Le transfert du siège à l'étranger se lit dans le pays du nouveau siège que 
 
 Chaque signal a une **gravité**, faible, moyenne ou forte. Chaque règle part d'une gravité de base, que les circonstances relèvent. Un schéma phénix est moyen si l'entreprise fermée a été liquidée ou si un indice s'ajoute, comme la même adresse ou un nom proche, et fort si les deux se cumulent. Une rafale de créations garde la gravité de base, et monte d'un cran quand elle atteint le double du seuil : 6 créations sous un même dirigeant au lieu de 3, par exemple.
 
-Chaque signal a aussi un **score**, de 0 à 1 : la force du constat, multipliée par le poids de la règle. Il départage les signaux de même gravité, et classe les entités dans l'onglet **Entités**.
+Chaque signal a aussi un **score**, de 0 à 1 : la force du constat, multipliée par le poids de la règle. Pour une chute du chiffre d'affaires, la force est la part perdue : 0,61 pour une baisse de 61 %. Il départage les signaux de même gravité, et classe les entités dans l'onglet **Entités**.
 
 ## Régler les seuils
 
@@ -109,6 +113,14 @@ L'adresse est relevée si l'une des deux parts est atteinte, et le signal est pl
 - `activity_minimum_companies = 5` : le nombre de créations d'une rafale par activité et département ;
 - `activity_window_days = 30` : la période, en jours, de cette rafale ;
 - `excluded_legal_forms = []` : les formes juridiques écartées de toutes les rafales, par leur code de catégorie juridique de l'Insee, comme `["6540"]` pour les sociétés civiles immobilières. Par défaut, aucune.
+
+### `revenue_drop`, chute du chiffre d'affaires
+
+- `minimum_drop = 0.5` : la baisse minimale d'un exercice au suivant, en part du chiffre d'affaires de l'exercice précédent, de 0,01 à 1. Par exemple, `0.3` relève une baisse de 30 %.
+
+### `repeated_losses`, pertes répétées
+
+- `minimum_years = 3` : le nombre minimal d'exercices consécutifs en perte, au moins 2.
 
 ### Les réglages des règles sur les dirigeants
 

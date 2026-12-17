@@ -16,13 +16,22 @@ from lacis.collectors.company_register import (
     NaturalPersonDirector,
     company_from,
     disclosed,
+    financial_years_from,
     identifier_in,
 )
 from lacis.collectors.fake_api import FakeApi
 from lacis.collectors.fake_plumbers import FAKE_PLUMBERS_SCENARIO
+from lacis.collectors.fictional_records import (
+    FictionalAddress,
+    FictionalCompany,
+    FictionalEstablishment,
+    FictionalFinancialYear,
+    FictionalScenario,
+)
 from lacis.collectors.http_client import CollectionError, CollectorHttpClient, CollectorTiming
 from lacis.collectors.rate_limiting import RateLimiters
 from lacis.storage.collection_log import CollectionLog
+from lacis.storage.finances import FinancialYear
 from lacis.storage.responses import ResponseStore
 
 Handler = Callable[[httpx.Request], httpx.Response]
@@ -553,3 +562,110 @@ def test_an_unknown_siren_gives_no_sourced_company(register: CompanyRegister) ->
 
     # THEN
     assert sourced_company is None
+
+
+FINANCIAL_ESTABLISHMENT = FictionalEstablishment(
+    "00011",
+    FictionalAddress(
+        "8",
+        "AVENUE",
+        "DES TILLEULS",
+        "81600",
+        "GAILLAC",
+        "81099",
+        "Tarn",
+        "76",
+        "Occitanie",
+        "43.9",
+        "1.9",
+    ),
+    "2018-03-01",
+)
+FINANCIAL_SCENARIO = FictionalScenario(
+    (
+        FictionalCompany(
+            siren="333333333",
+            name="CHAUFFAGE DES TILLEULS",
+            establishments=(FINANCIAL_ESTABLISHMENT,),
+            directors=(),
+            creation_date="2018-03-01",
+            finances=(
+                FictionalFinancialYear(2022, 410000, 12000),
+                FictionalFinancialYear(2024, 380000, -25000),
+                FictionalFinancialYear(2023, 395000, None),
+            ),
+        ),
+        FictionalCompany(
+            siren="444444444",
+            name="ATELIER DES TILLEULS",
+            establishments=(FINANCIAL_ESTABLISHMENT,),
+            directors=(),
+            creation_date="2018-03-01",
+            finances=(FictionalFinancialYear(2024, 98000, 4100),),
+        ),
+        FictionalCompany(
+            siren="555555555",
+            name="REPOS DES TILLEULS",
+            establishments=(FINANCIAL_ESTABLISHMENT,),
+            directors=(),
+            creation_date="2018-03-01",
+        ),
+    ),
+    (),
+)
+
+
+@pytest.mark.parametrize(
+    ("siren", "financial_years"),
+    [
+        (
+            "333333333",
+            (
+                FinancialYear(2024, 380000, -25000),
+                FinancialYear(2023, 395000, None),
+                FinancialYear(2022, 410000, 12000),
+            ),
+        ),
+        ("444444444", (FinancialYear(2024, 98000, 4100),)),
+        ("555555555", ()),
+    ],
+)
+def test_a_company_is_read_with_its_financial_years_newest_first(
+    register_factory: RegisterFactory, siren: str, financial_years: tuple[FinancialYear, ...]
+) -> None:
+    # GIVEN
+    register = register_factory(FakeApi(FINANCIAL_SCENARIO))
+
+    # WHEN
+    company = register.company(siren)
+
+    # THEN
+    assert company is not None
+    assert company.financial_years == financial_years
+
+
+@pytest.mark.parametrize(
+    "finances",
+    [
+        None,
+        [],
+        {"2024": None},
+        {"2024": {"ca": None, "resultat_net": None}},
+        {"2024": {"ca": "beaucoup", "resultat_net": True}},
+        {"dernier": {"ca": 1000, "resultat_net": 10}},
+    ],
+)
+def test_financial_figures_that_cannot_be_read_are_left_out(finances: object) -> None:
+    # WHEN
+    financial_years = financial_years_from(finances)
+
+    # THEN
+    assert financial_years == ()
+
+
+def test_financial_figures_are_read_as_whole_euros() -> None:
+    # WHEN
+    financial_years = financial_years_from({"2024": {"ca": 1250.6, "resultat_net": -10.4}})
+
+    # THEN
+    assert financial_years == (FinancialYear(2024, 1251, -10),)

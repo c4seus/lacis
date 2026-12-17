@@ -1,12 +1,16 @@
 import json
+from dataclasses import replace
 
 from lacis.collectors.fictional_records import (
     FictionalAddress,
     FictionalCompany,
     FictionalEstablishment,
+    FictionalFinancialYear,
+    FictionalFreeze,
     FictionalLegalPerson,
     FictionalNaturalPerson,
     FictionalNotice,
+    FictionalRegister,
     searchable,
     spaced_siren,
     without_accents,
@@ -216,3 +220,108 @@ def test_a_foreign_address_gives_its_city_and_country_like_the_real_api() -> Non
     assert record["code_pays_etranger"] == "99132"
     assert record["code_postal"] is None
     assert record["departement"] is None
+
+
+def test_a_company_without_figures_has_no_finances() -> None:
+    # WHEN
+    record = COMPANY.record([])
+
+    # THEN
+    assert record["finances"] is None
+
+
+def test_the_figures_of_a_company_are_given_by_year() -> None:
+    # GIVEN
+    company = replace(
+        COMPANY,
+        finances=(
+            FictionalFinancialYear(2024, 120000, -3000),
+            FictionalFinancialYear(2023, 150000, None),
+        ),
+    )
+
+    # WHEN
+    record = company.record([])
+
+    # THEN
+    assert record["finances"] == {
+        "2024": {"ca": 120000, "resultat_net": -3000},
+        "2023": {"ca": 150000, "resultat_net": None},
+    }
+
+
+def test_a_fictional_register_gives_its_publication_and_its_records() -> None:
+    # GIVEN
+    register = FictionalRegister(
+        "2026-11-28T10:15:00",
+        (
+            FictionalFreeze(90001, "Personne physique", "EXEMPLE", "Jean"),
+            FictionalFreeze(90002, "Personne morale", "SOCIÉTÉ EXEMPLE"),
+        ),
+    )
+
+    # WHEN
+    record = register.record()
+
+    # THEN
+    assert record == {
+        "Publications": {
+            "DatePublication": "2026-11-28T10:15:00",
+            "PublicationDetail": [
+                {
+                    "IdRegistre": 90001,
+                    "Nature": "Personne physique",
+                    "Nom": "EXEMPLE",
+                    "RegistreDetail": [{"TypeChamp": "PRENOM", "Valeur": [{"Prenom": "Jean"}]}],
+                },
+                {
+                    "IdRegistre": 90002,
+                    "Nature": "Personne morale",
+                    "Nom": "SOCIÉTÉ EXEMPLE",
+                    "RegistreDetail": [],
+                },
+            ],
+        }
+    }
+
+
+def test_a_fictional_freeze_gives_every_published_detail() -> None:
+    # GIVEN
+    freeze = FictionalFreeze(
+        90001,
+        "Personne physique",
+        "EXEMPLE",
+        "Jean",
+        aliases=("Jean EXEMPLE",),
+        birth_dates=("1970-04-02", "1971"),
+        nationalities=("FRANCE",),
+        identifications=(("Numéro SIREN", "987654321"),),
+        legal_bases=("Mesure fictive",),
+    )
+
+    # WHEN
+    record = freeze.record()
+
+    # THEN
+    assert record["RegistreDetail"] == [
+        {"TypeChamp": "PRENOM", "Valeur": [{"Prenom": "Jean"}]},
+        {"TypeChamp": "ALIAS", "Valeur": [{"Alias": "Jean EXEMPLE", "Commentaire": ""}]},
+        {
+            "TypeChamp": "DATE_DE_NAISSANCE",
+            "Valeur": [
+                {"Jour": "02", "Mois": "04", "Annee": "1970", "Commentaire": ""},
+                {"Jour": "", "Mois": "", "Annee": "1971", "Commentaire": ""},
+            ],
+        },
+        {"TypeChamp": "NATIONALITE", "Valeur": [{"Pays": "FRANCE", "Commentaire": ""}]},
+        {
+            "TypeChamp": "IDENTIFICATION",
+            "Valeur": [{"Identification": "987654321", "Commentaire": "Numéro SIREN"}],
+        },
+        {
+            "TypeChamp": "FONDEMENT_JURIDIQUE",
+            "Valeur": [
+                {"FondementJuridique": 900010, "FondementJuridiqueLabel": "Mesure fictive"}
+            ],
+        },
+    ]

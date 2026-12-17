@@ -19,6 +19,7 @@ from lacis.storage.entities import (
     person_identifier,
     registered_office_link,
 )
+from lacis.storage.finances import CollectedFinances, FinanceStore, FinancialYear
 from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecision, HomonymDecisionStore
 from lacis.storage.notices import (
@@ -189,6 +190,16 @@ class InvestigationBuilder:
         )
 
         return identifier
+
+    def finances(
+        self,
+        company: str,
+        years: tuple[FinancialYear, ...],
+        response: ResponseSummary | None = None,
+    ) -> None:
+        FinanceStore(self.connection).save(
+            CollectedFinances(company, years), response or self.response
+        )
 
     def context(self, today: date = TODAY) -> InvestigationContext:
         return InvestigationContext(self.connection, today)

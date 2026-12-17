@@ -361,6 +361,13 @@ FictionalDirector = FictionalNaturalPerson | FictionalLegalPerson
 
 
 @dataclass(frozen=True)
+class FictionalFinancialYear:
+    year: int
+    revenue: int | None
+    net_income: int | None
+
+
+@dataclass(frozen=True)
 class FictionalCompany:
     siren: str
     name: str
@@ -373,6 +380,7 @@ class FictionalCompany:
     legal_form: str = "5710"
     acronym: str | None = None
     diffusible: bool = True
+    finances: tuple[FictionalFinancialYear, ...] = ()
 
     @property
     def head_office(self) -> FictionalEstablishment:
@@ -429,13 +437,25 @@ class FictionalCompany:
                 self.establishment_record(establishment)
                 for establishment in matching_establishments
             ],
-            "finances": None,
+            "finances": self.finances_record(),
             "complements": {
                 **dict.fromkeys(FALSE_COMPLEMENTS, False),
                 **dict.fromkeys(EMPTY_COMPLEMENTS),
                 "est_entrepreneur_individuel": self.legal_form == "1000",
             },
             "tva": [self.vat_number],
+        }
+
+    def finances_record(self) -> JsonObject | None:
+        if not self.finances:
+            return None
+
+        return {
+            str(financial_year.year): {
+                "ca": financial_year.revenue,
+                "resultat_net": financial_year.net_income,
+            }
+            for financial_year in self.finances
         }
 
     def searchable_text(self, establishment: FictionalEstablishment) -> str:
@@ -525,7 +545,81 @@ class FictionalNotice:
         }
 
 
+def freeze_birth_date(written: str) -> JsonObject:
+    year, month, day = [*written.split("-"), "", ""][:3]
+
+    return {"Jour": day, "Mois": month, "Annee": year, "Commentaire": ""}
+
+
+@dataclass(frozen=True)
+class FictionalFreeze:
+    identifier: int
+    nature: str
+    name: str
+    first_names: str = ""
+    aliases: tuple[str, ...] = ()
+    birth_dates: tuple[str, ...] = ()
+    nationalities: tuple[str, ...] = ()
+    identifications: tuple[tuple[str, str], ...] = ()
+    legal_bases: tuple[str, ...] = ()
+
+    def details(self) -> list[tuple[str, list[JsonObject]]]:
+        return [
+            ("PRENOM", [{"Prenom": self.first_names}] if self.first_names else []),
+            ("ALIAS", [{"Alias": alias, "Commentaire": ""} for alias in self.aliases]),
+            ("DATE_DE_NAISSANCE", [freeze_birth_date(born) for born in self.birth_dates]),
+            (
+                "NATIONALITE",
+                [{"Pays": country, "Commentaire": ""} for country in self.nationalities],
+            ),
+            (
+                "IDENTIFICATION",
+                [
+                    {"Identification": value, "Commentaire": comment}
+                    for comment, value in self.identifications
+                ],
+            ),
+            (
+                "FONDEMENT_JURIDIQUE",
+                [
+                    {
+                        "FondementJuridique": self.identifier * 10 + position,
+                        "FondementJuridiqueLabel": label,
+                    }
+                    for position, label in enumerate(self.legal_bases)
+                ],
+            ),
+        ]
+
+    def record(self) -> JsonObject:
+        return {
+            "IdRegistre": self.identifier,
+            "Nature": self.nature,
+            "Nom": self.name,
+            "RegistreDetail": [
+                {"TypeChamp": field_type, "Valeur": values}
+                for field_type, values in self.details()
+                if values
+            ],
+        }
+
+
+@dataclass(frozen=True)
+class FictionalRegister:
+    published_at: str
+    freezes: tuple[FictionalFreeze, ...]
+
+    def record(self) -> JsonObject:
+        return {
+            "Publications": {
+                "DatePublication": self.published_at,
+                "PublicationDetail": [freeze.record() for freeze in self.freezes],
+            }
+        }
+
+
 @dataclass(frozen=True)
 class FictionalScenario:
     companies: tuple[FictionalCompany, ...]
     notices: tuple[FictionalNotice, ...]
+    asset_freezes: FictionalRegister | None = None

@@ -27,6 +27,7 @@ from lacis.storage.entities import (
     person_identifier,
     registered_office_link,
 )
+from lacis.storage.finances import CollectedFinances
 
 HEAD_OFFICE_LABEL = "Siège"
 ESTABLISHMENT_LABEL = "Établissement"
@@ -49,6 +50,7 @@ def spaced_siren(siren: str) -> str:
 class GraphFragment:
     entities: tuple[CollectedEntity, ...] = ()
     links: tuple[CollectedLink, ...] = ()
+    finances: tuple[CollectedFinances, ...] = ()
 
 
 def merged_entities(entities: Iterable[CollectedEntity]) -> tuple[CollectedEntity, ...]:
@@ -72,14 +74,19 @@ def merged_entities(entities: Iterable[CollectedEntity]) -> tuple[CollectedEntit
 def combined(fragments: Iterable[GraphFragment]) -> GraphFragment:
     every_fragment = list(fragments)
     links: dict[str, CollectedLink] = {}
+    finances: dict[str, CollectedFinances] = {}
 
     for fragment in every_fragment:
         for link in fragment.links:
             links.setdefault(link.identifier, link)
 
+        for company_finances in fragment.finances:
+            finances.setdefault(company_finances.company_identifier, company_finances)
+
     return GraphFragment(
         merged_entities(entity for fragment in every_fragment for entity in fragment.entities),
         tuple(links.values()),
+        tuple(finances.values()),
     )
 
 
@@ -114,6 +121,14 @@ def company_entity(company: Company) -> CollectedEntity:
                 for director in company.directors
             ),
         },
+    )
+
+
+def company_alone(company: Company) -> GraphFragment:
+    entity = company_entity(company)
+
+    return GraphFragment(
+        (entity,), finances=(CollectedFinances(entity.identifier, company.financial_years),)
     )
 
 
@@ -271,7 +286,7 @@ def company_fragment(company: Company) -> GraphFragment:
 
     return combined(
         [
-            GraphFragment((company_entity(company),)),
+            company_alone(company),
             registered_office_fragment(company),
             *(establishment_fragment(identifier, item) for item in other_establishments),
             *(director_fragment(company.siren, director) for director in company.directors),

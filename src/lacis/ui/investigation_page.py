@@ -116,10 +116,12 @@ class InvestigationPage(QWidget):
     list_toggled = Signal(bool)
     entities_moved = Signal(dict)
     decision_requested = Signal(object, object, object)
+    freeze_decision_requested = Signal(object, object)
     expansion_requested = Signal(str, str, int, bool)
     entity_selected = Signal(str)
     notices_refresh_requested = Signal(str, str)
     decision_withdrawal_requested = Signal(object, object)
+    freeze_withdrawal_requested = Signal(str, int, str)
 
     def __init__(
         self, settings: QSettings, icon_factory: IconFactory, parent: QWidget | None = None
@@ -144,6 +146,7 @@ class InvestigationPage(QWidget):
         review_list = self.queue_column.review_list
         review_list.entity_chosen.connect(lambda identifier: self.show_entity(identifier, ""))
         review_list.decision_requested.connect(self.decision_requested)
+        review_list.freeze_decision_requested.connect(self.freeze_decision_requested)
         review_list.expansion_requested.connect(
             lambda identifier, label: self.expansion_requested.emit(identifier, label, 1, False)
         )
@@ -258,6 +261,7 @@ class InvestigationPage(QWidget):
         sheet.expansion_requested.connect(self.expansion_requested)
         sheet.notices_refresh_requested.connect(self.notices_refresh_requested)
         sheet.decision_withdrawal_requested.connect(self.decision_withdrawal_requested)
+        sheet.freeze_withdrawal_requested.connect(self.freeze_withdrawal_requested)
 
     def connect_annotation_filters(self) -> None:
         self.graph_area.filter_chip.filter_changed.connect(

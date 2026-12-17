@@ -2,12 +2,21 @@ from lacis.collectors.fictional_records import (
     FictionalAddress,
     FictionalCompany,
     FictionalEstablishment,
+    FictionalFinancialYear,
+    FictionalFreeze,
     FictionalLegalPerson,
     FictionalNaturalPerson,
     FictionalNotice,
+    FictionalRegister,
     FictionalScenario,
 )
 
+DEMONSTRATION_REGIME = "UE Régime fictif de démonstration - R (UE) 2026/9000"
+FIRST_DEMONSTRATION_ACT = f"(UE) 2026/9001 du 12/03/2026 ({DEMONSTRATION_REGIME})"
+SECOND_DEMONSTRATION_ACT = f"(UE) 2026/9002 du 15/06/2026 ({DEMONSTRATION_REGIME})"
+NATIONAL_DEMONSTRATION_ACT = (
+    "Arrêté du 05/09/2025 (Mesure nationale fictive - art L. 562-2 du code monétaire et financier)"
+)
 TOULOUSE_COURT = "GREFFE DU TRIBUNAL DE COMMERCE DE TOULOUSE"
 MARSEILLE_COURT = "GREFFE DU TRIBUNAL DE COMMERCE DE MARSEILLE"
 
@@ -62,6 +71,10 @@ ACME_PLOMBERIE = FictionalCompany(
         FictionalNaturalPerson("LEROUX", "Camille", "1988-03", "Associé", diffusible=False),
     ),
     creation_date="2022-11-10",
+    finances=(
+        FictionalFinancialYear(2024, 412000, 18500),
+        FictionalFinancialYear(2023, 236000, 4200),
+    ),
 )
 DUPONT_SERVICES = FictionalCompany(
     siren="222222222",
@@ -72,6 +85,11 @@ DUPONT_SERVICES = FictionalCompany(
     directors=(FictionalNaturalPerson("Dupont", "Jean", "1980-05", "Président"),),
     creation_date="2019-04-02",
     closing_date="2023-01-15",
+    finances=(
+        FictionalFinancialYear(2021, 98000, -36000),
+        FictionalFinancialYear(2020, 254000, -8100),
+        FictionalFinancialYear(2019, 171000, -2300),
+    ),
 )
 HOLDING_DUPONT = FictionalCompany(
     siren="333333333",
@@ -83,6 +101,7 @@ HOLDING_DUPONT = FictionalCompany(
     creation_date="2018-09-03",
     activity="70.10Z",
     activity_section="M",
+    finances=(FictionalFinancialYear(2024, 60000, None),),
 )
 AUTRE_SOCIETE = FictionalCompany(
     siren="444444444",
@@ -264,4 +283,58 @@ FAKE_PLUMBERS_SCENARIO = FictionalScenario(
         HIDDEN_PLUMBER,
     ),
     notices=FAKE_PLUMBERS_NOTICES,
+    asset_freezes=FictionalRegister(
+        "2026-11-28T10:15:00",
+        (
+            FictionalFreeze(
+                90001,
+                "Personne physique",
+                "VOLKOV-FICTIF",
+                "Ivan",
+                birth_dates=("1968-04-02",),
+                nationalities=("RUSSIE",),
+                legal_bases=(FIRST_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90002,
+                "Personne morale",
+                "COMPAGNIE MARITIME IMAGINAIRE",
+                legal_bases=(FIRST_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90003, "Navire", "ÉTOILE DU NORD FICTIVE", legal_bases=(FIRST_DEMONSTRATION_ACT,)
+            ),
+            FictionalFreeze(
+                90004,
+                "Personne physique",
+                "DUPONT",
+                "Marie",
+                birth_dates=("1975-02-14",),
+                nationalities=("FRANCE",),
+                legal_bases=(SECOND_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90005,
+                "Personne physique",
+                "MARTIN",
+                "Paul",
+                birth_dates=("1961-07-30",),
+                nationalities=("BELGIQUE",),
+                legal_bases=(FIRST_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90006,
+                "Personne morale",
+                "AUTRE SOCIETE",
+                identifications=(("Numéro d'immatriculation (SIREN)", "444 444 444"),),
+                legal_bases=(SECOND_DEMONSTRATION_ACT,),
+            ),
+            FictionalFreeze(
+                90007,
+                "Personne morale",
+                "DUPONT INVEST LTD",
+                legal_bases=(NATIONAL_DEMONSTRATION_ACT,),
+            ),
+        ),
+    ),
 )

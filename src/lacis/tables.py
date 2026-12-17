@@ -39,6 +39,7 @@ PAGING_PARAMETERS = frozenset({"page", "per_page", "order_by", "limit", "offset"
 SHORT_SOURCE_NAMES = {
     ResponseSource.COMPANY_REGISTER: "Recherche",
     ResponseSource.BODACC: "BODACC",
+    ResponseSource.ASSET_FREEZES: "Gels",
 }
 
 

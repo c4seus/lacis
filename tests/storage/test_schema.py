@@ -1,12 +1,15 @@
 import json
 import sqlite3
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
 
 from investigation_builder import InvestigationBuilder
+from lacis.storage.entities import CollectedEntity, company_identifier
 from lacis.storage.errors import NewerInvestigationError
+from lacis.storage.finances import FinanceStore, FinancialYear
+from lacis.storage.graph_store import GraphStore
 from lacis.storage.homonym_decisions import HomonymDecisionStore
 from lacis.storage.investigations import InvestigationLibrary
 from lacis.storage.notices import CollectedNotice, NoticeFamily, NoticeStore, OfficeTransfer
@@ -14,6 +17,7 @@ from lacis.storage.responses import CollectedResponse, ResponseSource, ResponseS
 from lacis.storage.schema import (
     MIGRATIONS,
     NewerSchemaError,
+    create_finance_tables,
     create_investigation_table,
     migrate,
     reread_office_transfers,
@@ -344,3 +348,92 @@ def test_opening_an_older_investigation_reads_its_transfers_abroad_again(
         "A202500000003": STORED_TRANSFERS["A202500000003"],
     }
     assert revision_after == revision_before + 1
+
+
+def register_page(results: list[object]) -> bytes:
+    page = {"results": results, "page": 1, "per_page": 25, "total_results": 1, "total_pages": 1}
+
+    return json.dumps(page).encode()
+
+
+def save_companies_read_before_finances(connection: sqlite3.Connection) -> None:
+    responses = ResponseStore(connection)
+    graph_store = GraphStore(connection)
+    first_figures = {"2023": {"ca": 9, "resultat_net": 1}}
+    bodies = [
+        register_page([{"siren": "111111111", "finances": first_figures}]),
+        register_page(
+            [
+                {"siren": "222222222", "finances": None},
+                {"siren": "111111111", "finances": {"2024": {"ca": 7, "resultat_net": -2}}},
+            ]
+        ),
+        b"pas du json",
+        json.dumps({"results": None}).encode(),
+        register_page(["SIREN 333333333", {"siren": "444444444", "finances": first_figures}]),
+    ]
+    companies = [
+        ["111111111"],
+        ["111111111", "222222222"],
+        ["333333333"],
+        ["333333333"],
+        ["333333333"],
+    ]
+
+    for minutes, (body, sirens) in enumerate(zip(bodies, companies, strict=True)):
+        response = responses.save(
+            CollectedResponse(
+                ResponseSource.COMPANY_REGISTER,
+                "https://recherche-entreprises.api.gouv.fr/search",
+                body,
+                COLLECTED_AT + timedelta(minutes=minutes),
+            )
+        )
+
+        for siren in sirens:
+            graph_store.save_entity(CollectedEntity(company_identifier(siren), siren), response)
+
+
+def test_opening_an_older_investigation_reads_the_figures_of_its_companies(
+    tmp_path: Path,
+) -> None:
+    # GIVEN
+    before = MIGRATIONS.index(create_finance_tables)
+    older_library = InvestigationLibrary(tmp_path, migrations=MIGRATIONS[:before])
+    older_library.create("ancienne", "")
+
+    with older_library.open("ancienne") as opened:
+        save_companies_read_before_finances(opened.connection)
+
+    # WHEN
+    with InvestigationLibrary(tmp_path).open("ancienne") as opened:
+        finances = FinanceStore(opened.connection)
+        read = {
+            siren: finances.finances_of(company_identifier(siren))
+            for siren in ("111111111", "222222222", "333333333")
+        }
+
+    # THEN
+    assert {siren: item.years if item else None for siren, item in read.items()} == {
+        "111111111": (FinancialYear(2024, 7, -2),),
+        "222222222": (),
+        "333333333": None,
+    }
+    newest = read["111111111"]
+    assert newest is not None
+    assert newest.response.collected_at == COLLECTED_AT + timedelta(minutes=1)
+
+
+def test_a_change_of_figures_moves_the_revision(
+    investigation_connection: sqlite3.Connection,
+) -> None:
+    # GIVEN
+    builder = InvestigationBuilder(investigation_connection)
+    company = builder.company("SOCIETE A")
+    revision_before = revision_of(investigation_connection)
+
+    # WHEN
+    builder.finances(company, (FinancialYear(2024, 1000, 10),))
+
+    # THEN
+    assert revision_of(investigation_connection) > revision_before
