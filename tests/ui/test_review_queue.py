@@ -716,3 +716,48 @@ def test_a_register_without_match_says_there_is_nothing_pending(
     assert [label.text() for label in review_list.empty_labels] == [
         "Aucune correspondance en attente"
     ]
+
+
+def test_a_row_of_an_association_names_it_as_such(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    builder: InvestigationBuilder,
+    scenario: PlumbersScenario,
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+    overview = overview_of(builder.connection, None)
+    review_list = ReviewQueueList(icon_factory.colours_provider)
+    qtbot.addWidget(review_list)
+
+    # WHEN
+    review_list.show_queue(review_queue(replace(overview, report=phoenix_report(scenario))))
+
+    # THEN
+    row = next(row for row in review_list.rows if row.entity.identifier == scenario.acme)
+    assert row.accessibleName() == "ACME PLOMBERIE, association, score 0,85"
+
+
+def test_a_freeze_row_of_an_association_offers_the_decisions_of_an_association(
+    qtbot: QtBot,
+    icon_factory: IconFactory,
+    builder: InvestigationBuilder,
+    scenario: PlumbersScenario,
+    tmp_path: Path,
+) -> None:
+    # GIVEN
+    builder.legal_category(scenario.acme, "9220")
+    path = kept_register(
+        tmp_path / "asset-freezes.sqlite", listed_company(90002, "ACME PLOMBERIE")
+    )
+    review_list = ReviewQueueList(icon_factory.colours_provider)
+    qtbot.addWidget(review_list)
+
+    # WHEN
+    review_list.show_queue(review_queue(overview_of(builder.connection, None, register_path=path)))
+
+    # THEN
+    assert [button.text() for button in review_list.decision_buttons[-2:]] == [
+        "Même association",
+        "Association différente",
+    ]

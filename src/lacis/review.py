@@ -3,6 +3,7 @@ from datetime import datetime
 
 from lacis.collectors.freeze_records import FrozenRecord
 from lacis.graph.descriptions import spoken_label
+from lacis.graph.drawing import kind_name
 from lacis.graph.expansion import ExpansionReport
 from lacis.graph.progress import ExpansionProgress
 from lacis.identity.freeze_matches import FreezeMatch, measure_of
@@ -38,6 +39,11 @@ class QueueEntity:
     label: str
     explanation: str
     score: float | None = None
+    association: bool = False
+
+    @property
+    def kind_label(self) -> str:
+        return kind_name(self.kind, association=self.association)
 
     @property
     def written_score(self) -> str:
@@ -134,7 +140,9 @@ class EntityLabels:
 
             return QueueEntity(identifier, kind_of(identifier), label, explanation, score)
 
-        return QueueEntity(identifier, node.kind, spoken_label(node), explanation, score)
+        return QueueEntity(
+            identifier, node.kind, spoken_label(node), explanation, score, node.association
+        )
 
     def label(self, identifier: str) -> str:
         node = self.nodes.get(identifier)

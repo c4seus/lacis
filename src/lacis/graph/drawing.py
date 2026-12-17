@@ -3,6 +3,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
 
+from lacis.graph.associations import is_association
 from lacis.graph.layout import (
     LayoutRequest,
     Pair,
@@ -59,6 +60,15 @@ KIND_LABELS = {
     EntityKind.ESTABLISHMENT: "établissement",
     EntityKind.FOREIGN_COMPANY: "entreprise étrangère",
 }
+ASSOCIATION_LABEL = "association"
+
+
+def kind_name(kind: EntityKind, *, association: bool = False) -> str:
+    return ASSOCIATION_LABEL if association else KIND_LABELS[kind]
+
+
+def entity_kind_name(entity: Entity) -> str:
+    return kind_name(entity.kind, association=is_association(entity))
 
 
 @dataclass(frozen=True)
@@ -75,6 +85,7 @@ class GraphNode:
     noted: bool = False
     tags: frozenset[str] = frozenset()
     verdict: Verdict | None = None
+    association: bool = False
 
     @property
     def shape(self) -> NodeShape:
@@ -86,7 +97,7 @@ class GraphNode:
 
     @property
     def kind_label(self) -> str:
-        return KIND_LABELS[self.kind]
+        return kind_name(self.kind, association=self.association)
 
 
 @dataclass(frozen=True)
@@ -280,6 +291,7 @@ def graph_drawing(
             noted=entity.identifier in noted,
             tags=tagged.get(entity.identifier, frozenset()),
             verdict=verdicts.get(entity.identifier),
+            association=is_association(entity),
         )
         for entity in structure.entities
     )

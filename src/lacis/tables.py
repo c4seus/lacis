@@ -6,7 +6,8 @@ from urllib.parse import urlsplit
 
 from lacis.collectors.http_client import SOURCE_NAMES
 from lacis.details import BadgeTone
-from lacis.graph.drawing import KIND_LABELS, is_closed
+from lacis.graph.associations import is_association
+from lacis.graph.drawing import is_closed, kind_name
 from lacis.signals.facts import counted
 from lacis.signals.signal import Severity
 from lacis.signals.store import SignalReport
@@ -61,10 +62,11 @@ class EntityRow:
     noted: bool = False
     tags: frozenset[str] = frozenset()
     verdict: Verdict | None = None
+    association: bool = False
 
     @property
     def kind_label(self) -> str:
-        return KIND_LABELS[self.kind].capitalize()
+        return kind_name(self.kind, association=self.association).capitalize()
 
     @property
     def status_text(self) -> str:
@@ -198,6 +200,7 @@ def entity_rows(connection: sqlite3.Connection, report: SignalReport | None) -> 
                 entity.identifier in noted,
                 tagged.get(entity.identifier, frozenset()),
                 verdicts.get(entity.identifier),
+                is_association(entity),
             )
         )
 
