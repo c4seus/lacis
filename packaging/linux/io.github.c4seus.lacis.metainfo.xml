@@ -107,6 +107,12 @@
   </screenshots>
 
   <releases>
+    <release version="1.1.0" date="2026-12-17" type="stable">
+      <description>
+        <p>Due diligence checks: the revenue and net income of each company by year, two warning signals on falling revenue and repeated losses, and the comparison of people and companies with the national register of asset freezes, downloaded on demand. Investigations opened with 1.1.0 can no longer be opened with an older version.</p>
+        <p xml:lang="fr">Vérifications de vigilance : le chiffre d'affaires et le résultat net de chaque entreprise par exercice, deux signaux d'alerte sur la chute du chiffre d'affaires et les pertes répétées, et la comparaison des personnes et des entreprises avec le registre national des gels des avoirs, téléchargé à la demande. Les enquêtes ouvertes avec la 1.1.0 ne peuvent plus être ouvertes avec une version antérieure.</p>
+      </description>
+    </release>
     <release version="1.0.1" date="2026-12-08" type="stable">
       <description>
         <p>Fixes to the report: no empty question or misleading appendix, a lighter table of expansions, and a method that accounts for every entity of the investigation.</p>

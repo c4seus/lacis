@@ -2,7 +2,9 @@
 
 All notable changes to Lacis are listed here, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow the [versioning policy](docs/versioning.md).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-17
+
+This version brings due diligence checks to Lacis: the yearly figures of each company, two warning signals that read them, and the comparison of the people and companies of an investigation with the national register of asset freezes of the DG Trésor. Investigations opened with 1.1.0 can no longer be opened with an older version.
 
 ### Added
 
