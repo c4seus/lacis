@@ -8,7 +8,8 @@ from urllib.parse import quote
 from lacis.collectors.bodacc import NOTICE_URL
 from lacis.collectors.freeze_records import FrozenRecord
 from lacis.collectors.http_client import SOURCE_NAMES
-from lacis.graph.drawing import KIND_LABELS, is_closed
+from lacis.graph.associations import is_association
+from lacis.graph.drawing import ASSOCIATION_LABEL, is_closed, kind_name
 from lacis.graph.expansion import EXPANDED_AT_ATTRIBUTE, PIVOT_KINDS
 from lacis.graph.leads import is_known_as_director_only
 from lacis.graph.mapping import spaced_siren
@@ -57,6 +58,11 @@ class Reference:
     identifier: str
     kind: EntityKind
     label: str
+    association: bool = False
+
+
+def reference_of(entity: Entity) -> Reference:
+    return Reference(entity.identifier, entity.kind, entity.label, is_association(entity))
 
 
 DECISION_TEXTS = {
@@ -305,10 +311,11 @@ class EntityDetails:
     verdict: EntityVerdict | None = None
     finances: FinanceLines | None = None
     freezes: tuple[FreezeLine, ...] = ()
+    association: bool = False
 
     @property
     def kind_label(self) -> str:
-        return KIND_LABELS[self.kind].capitalize()
+        return kind_name(self.kind, association=self.association).capitalize()
 
     @property
     def expandable(self) -> bool:
@@ -502,9 +509,7 @@ class References:
         self.graph_store = graph_store
 
     def of(self, identifier: str) -> Reference:
-        entity = self.graph_store.require_entity(identifier)
-
-        return Reference(identifier, entity.kind, entity.label)
+        return reference_of(self.graph_store.require_entity(identifier))
 
 
 def signal_cards(
@@ -539,7 +544,7 @@ def signal_cards(
     return cards
 
 
-def link_role(link: Link, identifier: str) -> str:
+def link_role(link: Link, identifier: str, *, to_association: bool = False) -> str:
     seen_from_source = link.source == identifier
     roles = {
         LinkKind.ESTABLISHMENT_OF: ("Entreprise", "Établissement"),
@@ -550,6 +555,9 @@ def link_role(link: Link, identifier: str) -> str:
 
     if link.kind is LinkKind.MANDATE:
         return f"{link.role} de" if seen_from_source else link.role
+
+    if link.kind is LinkKind.ESTABLISHMENT_OF and to_association:
+        return ASSOCIATION_LABEL.capitalize()
     from_source, from_target = roles[link.kind]
 
     return from_source if seen_from_source else from_target
@@ -574,8 +582,8 @@ def link_lines(graph_store: GraphStore, identifier: str) -> list[LinkLine]:
         ]
         lines.append(
             LinkLine(
-                link_role(link, identifier),
-                Reference(other.identifier, other.kind, other.label),
+                link_role(link, identifier, to_association=is_association(other)),
+                reference_of(other),
                 is_closed(other),
                 tuple(reversed(sources)),
                 decided_on(link),
@@ -715,6 +723,7 @@ def entity_details(
         verdict=VerdictStore(connection).verdict(identifier),
         finances=finance_lines(FinanceStore(connection).finances_of(identifier)),
         freezes=tuple(freezes),
+        association=is_association(entity),
     )
 
 
